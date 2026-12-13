@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: quejugamos
+  profiles:
+    # "web" = API; "worker" = sincronizacion en segundo plano (mismo JAR).
+    default: web
+  config:
+    # Variables locales (DB_PASSWORD, STEAM_API_KEY...) desde ../.env, que no se commitea.
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/quejugamos}
+    username: ${DB_USER:quejugamos}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+quejugamos:
+  steam:
+    api-key: ${STEAM_API_KEY:}
+    base-url: https://api.steampowered.com
+    connect-timeout: PT5S
+    read-timeout: PT20S
+  rate-limits:
+    # Steam: ~100k pedidos por dia (~1 por segundo). Ráfaga maxima de 5.
+    providers:
+      steam:
+        capacity: 5
+        refill-per-second: 1
+  worker:
+    poll-interval: PT2S
+    lock-duration: PT5M
+    max-attempts: 5
+    max-jobs-per-poll: 20

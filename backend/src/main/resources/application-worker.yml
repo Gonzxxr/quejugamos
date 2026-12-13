@@ -1,0 +1,4 @@
+spring:
+  main:
+    # El worker no expone HTTP.
+    web-application-type: none

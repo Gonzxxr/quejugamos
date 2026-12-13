@@ -1,0 +1,142 @@
+package com.gonza.quejugamos.ingestion;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.gonza.quejugamos.identity.Provider;
+import com.gonza.quejugamos.ingestion.steam.SteamLibrarySource;
+import com.gonza.quejugamos.library.LibraryFetchResult;
+import com.gonza.quejugamos.library.OwnedGame;
+import com.gonza.quejugamos.support.IntegrationTestBase;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+@ActiveProfiles("worker")
+class SyncWorkerTest extends IntegrationTestBase {
+
+    @Autowired
+    SyncWorker worker;
+
+    @Autowired
+    SyncJobQueue queue;
+
+    @MockitoBean
+    SteamLibrarySource steam;
+
+    @MockitoBean
+    ProviderRateLimiter rateLimiter;
+
+    long accountId;
+
+    @BeforeEach
+    void setUp() {
+        when(steam.provider()).thenReturn(Provider.STEAM);
+        when(rateLimiter.tryAcquire(anyString())).thenReturn(true);
+        accountId = createSteamAccount(createUser("gonza"), "76561198000000001");
+    }
+
+    @Test
+    void returnsFalseWhenThereIsNothingToDo() {
+        assertThat(worker.processOne()).isFalse();
+    }
+
+    @Test
+    void syncsALibraryEndToEndAndMarksTheJobDone() {
+        when(steam.fetch("76561198000000001")).thenReturn(
+                LibraryFetchResult.publicProfile(List.of(new OwnedGame("730", "CS2", 600, 0, null))));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        assertThat(worker.processOne()).isTrue();
+
+        assertThat(jobStatus()).isEqualTo("DONE");
+        assertThat(jdbc.queryForObject("SELECT playtime_minutes FROM library_entry", Integer.class)).isEqualTo(600);
+        assertThat(jdbc.queryForObject("SELECT sync_status FROM linked_account", String.class)).isEqualTo("OK");
+    }
+
+    @Test
+    void withoutQuotaTheJobIsRescheduledWithoutCallingSteamOrSpendingAnAttempt() {
+        when(rateLimiter.tryAcquire("STEAM")).thenReturn(false);
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        worker.processOne();
+
+        verify(steam, never()).fetch(anyString());
+        assertThat(jobStatus()).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("SELECT attempts FROM sync_job", Integer.class)).isZero();
+    }
+
+    @Test
+    void aRetryableSteamFailureBacksOffAndKeepsTheError() {
+        when(steam.fetch(anyString())).thenThrow(new ExternalApiException("Steam respondio HTTP 503", true));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        worker.processOne();
+
+        assertThat(jobStatus()).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("SELECT last_error FROM sync_job", String.class)).contains("503");
+        assertThat(jdbc.queryForObject("SELECT run_after > now() FROM sync_job", Boolean.class)).isTrue();
+    }
+
+    @Test
+    void aNonRetryableFailureFailsTheJobImmediately() {
+        when(steam.fetch(anyString())).thenThrow(new ExternalApiException("Steam respondio HTTP 403", false));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        worker.processOne();
+
+        assertThat(jobStatus()).isEqualTo("FAILED");
+    }
+
+    @Test
+    void anUnexpectedErrorIsRetriedInsteadOfKillingTheWorker() {
+        when(steam.fetch(anyString())).thenThrow(new IllegalStateException("inesperado"));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        assertThat(worker.processOne()).isTrue();
+
+        assertThat(jobStatus()).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("SELECT last_error FROM sync_job", String.class)).contains("inesperado");
+    }
+
+    @Test
+    void aJobForAnAccountThatNoLongerExistsEventuallyFails() {
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, 99999, 1);
+
+        worker.processOne();
+
+        assertThat(jobStatus()).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject("SELECT last_error FROM sync_job", String.class)).contains("no encontrado");
+    }
+
+    @Test
+    void aJobWithAnUnknownTypeFailsPermanently() {
+        jdbc.update("INSERT INTO sync_job (type, subject_id) VALUES ('TIPO_QUE_NO_EXISTE', 1)");
+
+        worker.processOne();
+
+        assertThat(jobStatus()).isEqualTo("FAILED");
+    }
+
+    @Test
+    void pollProcessesEverythingAvailableInOneTick() {
+        when(steam.fetch(anyString())).thenReturn(LibraryFetchResult.publicProfile(List.of()));
+        long second = createSteamAccount(createUser("amigo"), "76561198000000002");
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 5);
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, second, 5);
+
+        worker.poll();
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job WHERE status = 'DONE'", Integer.class)).isEqualTo(2);
+    }
+
+    private String jobStatus() {
+        return jdbc.queryForObject("SELECT status FROM sync_job", String.class);
+    }
+}

@@ -1,0 +1,74 @@
+# QuéJugamos (nombre de trabajo)
+
+App para descubrir qué jugar, solo o en grupo con amigos. El diferencial es el modo grupo: cruza las bibliotecas de Steam, las horas jugadas, el hardware y el presupuesto de todos (incluido "solo gratis") y devuelve 3 juegos con el porqué de cada uno.
+
+Proyecto principal de Gonza durante 6 meses (dic 2026 a jun 2027). Hablar en español rioplatense.
+
+## Estado actual
+
+- Fase: Mes 1, Fundaciones (15 dic a 15 ene).
+- Meta del mes: tener cargadas mi biblioteca de Steam y la de 3 amigos.
+- Plan completo: ver `docs/plan.md` (exportado del doc "Plan de 6 meses: app para descubrir juegos"; todavía no está en el repo).
+- Arquitectura: `docs/arquitectura.md`. Decisiones y su motivo: `docs/decisiones.md`. Mantenerlos al día cuando algo cambie.
+- Alcance inicial: solo Steam y una sola región (Argentina); el modelo queda abierto a más plataformas.
+- Precios: Steam ya maneja todo en USD (no hay ARS). Se guarda el precio base en USD y el ARS con impuestos se calcula (`USD × dólar × (1 + impuestos vigentes)`), con impuestos como datos en `tax_rule`. Steamcito e Impuestito son extensiones de navegador: solo sirven para verificar, no como fuente (D-04). Impuestos de partida: IVA 21% + percepción IIBB de la provincia (Buenos Aires 2%, total ≈ 23%). Falta verificar qué dólar aplica y si hay otra percepción; hasta confirmarlo, el ARS se marca como estimación.
+
+## Stack
+
+- Backend: Java (LTS) + Spring Boot, Spring Security, Spring Data JPA.
+- Base de datos: PostgreSQL + pgvector (embeddings, desde el mes 4). Migraciones con Flyway.
+- Caché: Redis (sesiones, salas activas, respuestas de APIs).
+- Cliente: app de escritorio (no web), empaquetada con Electron. UI en React + TypeScript + Vite (ver `docs/decisiones.md` D-02). Ya no se usa Angular.
+- Tests: JUnit + Testcontainers. CI con GitHub Actions.
+- Deploy: Docker + Docker Compose en un VPS.
+
+## Arquitectura
+
+- Módulos: identidad (usuarios, Steam), catálogo (juegos, etiquetas, gratis), grupos (salas, invitaciones), recomendación.
+- Regla de oro: el recomendador NUNCA llama a APIs externas en vivo. Un worker (Spring Scheduler) sincroniza en segundo plano y guarda todo en Postgres.
+- Cada API externa va detrás de una interfaz propia, para poder cambiar de proveedor sin romper nada.
+
+## Fuentes de datos
+
+- Steam Web API: biblioteca y horas jugadas. Solo funciona con perfiles públicos (si es privado, vuelve vacío).
+- Login con Steam vía OpenID para obtener el Steam ID.
+- IGDB (Twitch): catálogo, géneros, modos multijugador. Límite de 4 pedidos por segundo. Revisar los términos de uso comercial antes de cobrar.
+- GamerPower API: regalos de juegos activos (sin key, citar la fuente).
+- FreeToGame API: juegos free-to-play.
+
+## Motor de recomendación
+
+1. Nivel 1 (MVP): filtros (multijugador, hardware, presupuesto) + puntaje por perfil pesado por horas jugadas. Combinar el grupo penalizando al que menos disfrutaría. 3 opciones de géneros distintos.
+2. Nivel 2 (meses 3 y 4): embeddings con pgvector + explicaciones generadas con IA.
+3. Nivel 3 (meses 5 y 6): ajustar los pesos con el feedback ("¿les gustó?") y filtrado colaborativo.
+
+Métrica principal: de las recomendaciones aceptadas, cuántas terminan con más de 2 horas jugadas.
+
+## Comandos
+
+```
+docker compose up -d                                   # Postgres (5434) y Redis (6380)
+cd backend && ./mvnw clean verify                      # build + tests (necesita Docker)
+cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=web      # API
+cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=worker   # sincronización en segundo plano
+```
+
+Las variables van en `.env` en la raíz (ver `.env.example`); no se commitea. Estado y pendientes: `docs/progress.md`.
+
+## Forma de trabajo
+
+- Proponer un plan (entidades, clases, endpoints, tests) y esperar aprobación antes de escribir código de un módulo.
+- Siempre con tests: Testcontainers para base y Redis, WireMock para APIs externas (nunca contra sitios reales).
+- Al terminar un hito: tests pasando, `docker compose up` funcionando y una nota en `docs/progress.md`.
+- Si algo no se pudo verificar (por ejemplo, contra la API real), decirlo en `docs/progress.md`.
+
+## Reglas de foco
+
+- Un solo proyecto grande hasta junio de 2027. Las ideas nuevas van a "Ideas para después" y no se tocan.
+- Algo visible cada semana. Usuarios reales (mi grupo de amigos) desde el mes 2.
+- Nada de reescribir desde cero: refactorizar de a partes.
+- Preferir siempre la solución más simple que cumpla la meta del mes.
+
+## Ideas para después (no tocar todavía)
+
+- Música para jugar: conectar Spotify y recomendar temas según el tipo de juego. Ojo: Spotify cerró los endpoints de recomendaciones y de características de audio para las apps nuevas (nov 2024), así que el análisis musical habría que hacerlo con un modelo propio.

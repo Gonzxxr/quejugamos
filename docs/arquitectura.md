@@ -1,0 +1,236 @@
+# Arquitectura de QuéJugamos
+
+Estado: propuesta v1 (13 dic 2026). Las decisiones puntuales y su justificación están en `decisiones.md`.
+
+## 1. Qué es
+
+App de **escritorio** para descubrir qué jugar, solo o en grupo. El modo grupo cruza bibliotecas, horas jugadas, hardware y presupuesto de todos los integrantes, y devuelve 3 juegos con el porqué de cada uno.
+
+Alcance inicial: **solo Steam**, **una sola región (Argentina)**, con precio en USD y precio final estimado en pesos con impuestos. El diseño deja abiertas otras plataformas y la integración con Spotify, pero no se implementan todavía.
+
+## 2. Dónde está la carga real
+
+Servir una recomendación es barato: es una consulta sobre datos ya guardados. Lo costoso es **mover datos desde terceros con límites duros**:
+
+| Fuente | Límite | Consecuencia |
+|---|---|---|
+| Steam Web API | ~100k pedidos/día por key | una biblioteca = 1 pedido; hay que priorizar qué refrescar |
+| Steam Store (`appdetails`) | ~200 pedidos / 5 min, no documentado | el catálogo se carga de a poco, en segundo plano |
+| IGDB | 4 pedidos/s | el catálogo completo tarda horas |
+| Precios | cambian seguido | se refrescan por prioridad, no todos por igual |
+
+Por eso el diseño gira alrededor de la **ingesta**: colas, rate limiters compartidos, refresco por obsolescencia y datos precalculados para que la lectura nunca dependa de un tercero.
+
+## 3. Vista general
+
+```
+┌────────────────────────┐
+│  App de escritorio     │  UI web dentro de Electron
+│  - UI                  │  Detecta hardware local
+│  - Login Steam (deep   │  Habla solo con la API propia
+│    link)               │
+└───────────┬────────────┘
+            │ HTTPS (REST + SSE para salas)
+┌───────────▼────────────┐        ┌──────────────────────────┐
+│  web (Spring Boot)     │        │  worker (mismo JAR,      │
+│  - identidad           │        │  perfil "worker")        │
+│  - grupos / salas      │        │  - sincroniza Steam      │
+│  - recomendación       │        │  - carga catálogo        │
+│  - API REST            │        │  - refresca precios      │
+└──────┬───────────┬─────┘        │  - calcula perfiles      │
+       │           │              └────┬──────────┬──────────┘
+       │           │                   │          │
+┌──────▼───┐  ┌────▼─────┐      ┌──────▼───┐  ┌───▼────────────┐
+│ Postgres │  │  Redis   │◄─────┤ rate     │  │ APIs externas  │
+│ (verdad) │  │ caché,   │      │ limiters │  │ Steam, IGDB,   │
+│ + cola   │  │ sesiones,│      └──────────┘  │ GamerPower,    │
+│ + pgvec. │  │ salas    │                    │ FreeToGame     │
+└──────────┘  └──────────┘                    └────────────────┘
+```
+
+**Regla de oro (no negociable):** `web` y el recomendador **nunca** llaman a APIs externas en vivo. Todo lo que muestran sale de Postgres, escrito antes por el `worker`.
+
+Un solo código base, dos procesos. Cada módulo se habla con los demás por interfaces de servicio, no por repositorios ajenos.
+
+## 4. Módulos
+
+| Módulo | Responsabilidad |
+|---|---|
+| `identity` | usuarios, sesiones, cuentas vinculadas (`linked_account`), login con Steam |
+| `catalog` | juegos, géneros, etiquetas, modos multijugador, descripciones, requisitos, gratis |
+| `library` | qué juegos tiene cada usuario y cuántas horas, snapshots de horas |
+| `social` | amistades de Steam y "con quién jugó" (ver sección 7) |
+| `pricing` | precios actuales e históricos, ofertas y regalos activos |
+| `groups` | salas, invitaciones, integrantes, restricciones del grupo |
+| `recommendation` | filtros, puntaje, combinación de grupo, explicaciones |
+| `ingestion` | cola de trabajos, rate limiters, clientes de APIs externas (interfaces propias) |
+| `analytics` | derivados: perfil de gustos, similitud entre juegos, embeddings (mes 4 en adelante) |
+
+Cada API externa va detrás de una interfaz propia (`LibrarySource`, `CatalogSource`, `PriceSource`). Steam es la primera implementación; agregar otra plataforma es sumar una implementación, no reescribir.
+
+## 5. Cliente de escritorio
+
+- **UI:** **React** (TypeScript, Vite) corriendo dentro de **Electron** (ver `decisiones.md`, D-02).
+- **Ventaja que no tiene una web:** puede **detectar el hardware real** (CPU, GPU, RAM) y, a futuro, los juegos instalados. Eso alimenta el filtro de hardware sin que el usuario cargue nada a mano.
+- **Login con Steam:**
+  1. La app abre el navegador del sistema en `/auth/steam/login` del backend.
+  2. Steam autentica por OpenID y vuelve al backend, que verifica la respuesta y obtiene el Steam ID.
+  3. El backend redirige al deep link `quejugamos://auth?code=<código de un solo uso>`.
+  4. La app canjea el código por un token de sesión.
+  La app nunca ve contraseñas y no maneja secretos.
+- **Tiempo real en salas:** Server-Sent Events para empujar cambios (alguien entró, votos, resultado). Se pasa a WebSocket solo si hace falta comunicación bidireccional frecuente.
+- **Actualizaciones:** autoactualización de la app desde el primer release, para no quedar con clientes viejos hablando con una API nueva. La API se versiona (`/api/v1`).
+
+## 6. Modelo de datos (v1)
+
+Convenciones: claves `bigint` generadas, `timestamptz` siempre en UTC, borrado lógico solo donde haga falta.
+
+**Identidad**
+- `app_user(id, display_name, created_at)`
+- `linked_account(id, user_id, provider, external_id, profile_visibility, last_synced_at, sync_status)`  
+  `provider` = `STEAM` hoy; `SPOTIFY`, `EPIC`, etc. mañana. Único por `(provider, external_id)`.
+
+**Catálogo** (global, compartido por todos los usuarios)
+- `game(id, name, short_description, description, release_date, is_free, cover_url, updated_at)`
+- `game_external_id(game_id, provider, external_id)`  
+  une un mismo juego entre Steam, IGDB y otras plataformas.
+- `genre`, `tag`, `game_genre`, `game_tag`
+- `game_mode(game_id, singleplayer, coop_online, coop_local, pvp, max_players)`
+- `game_requirements(game_id, min_ram_mb, min_gpu_score, min_cpu_score, storage_gb, raw_text)`  
+  se guarda también el texto crudo: los requisitos de Steam vienen como HTML irregular.
+
+**Biblioteca**
+- `library_entry(user_id, game_id, playtime_minutes, playtime_2weeks_minutes, last_played_at, updated_at)`  
+  estado actual, una fila por usuario y juego.
+- `playtime_snapshot(user_id, game_id, taken_on, playtime_minutes)`  
+  **particionada por mes.** Es la tabla que más crece. Se guarda un snapshot por día solo si cambió.
+
+**Social**
+- `friendship(user_id, friend_user_id, source)`
+
+**Precios**
+- `price_current(game_id, region, base_usd_cents, discount_percent, updated_at)`  
+  el precio que informa Steam, en USD. Es el dato crudo.
+- `price_history(game_id, region, base_usd_cents, discount_percent, observed_at)`  
+  particionada por mes. `region` ya es columna para poder expandir sin migrar.
+- `fx_rate(source, pair, rate, observed_at)`  
+  cotización del dólar usada para estimar el precio en pesos.
+- `tax_rule(region, jurisdiction, name, rate, applies_from, applies_to)`  
+  impuestos como datos con vigencia, porque cambian. `jurisdiction` permite el IIBB por provincia (`AR` para IVA, `AR-B` para Buenos Aires). Ejemplo de carga inicial: IVA 21% + IIBB 2% (Buenos Aires) ≈ 23%.
+- El **precio final en ARS no se guarda como dato propio**: se calcula al leer con `base_usd × fx_rate × (1 + Σ tax_rule vigentes)`. Así un cambio de impuestos corrige todos los precios sin migrar nada. Si la consulta pesa, se cachea en Redis.
+- `giveaway(id, game_id, source, url, ends_at)`  
+  regalos activos (GamerPower).
+
+**Grupos**
+- `room(id, owner_id, status, budget_cents, free_only, created_at)`
+- `room_member(room_id, user_id, hardware_profile_id, joined_at)`
+- `hardware_profile(id, user_id, cpu_score, gpu_score, ram_mb, detected_at)`
+- `room_recommendation(room_id, rank, game_id, reasons_json, generated_at)`
+
+**Derivados** (los escribe solo el `worker`)
+- `user_taste_profile(user_id, genre_weights_json, tag_weights_json, updated_at)`
+- `game_embedding(game_id, embedding vector)` (mes 4, pgvector)
+
+**Ingesta**
+- `sync_job(id, type, subject_id, priority, status, attempts, run_after, locked_by, locked_until, last_error)`  
+  la cola. Índice parcial sobre los pendientes.
+- `outbox_event(id, type, payload_json, created_at, published_at)`  
+  patrón outbox: el evento se escribe en la misma transacción que el cambio de datos.
+
+## 7. "Con quién lo jugó"
+
+Steam no expone partidas compartidas. Lo que sí se puede saber:
+- Qué amigos tienen el mismo juego y cuántas horas tiene cada uno (biblioteca y lista de amigos públicas).
+- Cuánto cambió su tiempo jugado entre snapshots (por eso existe `playtime_snapshot`).
+
+Con eso se calcula una **afinidad por juego entre amigos**: cuántos de tus amigos lo juegan, con cuántas horas y qué tan reciente. Es una señal para el recomendador ("tres de tus amigos le dedicaron más de 40 horas"), no una afirmación de que jugaron juntos. La interfaz tiene que decirlo así.
+
+Requiere que las bibliotecas y la lista de amigos sean públicas. Si no lo son, se marca en `linked_account.profile_visibility` y la app le explica al usuario cómo abrir su perfil.
+
+## 8. Pipeline de ingesta
+
+1. **Eventos que disparan trabajo:** un usuario se loguea, entra a una sala, o el job nocturno detecta una biblioteca vieja.
+2. **Cola `sync_job`:** el trabajo se inserta con prioridad (1 = usuario esperando, 5 = refresco de fondo).
+3. **Workers** toman trabajos con `SELECT ... FOR UPDATE SKIP LOCKED`, así varios workers no se pisan.
+4. **Rate limiter por proveedor** (token bucket en Redis, compartido entre todos los workers). Si no hay cupo, el trabajo se reprograma con `run_after`.
+5. **Reintentos** con backoff exponencial; después de N fallos el trabajo queda en `FAILED` y se ve en una vista de estado.
+6. **Resultado:** se escribe en Postgres y se emite un `outbox_event` (por ejemplo `LibrarySynced`), que dispara el recálculo del perfil de gustos.
+
+**Política de refresco por obsolescencia:**
+- Biblioteca de un usuario activo: al abrir la app si pasaron más de 6 h, y como mucho cada 6 h.
+- Biblioteca de un usuario inactivo: no se refresca.
+- Catálogo: lo nuevo se carga con prioridad baja; los juegos que aparecen en bibliotecas reales se cargan primero.
+- Precios: los juegos que están en alguna sala o biblioteca activa se refrescan más seguido.
+
+## 9. Recomendación
+
+**Nivel 1 (MVP):**
+1. **Candidatos en SQL:** juegos con modo multijugador compatible con la cantidad de integrantes, que corran con el hardware del más débil y que entren en el presupuesto (o sean gratis si `free_only`). Resultado: unos cientos de juegos.
+2. **Puntaje por integrante:** afinidad del juego con su `user_taste_profile`, ponderada por horas jugadas.
+3. **Combinación de grupo:** el puntaje del grupo penaliza al que menos lo disfrutaría (promedio ponderado por el mínimo).
+4. **Selección:** 3 juegos de géneros distintos.
+5. **Explicación:** razones estructuradas (`reasons_json`) armadas con reglas. Un LLM solo redacta, nunca decide.
+
+El resultado se cachea en Redis por sala y se invalida si cambia la composición o las restricciones.
+
+**Nivel 2 (meses 3-4):** embeddings con pgvector para similitud entre juegos, y explicaciones más ricas.
+**Nivel 3 (meses 5-6):** ajuste de pesos con el feedback "¿les gustó?" y filtrado colaborativo.
+
+**Métrica principal:** de las recomendaciones aceptadas, cuántas terminan con más de 2 horas jugadas. Para medirla hay que guardar desde el día uno qué se recomendó, qué se aceptó y las horas posteriores (`room_recommendation` + `playtime_snapshot`).
+
+## 10. Escalabilidad
+
+**Qué se hace desde el principio** (es barato y difícil de arreglar después):
+- API sin estado: la sesión vive en Redis/JWT, así se pueden agregar instancias de `web`.
+- `web` y `worker` como procesos separados.
+- Tablas de series temporales particionadas por mes desde la primera migración.
+- Región y proveedor como columnas, no como supuestos.
+- Colas con idempotencia: un trabajo repetido no rompe nada.
+
+**Qué se deja para cuando haga falta:**
+
+| Si pasa esto... | ...se hace esto |
+|---|---|
+| Postgres lee lento | réplicas de lectura, revisar índices y consultas |
+| Muchos workers compiten por la cola | subir a una cola dedicada (Redis Streams o RabbitMQ) |
+| Hay varios consumidores independientes de los mismos eventos, o hay que reprocesar historial de eventos | **Kafka** |
+| Un módulo necesita escalar distinto del resto | extraerlo como servicio |
+| La búsqueda por texto se queda corta | OpenSearch o `pg_trgm`/full text de Postgres primero |
+
+**Sobre Kafka:** hoy no lo necesitamos. El volumen de eventos es de miles por hora, no de miles por segundo, y Postgres con `SKIP LOCKED` más el patrón outbox lo resuelve con una pieza menos para operar. Como los eventos pasan por `outbox_event`, **migrar a Kafka después es cambiar quién publica, no reescribir la lógica**. Esa es la razón de usar outbox desde el principio.
+
+## 11. Seguridad y privacidad
+
+- Tokens de sesión de vida corta, con refresh. Nada de secretos en la app de escritorio.
+- Las API keys (Steam, IGDB) viven solo en el backend, por variables de entorno.
+- Los tokens de terceros que guardemos (Spotify a futuro) van **cifrados en la base**.
+- Solo se lee información pública de Steam; si el perfil es privado se respeta.
+- El usuario puede borrar su cuenta y todos sus datos.
+- Revisar los términos de uso comercial de IGDB, Steam y GamerPower antes de cobrar.
+
+## 12. Observabilidad
+
+- Actuator + métricas de Micrometer: cola (pendientes, fallidos, edad del más viejo), cupo restante por proveedor, latencia de recomendación.
+- Logs estructurados; nunca se loguean secretos.
+- Vista de estado interna con la salud de los jobs.
+
+## 13. Futuro: Spotify
+
+Idea: el usuario conecta Spotify y recibe música según lo que escucha y lo que el juego pide.
+
+- Se modela con el mismo `linked_account(provider = SPOTIFY)`, así que la identidad ya está preparada.
+- Spotify cerró los endpoints de recomendaciones y de características de audio para apps nuevas (nov 2024). El análisis tendría que hacerse con un modelo propio: describir cada juego con rasgos de "ambiente" (ritmo, intensidad, necesidad de concentración) y mapearlo a rasgos de las canciones.
+- No se toca hasta terminar el plan de 6 meses.
+
+## 14. Qué entra en el Mes 1 (15 dic a 15 ene)
+
+Meta: tener cargadas mi biblioteca de Steam y la de 3 amigos.
+
+1. Esqueleto Spring Boot + Docker Compose (Postgres, Redis), Flyway con el modelo mínimo.
+2. Login con Steam (OpenID) y `linked_account`.
+3. Cliente Steam detrás de `LibrarySource` + rate limiter.
+4. Cola `sync_job` y primer worker que baja la biblioteca.
+5. Carga mínima de catálogo para los juegos que aparecen en esas bibliotecas.
+6. Vista simple para ver las bibliotecas cargadas (todavía sin la app de escritorio completa).
+
+Lo que **no** entra: recomendador, salas, precios, hardware, Spotify.

@@ -1,0 +1,18 @@
+# Secretos
+.env
+
+# Java / Maven
+target/
+*.class
+*.log
+
+# Node / Electron (cliente de escritorio)
+node_modules/
+dist/
+out/
+
+# IDEs y SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
