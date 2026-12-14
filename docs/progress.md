@@ -10,6 +10,7 @@
 **Verificación**
 - Backend: **407 tests**. Fixture real nuevo: la ficha de Propagation VR (categoría "VR Only").
 - Con los datos reales de Gonza: ver D-14 (motivos nuevos y el efecto secundario de "Vampires").
+- **Solo VR con datos reales:** el worker releyó las 112 fichas con tag VR; **37 son "VR Only"** (Half-Life: Alyx, Beat Saber, Gorilla Tag, Propagation VR...) y las otras 75 (como Subnautica) siguen siendo candidatas. En las 48 recomendaciones, normales y solo gratis, ya no aparece ningún juego VR.
 
 ## 14 dic 2026: encabezado al estilo Apple y "Más para vos"
 
