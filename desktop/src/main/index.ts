@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, safeStorage, session as electronSession, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, safeStorage, session as electronSession, shell } from 'electron'
 import { Channels, type QueJugamosApi } from '../shared/api'
 import { Session } from './api/session'
 import { AppService } from './app'
@@ -95,7 +95,8 @@ if (!app.requestSingleInstanceLock()) {
         if (win?.isMinimized()) win.restore()
         win?.show()
         win?.focus()
-      }
+      },
+      (text) => clipboard.writeText(text)
     )
     registerIpc(service)
     win = createWindow()

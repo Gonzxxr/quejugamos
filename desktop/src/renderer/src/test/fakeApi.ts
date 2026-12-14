@@ -1,5 +1,5 @@
 import { vi, type Mock } from 'vitest'
-import type { LibraryItem, Me, QueJugamosApi, RecommendationItem, RecommendationResult, Result } from '@shared/api'
+import type { LibraryItem, Me, QueJugamosApi, RecommendationItem, RecommendationResult, Result, Room, RoomMember } from '@shared/api'
 
 export const ME: Me = {
   id: 1,
@@ -30,6 +30,13 @@ export function rec(id: number, name: string, over: Partial<RecommendationItem> 
   }
 }
 
+export const GONZA: RoomMember = { userId: 1, displayName: 'Jugador de Prueba', avatarUrl: null }
+export const JUAN: RoomMember = { userId: 2, displayName: 'Juan', avatarUrl: null }
+
+export function room(over: Partial<Room> = {}): Room {
+  return { id: 7, code: 'K7M2QX', ownerId: 1, expiresAt: new Date(Date.now() + 23 * 3600_000).toISOString(), members: [GONZA], latest: null, ...over }
+}
+
 export function result(items: RecommendationItem[], message: string | null = null): RecommendationResult {
   return { id: 1, mode: 'SOLO', items, message }
 }
@@ -47,6 +54,15 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     library: vi.fn().mockResolvedValue(ok([])),
     syncLibrary: vi.fn().mockResolvedValue(ok({ status: 'QUEUED' })),
     recommendations: vi.fn().mockResolvedValue(ok(result([rec(1, 'Brotato'), rec(2, 'Risk of Rain Returns'), rec(3, 'Deep Rock Galactic')]))),
+    myRooms: vi.fn().mockResolvedValue(ok([])),
+    createRoom: vi.fn().mockResolvedValue(ok(room())),
+    joinRoom: vi.fn().mockResolvedValue(ok(room({ members: [JUAN, GONZA], ownerId: 2 }))),
+    room: vi.fn().mockResolvedValue(ok(room())),
+    leaveRoom: vi.fn().mockResolvedValue(ok(undefined)),
+    roomRecommendations: vi.fn().mockResolvedValue(ok(result([rec(1, 'Brotato'), rec(2, 'Risk of Rain Returns'), rec(3, 'Deep Rock Galactic')]))),
+    latestRoomRecommendation: vi.fn().mockResolvedValue(ok(result([rec(1, 'Brotato'), rec(2, 'Risk of Rain Returns'), rec(3, 'Deep Rock Galactic')]))),
+    chooseGame: vi.fn().mockResolvedValue(ok(room())),
+    copyRoomCode: vi.fn().mockResolvedValue(true),
     ...over
   }
   window.api = api as unknown as QueJugamosApi

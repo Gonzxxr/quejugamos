@@ -10,7 +10,16 @@ const api: QueJugamosApi = {
   sessionPersists: () => ipcRenderer.invoke(Channels.sessionPersists),
   library: () => ipcRenderer.invoke(Channels.library),
   syncLibrary: () => ipcRenderer.invoke(Channels.syncLibrary),
-  recommendations: (filters, limit) => ipcRenderer.invoke(Channels.recommendations, filters, limit)
+  recommendations: (filters, limit) => ipcRenderer.invoke(Channels.recommendations, filters, limit),
+  myRooms: () => ipcRenderer.invoke(Channels.myRooms),
+  createRoom: () => ipcRenderer.invoke(Channels.createRoom),
+  joinRoom: (code) => ipcRenderer.invoke(Channels.joinRoom, code),
+  room: (roomId) => ipcRenderer.invoke(Channels.room, roomId),
+  leaveRoom: (roomId) => ipcRenderer.invoke(Channels.leaveRoom, roomId),
+  roomRecommendations: (roomId, filters, limit) => ipcRenderer.invoke(Channels.roomRecommendations, roomId, filters, limit),
+  latestRoomRecommendation: (roomId) => ipcRenderer.invoke(Channels.latestRoomRecommendation, roomId),
+  chooseGame: (roomId, recommendationId, gameId) => ipcRenderer.invoke(Channels.chooseGame, roomId, recommendationId, gameId),
+  copyRoomCode: (code) => ipcRenderer.invoke(Channels.copyRoomCode, code)
 }
 
 contextBridge.exposeInMainWorld('api', api)

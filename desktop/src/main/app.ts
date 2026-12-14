@@ -1,10 +1,12 @@
 import type {
+  ApiError,
   LibraryItem,
   Me,
   QueJugamosApi,
   RecommendationFilters,
   RecommendationResult,
   Result,
+  Room,
   SyncState
 } from '../shared/api'
 import type { Session } from './api/session'
@@ -22,7 +24,8 @@ export class AppService implements QueJugamosApi {
     private readonly loginDeps: LoginDeps,
     private readonly persists: () => boolean,
     /** Para traer la ventana al frente cuando el usuario vuelve del navegador. */
-    private readonly onLoginReturn: () => void = () => {}
+    private readonly onLoginReturn: () => void = () => {},
+    private readonly writeClipboard: (text: string) => void = () => {}
   ) {}
 
   session = async (): Promise<Result<Me | null>> => {
@@ -66,9 +69,83 @@ export class AppService implements QueJugamosApi {
     return this.http.get<RecommendationResult>(`/api/v1/me/recommendations${query}`)
   }
 
+  // --- Modo grupo ---
+
+  myRooms = (): Promise<Result<Room[]>> => this.http.get<Room[]>('/api/v1/me/rooms')
+
+  createRoom = (): Promise<Result<Room>> => this.http.post<Room>('/api/v1/rooms')
+
+  joinRoom = async (code: string): Promise<Result<Room>> => {
+    const normalized = normalizeRoomCode(code)
+    if (!normalized) return invalid('El código tiene 6 letras y números.')
+    return this.http.post<Room>('/api/v1/rooms/join', { code: normalized })
+  }
+
+  room = async (roomId: number): Promise<Result<Room>> =>
+    isId(roomId) ? this.http.get<Room>(`/api/v1/rooms/${roomId}`) : invalid('Sala inválida')
+
+  leaveRoom = async (roomId: number): Promise<Result<void>> =>
+    isId(roomId) ? this.http.post<void>(`/api/v1/rooms/${roomId}/leave`) : invalid('Sala inválida')
+
+  roomRecommendations = async (
+    roomId: number,
+    filters: RecommendationFilters,
+    limit?: number
+  ): Promise<Result<RecommendationResult>> => {
+    if (!isId(roomId)) return invalid('Sala inválida')
+    return this.http.post<RecommendationResult>(`/api/v1/rooms/${roomId}/recommendations`, recommendationBody(filters, limit))
+  }
+
+  latestRoomRecommendation = async (roomId: number): Promise<Result<RecommendationResult>> =>
+    isId(roomId)
+      ? this.http.get<RecommendationResult>(`/api/v1/rooms/${roomId}/recommendations/latest`)
+      : invalid('Sala inválida')
+
+  chooseGame = async (roomId: number, recommendationId: number, gameId: number): Promise<Result<Room>> => {
+    if (!isId(roomId) || !isId(recommendationId) || !isId(gameId)) return invalid('Datos inválidos')
+    return this.http.post<Room>(`/api/v1/rooms/${roomId}/recommendations/${recommendationId}/accept`, { gameId })
+  }
+
+  /** Solo copia algo con forma de código de sala: la ventana no puede escribir cualquier cosa en el portapapeles. */
+  copyRoomCode = async (code: string): Promise<boolean> => {
+    const normalized = normalizeRoomCode(code)
+    if (!normalized) return false
+    this.writeClipboard(normalized)
+    return true
+  }
+
   private me(): Promise<Result<Me>> {
     return this.http.get<Me>('/api/v1/me')
   }
+}
+
+/** Mismo alfabeto que el backend: sin 0/O, 1/I/L. */
+const ROOM_CODE = /^[A-HJ-KM-NP-Z2-9]{6}$/
+
+export function normalizeRoomCode(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const code = raw.replace(/[\s-]/g, '').toUpperCase()
+  return ROOM_CODE.test(code) ? code : null
+}
+
+function isId(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v > 0
+}
+
+function invalid<T>(message: string): Result<T> {
+  const error: ApiError = { kind: 'http', status: 400, message }
+  return { ok: false, error }
+}
+
+/** Mismas reglas que el query string del modo solo, como cuerpo JSON para la sala. */
+export function recommendationBody(f: Partial<RecommendationFilters> | null | undefined, limit?: unknown) {
+  const params = new URLSearchParams(recommendationQuery(f, limit).slice(1))
+  const body: Record<string, unknown> = {}
+  if (params.has('mode')) body['mode'] = params.get('mode')
+  if (params.has('freeOnly')) body['freeOnly'] = true
+  if (params.has('maxPriceArs')) body['maxPriceArs'] = Number(params.get('maxPriceArs'))
+  if (params.has('limit')) body['limit'] = Number(params.get('limit'))
+  return body
 }
 
 const MODES = new Set(['ANY', 'COOP', 'PVP'])

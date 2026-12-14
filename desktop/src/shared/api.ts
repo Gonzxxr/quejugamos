@@ -87,6 +87,37 @@ export interface RecommendationResult {
   message: string | null
 }
 
+export interface RoomMember {
+  userId: number
+  displayName: string
+  avatarUrl: string | null
+}
+
+/** El juego que eligió el grupo con "¡Jugamos este!". */
+export interface ChosenGame {
+  gameId: number
+  name: string
+  chosenBy: string
+  chosenAt: string
+}
+
+/** La última recomendación de la sala (el resultado completo se pide aparte cuando cambia `id`). */
+export interface RoomLatest {
+  id: number
+  requestedBy: string
+  createdAt: string
+  chosen: ChosenGame | null
+}
+
+export interface Room {
+  id: number
+  code: string
+  ownerId: number
+  expiresAt: string
+  members: RoomMember[]
+  latest: RoomLatest | null
+}
+
 export interface QueJugamosApi {
   /** Al abrir la app: recupera la sesión guardada. `null` si no hay. */
   session(): Promise<Result<Me | null>>
@@ -100,6 +131,23 @@ export interface QueJugamosApi {
   syncLibrary(): Promise<Result<SyncState>>
   /** `limit`: cuántos juegos (3 a 48). Los 3 primeros son los principales; el resto, la lista larga. */
   recommendations(filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>>
+
+  // --- Modo grupo ---
+  /** Salas abiertas en las que estoy (para volver a la sala al abrir la app). */
+  myRooms(): Promise<Result<Room[]>>
+  createRoom(): Promise<Result<Room>>
+  /** `code`: 6 caracteres; mayúsculas o minúsculas, con o sin espacios. */
+  joinRoom(code: string): Promise<Result<Room>>
+  room(roomId: number): Promise<Result<Room>>
+  leaveRoom(roomId: number): Promise<Result<void>>
+  /** Pide recomendaciones para todos los de la sala; pasan a ser "la última" que ven todos. */
+  roomRecommendations(roomId: number, filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>>
+  /** La última recomendación de la sala, igual a la que vio quien la pidió. */
+  latestRoomRecommendation(roomId: number): Promise<Result<RecommendationResult>>
+  /** "¡Jugamos este!" */
+  chooseGame(roomId: number, recommendationId: number, gameId: number): Promise<Result<Room>>
+  /** Copia el código de la sala (lo hace el proceso principal: la ventana no tiene permiso de portapapeles). */
+  copyRoomCode(code: string): Promise<boolean>
 }
 
 /** Nombres de los canales IPC. Un canal por función, nada genérico. */
@@ -111,5 +159,14 @@ export const Channels = {
   sessionPersists: 'qj:session-persists',
   library: 'qj:library',
   syncLibrary: 'qj:sync-library',
-  recommendations: 'qj:recommendations'
+  recommendations: 'qj:recommendations',
+  myRooms: 'qj:my-rooms',
+  createRoom: 'qj:create-room',
+  joinRoom: 'qj:join-room',
+  room: 'qj:room',
+  leaveRoom: 'qj:leave-room',
+  roomRecommendations: 'qj:room-recommendations',
+  latestRoomRecommendation: 'qj:latest-room-recommendation',
+  chooseGame: 'qj:choose-game',
+  copyRoomCode: 'qj:copy-room-code'
 } as const satisfies Record<keyof QueJugamosApi, string>

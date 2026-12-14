@@ -1,5 +1,23 @@
 # Progreso
 
+## 14 dic 2026: modo grupo en la app (Mes 1, hito 7)
+
+**Hecho**
+- **Backend:** `GET /me/rooms`, avatar de cada integrante, última recomendación en la vista de la sala, resultado completo guardado y compartido (`V9__shared_room_results.sql`), y "¡Jugamos este!" con quién eligió. Decisiones en D-15.
+- **App, pantalla "Grupo":**
+  - Entrada con "Crear una sala" y "Unirme con un código" (seis casillas que saltan solas y aceptan pegar), y el aviso de privacidad de D-11.
+  - Sala con el código para invitar (botón "Copiar"), los integrantes que aparecen en vivo y cuánto falta para que venza.
+  - Filtros, "Recomendar para el grupo", resultado **"Para ustedes"** con cuánto encaja cada juego con cada uno, "¡Jugamos este!" y el aviso "Van a jugar X · lo eligió Y" para todos.
+  - Salir con confirmación; si la sala vence, vuelve a la entrada con un aviso.
+- Las tarjetas, la lista, el detalle y los filtros ahora son componentes compartidos entre "Para vos" y la sala.
+
+**Verificación**
+- Backend: **414 tests**. Escritorio: **92 tests** y **6 pruebas de punta a punta**. Hay tres de grupo con un backend falso donde un amigo entra solo y elige desde "su" app.
+- Los tests encontraron dos defectos, ya corregidos: (1) en las casillas del código se perdían caracteres al tipear rápido (la casilla siguiente leía el valor viejo y devolvía el foco a la primera); (2) con la barra compacta visible, el botón de la acción quedaba duplicado para el teclado y el lector de pantalla (ahora la copia oculta es `inert`).
+
+**Qué NO se verificó todavía**
+- Con un amigo real: hace falta el backend accesible por internet y el instalador (siguiente hito: Tailscale Funnel e instaladores para Windows y Linux).
+
 ## 14 dic 2026: tags que son gusto, juegos solo VR afuera y más recomendaciones en grupo
 
 **Hecho**

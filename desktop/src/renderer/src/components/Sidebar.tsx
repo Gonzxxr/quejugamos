@@ -4,10 +4,11 @@ import type { Me } from '@shared/api'
 import { spring } from '../lib/motion'
 import { Avatar } from './Avatar'
 
-export type Route = 'for-you' | 'library'
+export type Route = 'for-you' | 'group' | 'library'
 
 const ITEMS: { route: Route; label: string; icon: typeof Sparkles }[] = [
   { route: 'for-you', label: 'Para vos', icon: Sparkles },
+  { route: 'group', label: 'Grupo', icon: Users },
   { route: 'library', label: 'Biblioteca', icon: LibraryBig }
 ]
 
@@ -43,13 +44,6 @@ export function Sidebar({ me, route, onNavigate, onLogout }: Props) {
             </li>
           )
         })}
-        <li>
-          <span className="sidebar-item is-disabled" aria-disabled="true">
-            <Users size={18} aria-hidden="true" className="sidebar-icon" />
-            <span>Grupo</span>
-            <span className="sidebar-badge t-footnote">Pronto</span>
-          </span>
-        </li>
       </ul>
       <div className="sidebar-user">
         <Avatar name={me.displayName} url={me.avatarUrl} size={34} />

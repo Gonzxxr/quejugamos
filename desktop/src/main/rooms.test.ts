@@ -1,0 +1,84 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { AppService, normalizeRoomCode, recommendationBody } from './app'
+import { Session } from './api/session'
+import { TokenStore } from './auth/tokenStore'
+import { fakeBackend, json } from './test/fakeBackend'
+import { memoryBox, tempFile } from './test/memoryBox'
+
+let backend: Awaited<ReturnType<typeof fakeBackend>>
+afterEach(async () => backend?.close())
+
+async function service(copied: string[] = []) {
+  backend = await fakeBackend((req, res) => {
+    if (req.path === '/api/v1/auth/refresh') return json(res, 200, { accessToken: 'a', refreshToken: 'r', expiresInSeconds: 900 })
+    json(res, 200, { ok: true })
+  })
+  const session = new Session(backend.url, new TokenStore(memoryBox(), tempFile()))
+  await session.adopt({ accessToken: 'a', refreshToken: 'r', expiresInSeconds: 900 })
+  return new AppService(session, { apiUrl: backend.url, openExternal: async () => {} }, () => true, () => {}, (t) => copied.push(t))
+}
+
+describe('códigos de sala', () => {
+  it('acepta minúsculas, espacios y guiones', () => {
+    expect(normalizeRoomCode(' k7m-2qx ')).toBe('K7M2QX')
+  })
+
+  it('rechaza lo que no puede ser un código', () => {
+    expect(normalizeRoomCode('K7M2Q')).toBeNull()
+    expect(normalizeRoomCode('K7M2QO')).toBeNull() // la O no existe en el alfabeto
+    expect(normalizeRoomCode('../../x')).toBeNull()
+    expect(normalizeRoomCode(42)).toBeNull()
+  })
+})
+
+describe('salas en AppService', () => {
+  it('unirse manda el código normalizado', async () => {
+    const s = await service()
+    await s.joinRoom('k7m 2qx')
+    expect(backend.requests.at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/rooms/join', body: { code: 'K7M2QX' } })
+  })
+
+  it('un código inválido no llega al backend', async () => {
+    const s = await service()
+    expect((await s.joinRoom('hola')).ok).toBe(false)
+    expect(backend.requests).toHaveLength(0)
+  })
+
+  it('los ids tienen que ser enteros positivos: nada de armar rutas con lo que mande la ventana', async () => {
+    const s = await service()
+    for (const bad of [0, -1, 1.5, Number.NaN, '7/../../me' as unknown as number]) {
+      expect((await s.room(bad)).ok).toBe(false)
+      expect((await s.chooseGame(7, bad, 3)).ok).toBe(false)
+    }
+    expect(backend.requests).toHaveLength(0)
+  })
+
+  it('recomendar en la sala manda los filtros y el límite como cuerpo', async () => {
+    const s = await service()
+    await s.roomRecommendations(7, { mode: 'COOP', freeOnly: false, maxPriceArs: 25000 }, 30)
+    expect(backend.requests.at(-1)).toMatchObject({
+      path: '/api/v1/rooms/7/recommendations',
+      body: { mode: 'COOP', maxPriceArs: 25000, limit: 30 }
+    })
+  })
+
+  it('elegir un juego', async () => {
+    const s = await service()
+    await s.chooseGame(7, 12, 99)
+    expect(backend.requests.at(-1)).toMatchObject({ path: '/api/v1/rooms/7/recommendations/12/accept', body: { gameId: 99 } })
+  })
+
+  it('copiar solo acepta un código de sala', async () => {
+    const copied: string[] = []
+    const s = await service(copied)
+    expect(await s.copyRoomCode('k7m2qx')).toBe(true)
+    expect(await s.copyRoomCode('https://phishing.example')).toBe(false)
+    expect(copied).toEqual(['K7M2QX'])
+  })
+})
+
+describe('recommendationBody', () => {
+  it('sin filtros es un cuerpo vacío', () => {
+    expect(recommendationBody({ mode: 'ANY', freeOnly: false, maxPriceArs: null })).toEqual({})
+  })
+})

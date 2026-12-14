@@ -7,10 +7,33 @@ import { join } from 'node:path'
  * Backend falso para la prueba de punta a punta: mismas rutas y formas que el real, datos de `fixtures/`.
  * El login no pasa por Steam: /auth/steam/login redirige directo al loopback de la app con un código.
  */
-export async function startFakeBackend(fixturesDir = join(import.meta.dirname, 'fixtures')) {
+export async function startFakeBackend(
+  fixturesDir = join(import.meta.dirname, 'fixtures'),
+  /** Cuántas consultas de la sala pasan hasta que el amigo entra solo (simula a otra persona). */
+  friendJoinsAfterPolls = 2
+) {
   const load = (name: string) => JSON.parse(readFileSync(join(fixturesDir, `${name}.json`), 'utf8'))
   let syncs = 0
   const calls: string[] = []
+
+  // --- Salas: una sola, en memoria ---
+  const me = load('me')
+  const ME = { userId: me.id, displayName: me.displayName, avatarUrl: me.avatarUrl }
+  const FRIEND = { userId: 2, displayName: 'Juan', avatarUrl: null }
+  type Chosen = { gameId: number; name: string; chosenBy: string; chosenAt: string }
+  let room: null | { id: number; code: string; ownerId: number; expiresAt: string; members: (typeof ME)[]; polls: number } = null
+  let latest: null | { result: { id: number; items: { gameId: number; name: string }[] }; requestedBy: string; createdAt: string; chosen: Chosen | null } = null
+  let nextRecId = 100
+  const roomView = () => room && {
+    id: room.id, code: room.code, ownerId: room.ownerId, expiresAt: room.expiresAt, members: room.members,
+    latest: latest && { id: latest.result.id, requestedBy: latest.requestedBy, createdAt: latest.createdAt, chosen: latest.chosen }
+  }
+  /** Lo que devolveria el backend para la sala: los juegos con el puntaje de cada integrante. */
+  const groupItems = (limit: number) =>
+    load('recs').items.slice(0, limit).map((it: { gameId: number; score: number }, i: number) => ({
+      ...it,
+      players: room!.members.map((m) => ({ userId: m.userId, displayName: m.displayName, score: m.userId === FRIEND.userId ? Math.max(0.12, 0.85 - i * 0.07) : it.score }))
+    }))
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x')
@@ -37,6 +60,49 @@ export async function startFakeBackend(fixturesDir = join(import.meta.dirname, '
     }
 
     if (req.headers.authorization !== 'Bearer e2e-access') return send(401)
+    const body = await new Promise<Record<string, unknown>>((resolve) => {
+      let text = ''
+      req.on('data', (c) => (text += c))
+      req.on('end', () => resolve(text ? JSON.parse(text) : {}))
+    })
+    const roomPath = url.pathname.match(/^\/api\/v1\/rooms\/(\d+)(\/.*)?$/)
+    if (url.pathname === '/api/v1/me/rooms') return send(200, room ? [roomView()] : [])
+    if (url.pathname === '/api/v1/rooms' && req.method === 'POST') {
+      room = { id: 7, code: 'K7M2QX', ownerId: ME.userId, expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(), members: [ME], polls: 0 }
+      latest = null
+      return send(201, roomView())
+    }
+    if (url.pathname === '/api/v1/rooms/join') {
+      if (String(body['code']) !== 'K7M2QX') return send(404, { detail: 'Sala con código no encontrado' })
+      room = { id: 7, code: 'K7M2QX', ownerId: FRIEND.userId, expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(), members: [FRIEND, ME], polls: 0 }
+      return send(200, roomView())
+    }
+    if (roomPath) {
+      if (!room || Number(roomPath[1]) !== room.id) return send(404, { detail: 'Sala no encontrada' })
+      const rest = roomPath[2] ?? ''
+      if (rest === '') {
+        if (++room.polls >= friendJoinsAfterPolls && !room.members.some((m) => m.userId === FRIEND.userId)) room.members.push(FRIEND)
+        return send(200, roomView())
+      }
+      if (rest === '/leave') {
+        room = null
+        return send(204)
+      }
+      if (rest === '/recommendations' && req.method === 'POST') {
+        const result = { id: nextRecId++, mode: 'GROUP', message: null, items: groupItems(Number(body['limit'] ?? 3)) }
+        latest = { result, requestedBy: ME.displayName, createdAt: new Date().toISOString(), chosen: null }
+        return send(200, result)
+      }
+      if (rest === '/recommendations/latest') return latest ? send(200, latest.result) : send(404)
+      const accept = rest.match(/^\/recommendations\/(\d+)\/accept$/)
+      if (accept && latest && Number(accept[1]) === latest.result.id) {
+        const game = latest.result.items.find((i) => i.gameId === body['gameId'])
+        if (!game) return send(400, { detail: 'Ese juego no está en la recomendación' })
+        latest.chosen = { gameId: game.gameId, name: game.name, chosenBy: ME.displayName, chosenAt: new Date().toISOString() }
+        return send(200, roomView())
+      }
+      return send(404)
+    }
     switch (url.pathname) {
       case '/api/v1/me':
         return send(200, load('me'))
@@ -63,6 +129,11 @@ export async function startFakeBackend(fixturesDir = join(import.meta.dirname, '
   return {
     url: `http://127.0.0.1:${port}`,
     calls,
+    /** Para las pruebas: simular que el amigo elige un juego desde su app. */
+    friendChooses(gameId: number) {
+      const game = latest?.result.items.find((i) => i.gameId === gameId)
+      if (latest && game) latest.chosen = { gameId, name: game.name, chosenBy: FRIEND.displayName, chosenAt: new Date().toISOString() }
+    },
     close: () =>
       new Promise<void>((r) => {
         server.closeAllConnections()

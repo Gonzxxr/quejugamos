@@ -10,6 +10,7 @@ import { ToastProvider } from './components/Toast'
 import { api, errorMessage } from './lib/api'
 import { spring } from './lib/motion'
 import { SessionContext } from './lib/session'
+import { Group } from './screens/Group'
 import { Library } from './screens/Library'
 import { Login } from './screens/Login'
 import { Recommendations } from './screens/Recommendations'
@@ -93,7 +94,7 @@ export function App() {
                       exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
                       transition={spring.smooth}
                     >
-                      {route === 'for-you' ? <Recommendations /> : <Library />}
+                      {route === 'for-you' ? <Recommendations /> : route === 'group' ? <Group /> : <Library />}
                     </motion.div>
                   </AnimatePresence>
                 </main>

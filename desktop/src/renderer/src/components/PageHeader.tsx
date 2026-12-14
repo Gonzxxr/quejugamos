@@ -73,7 +73,12 @@ export function PageHeader({ title, subtitle, actions }: Props) {
           </h1>
           {subtitle && <p className="t-body secondary tabular">{subtitle}</p>}
         </div>
-        {actions && <div className={`page-header-actions ${compact ? 'is-hidden' : ''}`}>{actions}</div>}
+        {/* Con la barra compacta visible, las acciones viven arriba: esta copia queda inerte (ni foco ni lector de pantalla). */}
+        {actions && (
+          <div className={`page-header-actions ${compact ? 'is-hidden' : ''}`} inert={compact} aria-hidden={compact || undefined}>
+            {actions}
+          </div>
+        )}
       </header>
     </>
   )
