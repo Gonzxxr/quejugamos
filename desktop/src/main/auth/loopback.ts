@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { callbackPage } from './callbackPage'
+import { CALLBACK_PAGE_CSP, callbackPage } from './callbackPage'
 
 export type CallbackResult =
   | { kind: 'code'; code: string }
@@ -35,7 +35,7 @@ export async function startLoopback(): Promise<Loopback> {
     }
     const state = url.searchParams.get('state')
     if (!expectedState || state !== expectedState) {
-      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' }).end(callbackPage('invalid'))
+      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CALLBACK_PAGE_CSP }).end(callbackPage('invalid'))
       return
     }
     const code = url.searchParams.get('code')
@@ -45,7 +45,7 @@ export async function startLoopback(): Promise<Loopback> {
       .writeHead(ok ? 200 : 400, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
-        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'"
+        'Content-Security-Policy': CALLBACK_PAGE_CSP
       })
       .end(callbackPage(ok ? 'success' : 'failed'))
     settle?.(ok ? { kind: 'code', code: code! } : { kind: 'error', error: error ?? 'missing_code' })

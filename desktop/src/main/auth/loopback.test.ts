@@ -5,7 +5,7 @@ const STATE = 'estado-de-prueba-1234567890'
 
 async function get(url: string) {
   const res = await fetch(url)
-  return { status: res.status, body: await res.text() }
+  return { status: res.status, body: await res.text(), csp: res.headers.get('content-security-policy') }
 }
 
 describe('startLoopback', () => {
@@ -23,7 +23,10 @@ describe('startLoopback', () => {
 
     expect(await waiting).toEqual({ kind: 'code', code: 'abc' })
     expect(page.status).toBe(200)
-    expect(page.body).toContain('Listo, ya entraste')
+    expect(page.body).toContain('ya entraste.')
+    expect(page.body).toContain('data:font/woff2;base64,')
+    // Sin scripts; solo las tipografías y la textura incrustadas.
+    expect(page.csp).toBe("default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:")
   })
 
   it('ignora un pedido con otro state y sigue esperando el verdadero', async () => {
@@ -55,7 +58,7 @@ describe('startLoopback', () => {
     const page = await get(`${lb.redirectUri}?error=login_failed&state=${STATE}`)
 
     expect(await waiting).toEqual({ kind: 'error', error: 'login_failed' })
-    expect(page.body).toContain('No se pudo entrar')
+    expect(page.body).toContain('No se pudo')
   })
 
   it('se corta por tiempo', async () => {
