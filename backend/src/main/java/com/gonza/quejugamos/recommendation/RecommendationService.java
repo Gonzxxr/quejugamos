@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gonza.quejugamos.common.BadRequestException;
 import com.gonza.quejugamos.common.NotFoundException;
+import com.gonza.quejugamos.metrics.AcceptanceService;
 import com.gonza.quejugamos.pricing.ArsConverter;
 import com.gonza.quejugamos.pricing.ArsPrice;
 import com.gonza.quejugamos.pricing.PriceService;
@@ -32,14 +33,16 @@ public class RecommendationService {
     private final PricingProperties pricing;
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final AcceptanceService acceptances;
 
     public RecommendationService(RecommendationData data, PriceService prices, PricingProperties pricing,
-            JdbcClient jdbc, ObjectMapper json) {
+            JdbcClient jdbc, ObjectMapper json, AcceptanceService acceptances) {
         this.data = data;
         this.prices = prices;
         this.pricing = pricing;
         this.jdbc = jdbc;
         this.json = json;
+        this.acceptances = acceptances;
     }
 
     @Transactional
@@ -90,10 +93,12 @@ public class RecommendationService {
         long id = save(requestedBy, roomId, group, memberIds, picks);
 
         Map<Long, String> names = players.stream().collect(Collectors.toMap(Player::userId, Player::displayName));
+        Map<Long, String> steamIds = steamAppIds(picks.stream().map(p -> p.game().gameId()).toList());
         List<RecommendationResult.Item> items = picks.stream().map(p -> {
             Candidate c = p.game();
             return new RecommendationResult.Item(
                     c.gameId(),
+                    steamIds.get(c.gameId()),
                     c.name(),
                     c.coverUrl(),
                     c.genres().stream().sorted().toList(),
@@ -137,8 +142,8 @@ public class RecommendationService {
     }
 
     /**
-     * "¡Jugamos este!": marca el juego elegido de una recomendacion de la sala. Hay un solo elegido por
-     * recomendacion: elegir otro reemplaza al anterior. Alimenta la metrica principal (accepted_at).
+     * "¡Jugamos este!": marca el juego elegido de una recomendacion de la sala. Si eligen otro, la sala muestra el
+     * ultimo y para la metrica cuentan todos (D-19).
      */
     @Transactional
     public void accept(long roomId, long recommendationId, long gameId, long userId) {
@@ -152,13 +157,27 @@ public class RecommendationService {
         if (!recommended) {
             throw new BadRequestException("Ese juego no está en la recomendación");
         }
-        jdbc.sql("UPDATE recommendation_item SET accepted_at = NULL, accepted_by = NULL WHERE recommendation_id = :id")
-                .param("id", recommendationId).update();
+        // Varias elecciones se miden todas (D-19); la sala muestra la ultima.
         jdbc.sql("""
                 UPDATE recommendation_item SET accepted_at = now(), accepted_by = :u
                 WHERE recommendation_id = :id AND game_id = :g
                 """)
                 .param("u", userId).param("id", recommendationId).param("g", gameId).update();
+        acceptances.chosenByGroup(recommendationId, gameId);
+    }
+
+    /** El numero de cada juego en Steam, para el boton "Ver en Steam". */
+    private Map<Long, String> steamAppIds(List<Long> gameIds) {
+        if (gameIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> out = new java.util.HashMap<>();
+        jdbc.sql("SELECT game_id, external_id FROM game_external_id WHERE provider = 'STEAM' AND game_id IN (:ids)")
+                .param("ids", gameIds)
+                .query(rs -> {
+                    out.put(rs.getLong("game_id"), rs.getString("external_id"));
+                });
+        return out;
     }
 
     private static String message(boolean group, int found, RecommendationFilters f, boolean haveRate) {

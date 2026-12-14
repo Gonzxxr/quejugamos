@@ -1,0 +1,82 @@
+package com.gonza.quejugamos.metrics;
+
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Arma los casos de la metrica desde las aceptaciones y el historial diario de horas (D-19). */
+@Service
+public class MetricsService {
+
+    private final JdbcClient jdbc;
+    private final Clock clock;
+
+    public MetricsService(JdbcClient jdbc, Clock clock) {
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public MetricsReport report() {
+        return MetricsReport.of(cases(), clock);
+    }
+
+    /**
+     * Un caso por persona y juego, desde la primera vez que lo abrio o eligio. "Llego" = el primer dia, dentro de los
+     * 14 siguientes, en que el historial muestra mas de 2 horas.
+     */
+    List<MetricCase> cases() {
+        return jdbc.sql("""
+                WITH firsts AS (
+                    SELECT user_id, game_id, min(accepted_at) AS accepted_at, bool_or(kind = 'CHOSEN') AS chosen,
+                           min(recommendation_id) FILTER (WHERE kind = 'CHOSEN') AS group_rec
+                    FROM game_acceptance GROUP BY user_id, game_id
+                )
+                SELECT f.user_id, u.display_name, f.game_id, g.name, f.accepted_at, f.chosen, f.group_rec,
+                       COALESCE(e.playtime_minutes, 0) AS minutes_now,
+                       (SELECT min(s.taken_on) FROM playtime_snapshot s
+                        WHERE s.user_id = f.user_id AND s.game_id = f.game_id AND s.playtime_minutes > :threshold
+                          AND s.taken_on >= (f.accepted_at AT TIME ZONE 'UTC')::date
+                          AND s.taken_on <= ((f.accepted_at AT TIME ZONE 'UTC') + make_interval(days => :window))::date) AS reached_on
+                FROM firsts f
+                JOIN app_user u ON u.id = f.user_id
+                JOIN game g ON g.id = f.game_id
+                LEFT JOIN library_entry e ON e.user_id = f.user_id AND e.game_id = f.game_id
+                ORDER BY f.accepted_at
+                """)
+                .param("threshold", MetricsReport.THRESHOLD_MINUTES)
+                .param("window", MetricsReport.WINDOW_DAYS)
+                .query((rs, i) -> {
+                    Date reached = rs.getDate("reached_on");
+                    Timestamp at = rs.getTimestamp("accepted_at");
+                    return new MetricCase(rs.getLong("user_id"), rs.getString("display_name"), rs.getLong("game_id"),
+                            rs.getString("name"), at.toInstant(), rs.getBoolean("chosen"),
+                            reached == null ? null : reached.toLocalDate(), rs.getInt("minutes_now"),
+                            rs.getObject("group_rec", Long.class));
+                })
+                .list();
+    }
+
+    /**
+     * Cuentas de Steam de quienes tienen casos abiertos (dentro de la ventana, con un dia de margen) y no se
+     * sincronizaron en las ultimas 20 horas: el seguimiento diario las sincroniza para ver si jugaron.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> accountsToFollowUp() {
+        return jdbc.sql("""
+                SELECT DISTINCT a.id FROM linked_account a
+                JOIN game_acceptance g ON g.user_id = a.user_id
+                WHERE a.provider = 'STEAM'
+                  AND g.accepted_at > CAST(:now AS timestamptz) - make_interval(days => :window + 1)
+                  AND (a.last_synced_at IS NULL OR a.last_synced_at < CAST(:now AS timestamptz) - interval '20 hours')
+                ORDER BY a.id
+                """)
+                .param("now", Timestamp.from(clock.instant()))
+                .param("window", MetricsReport.WINDOW_DAYS)
+                .query(Long.class).list();
+    }
+}

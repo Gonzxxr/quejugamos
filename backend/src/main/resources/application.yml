@@ -38,6 +38,9 @@ management:
         include: health
 
 quejugamos:
+  admin:
+    # Steam IDs que ven las metricas (separados por coma). Vacio = nadie.
+    steam-ids: ${ADMIN_STEAM_IDS:}
   steam:
     api-key: ${STEAM_API_KEY:}
     base-url: https://api.steampowered.com

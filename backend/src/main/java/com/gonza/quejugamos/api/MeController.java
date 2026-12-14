@@ -8,6 +8,7 @@ import com.gonza.quejugamos.library.LibraryItem;
 import com.gonza.quejugamos.library.LibraryQueryService;
 import com.gonza.quejugamos.library.LibrarySyncRequestService;
 import com.gonza.quejugamos.library.SyncRequestResult;
+import com.gonza.quejugamos.metrics.AdminAccess;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,12 +36,16 @@ public class MeController {
     private final LibrarySyncRequestService syncRequests;
     private final Clock clock;
 
+    private final AdminAccess admin;
+
     public MeController(
             AppUserRepository users,
             LinkedAccountRepository linkedAccounts,
             LibraryQueryService library,
             LibrarySyncRequestService syncRequests,
-            Clock clock) {
+            Clock clock,
+            AdminAccess admin) {
+        this.admin = admin;
         this.users = users;
         this.linkedAccounts = linkedAccounts;
         this.library = library;
@@ -60,7 +65,7 @@ public class MeController {
                         a.getSyncStatus().name(),
                         a.getLastSyncedAt()))
                 .toList();
-        return new MeResponse(user.getId(), user.getDisplayName(), user.getAvatarUrl(), accounts);
+        return new MeResponse(user.getId(), user.getDisplayName(), user.getAvatarUrl(), accounts, admin.isAdmin(userId));
     }
 
     @GetMapping("/library")
@@ -84,7 +89,8 @@ public class MeController {
         return Long.parseLong(jwt.getSubject());
     }
 
-    public record MeResponse(long id, String displayName, String avatarUrl, List<AccountInfo> accounts) {
+    /** @param admin si puede ver las metricas (ADMIN_STEAM_IDS) */
+    public record MeResponse(long id, String displayName, String avatarUrl, List<AccountInfo> accounts, boolean admin) {
     }
 
     public record AccountInfo(

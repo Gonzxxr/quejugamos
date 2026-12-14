@@ -10,10 +10,12 @@ import java.util.List;
 public record RecommendationResult(long id, String mode, List<Item> items, String message) {
 
     /**
+     * @param steamAppId el numero del juego en Steam, para abrirlo; null si no se conoce
      * @param ownedBy integrantes que ya lo tienen (no lo pagan)
      */
     public record Item(
             long gameId,
+            String steamAppId,
             String name,
             String coverUrl,
             List<String> genres,

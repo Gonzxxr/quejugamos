@@ -340,15 +340,18 @@ class RoomEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
-    void choosingAgainReplacesTheChoiceAndANewRecommendationStartsOver() throws Exception {
+    void choosingAgainShowsTheLastChoiceButEveryChoiceIsMeasured() throws Exception {
         long roomId = roomWithAGame();
         JsonNode asked = recommend(roomId, gonza);
         long recId = asked.get("id").asLong();
         accept(roomId, recId, juan, asked.get("items").get(0).get("gameId").asLong());
 
         accept(roomId, recId, gonza, asked.get("items").get(1).get("gameId").asLong())
-                .andExpect(jsonPath("$.latest.chosen.chosenBy").value("Gonza"));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM recommendation_item WHERE accepted_at IS NOT NULL", Integer.class)).isEqualTo(1);
+                .andExpect(jsonPath("$.latest.chosen.chosenBy").value("Gonza"))
+                .andExpect(jsonPath("$.latest.chosen.gameId").value(asked.get("items").get(1).get("gameId").asLong()));
+        // Los dos juegos elegidos se miden, para cada integrante (D-19).
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM recommendation_item WHERE accepted_at IS NOT NULL", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM game_acceptance WHERE kind = 'CHOSEN'", Integer.class)).isEqualTo(4);
 
         recommend(roomId, juan);
         mvc.perform(get("/api/v1/rooms/" + roomId).header("Authorization", bearer(gonza)))
