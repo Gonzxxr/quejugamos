@@ -94,6 +94,7 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
             jdbc.update("INSERT INTO library_entry (user_id, game_id) VALUES (?, ?)", u, popular);
         }
         jdbc.update("INSERT INTO library_entry (user_id, game_id) VALUES (?, ?)", u1, medium);
+        jdbc.execute("REFRESH MATERIALIZED VIEW game_popularity");
 
         int created = planner.enqueueMostOwned(2, SyncJobQueue.PRIORITY_CATALOG_SWEEP);
 

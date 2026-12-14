@@ -53,14 +53,15 @@ public class CatalogEnrichmentPlanner {
 
     /**
      * Encola hasta {@code limit} juegos que lo necesiten, empezando por los que tienen mas duenos: los
-     * que aparecen en muchas bibliotecas son los que mas importan. @return cuantos trabajos nuevos se crearon
+     * que aparecen en muchas bibliotecas son los que mas importan. La cantidad de duenos sale de la vista
+     * {@code game_popularity}, que se refresca cada pocas horas. @return cuantos trabajos nuevos se crearon
      */
     @Transactional
     public int enqueueMostOwned(int limit, int priority) {
         return jdbc.sql("""
                 INSERT INTO sync_job (type, subject_id, priority)
                 SELECT :type, g.id, :priority FROM game g
-                LEFT JOIN (SELECT game_id, count(*) AS owners FROM library_entry GROUP BY game_id) o ON o.game_id = g.id
+                LEFT JOIN game_popularity o ON o.game_id = g.id
                 WHERE %s
                 ORDER BY COALESCE(o.owners, 0) DESC, g.id
                 LIMIT :limit

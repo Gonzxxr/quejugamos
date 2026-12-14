@@ -65,3 +65,25 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Normalizaciones:** "Free To Play" no es un género (ya está en `is_free`) y "Early Access" es un estado, no un género (columna `early_access`). Las fechas imprecisas ("2027", "Sep 2026") quedan nulas en vez de inventar un día.
 - **Refresco:** una ficha se vuelve a pedir a los 30 días; un juego que Steam no tenía, a los 7 días.
 - **Tags de la comunidad (por ejemplo "Roguelike") no vienen en esta API.** Hasta tener otra fuente, el recomendador se apoya en géneros, modos y descripción.
+
+## D-10: Recomendador nivel 1: puntaje, grupo y diversidad
+- **Fecha:** 14 dic 2026 · **Estado:** vigente
+- **Gusto por jugador:** cada juego aporta `log(1 + horas)` a sus géneros (×1,5 si se jugó en las últimas 2 semanas), normalizado a 0–1. El logaritmo evita que un juego con cientos de horas aplaste al resto. El software de la biblioteca (Wallpaper Engine) no cuenta para el gusto.
+- **Puntaje de un juego para un jugador:** 60% afinidad de géneros + 40% historial (`log(1 + horas) / log(101)`, tope 1) + 0,1 si lo jugó hace poco.
+- **Grupo:** `0,5 × promedio + 0,5 × mínimo`, para que no gane un juego que a uno no le gusta nada.
+- **Diversidad:** selección voraz que resta 0,6 × la superposición de géneros (Jaccard) con lo ya elegido. Con 0,35 un test mostró que salían tres shooters seguidos; con 0,6 entra la alternativa si existe. Steam no indica el género principal, así que "géneros distintos" se aproxima en vez de exigirse.
+- **Candidatos:** juegos que tienen todos + los 300 gratis más populares (de `game_popularity`). Sin precios todavía, el presupuesto se reduce a "solo gratis".
+- **Exclusiones:** sin ficha, `kind` distinto de GAME, sin géneros, géneros de software, y nombres con "Playtest". Para un grupo: multijugador y no solo local.
+- **Razones** con reglas, no con un LLM.
+- **Revisar cuando:** haya feedback real (nivel 3) para ajustar los pesos en vez de elegirlos a mano.
+
+## D-11: El modo grupo funciona con salas y código, no con ids de usuario
+- **Fecha:** 14 dic 2026 · **Estado:** vigente
+- **Decisión:** para recomendar en grupo hay que estar en una sala; se entra con un código de 6 caracteres que vence a las 24 h. Entrar es aceptar que el grupo vea las horas de cada uno en las razones.
+- **Motivo:** permitir recomendar con ids de cualquier usuario expondría bibliotecas ajenas sin consentimiento. Para quien no es integrante, la sala no existe (404). Los códigos incorrectos se limitan a 10 cada 10 minutos por usuario.
+
+## D-12 (pendiente de decidir): Qué es "recomendar" en modo solo
+- **Fecha:** 14 dic 2026 · **Estado:** abierta
+- **Lo que pasa hoy:** con los datos reales de Gonza, el top 3 solo son sus tres juegos más jugados (CS2, ROB RUN, FC 27). Las razones son correctas, pero no descubre nada.
+- **Por qué:** (1) el catálogo solo tiene juegos de bibliotecas cargadas, así que no hay nada nuevo que proponer; (2) el 40% de historial premia lo que ya juega mucho, que para "qué jugamos esta noche" en grupo está bien, pero para descubrir solo no.
+- **Opciones:** cargar al catálogo los juegos más populares de Steam (para tener qué descubrir); y que el modo solo tenga dos variantes: "lo de siempre" y "algo nuevo" (sin peso de historial, priorizando lo que no tiene o tiene sin jugar).

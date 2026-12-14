@@ -125,6 +125,17 @@ class MaintenanceServiceTest extends IntegrationTestBase {
     }
 
     @Test
+    void popularityCountsOwnersAfterARefresh() {
+        long[] ug = userAndGame();
+        long other = createUser("otro");
+        jdbc.update("INSERT INTO library_entry (user_id, game_id) VALUES (?, ?), (?, ?)", ug[0], ug[1], other, ug[1]);
+
+        maintenance.refreshPopularity();
+
+        assertThat(jdbc.queryForObject("SELECT owners FROM game_popularity WHERE game_id = ?", Integer.class, ug[1])).isEqualTo(2);
+    }
+
+    @Test
     void cleanUpWithNothingToDoDeletesNothing() {
         job("DONE", 1, 1);
 

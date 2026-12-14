@@ -30,6 +30,11 @@ public class MaintenanceJob {
             log.error("Fallo la creacion de particiones", e);
         }
         try {
+            maintenance.refreshPopularity();
+        } catch (RuntimeException e) {
+            log.error("Fallo el refresco de la popularidad de los juegos", e);
+        }
+        try {
             int deleted = maintenance.cleanUpOldJobs();
             if (deleted > 0) {
                 log.info("Mantenimiento: {} trabajos viejos borrados de la cola", deleted);

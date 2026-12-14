@@ -124,13 +124,14 @@ Convenciones: claves `bigint` generadas, `timestamptz` siempre en UTC, borrado l
   regalos activos (GamerPower).
 
 **Grupos**
-- `room(id, owner_id, status, budget_cents, free_only, created_at)`
-- `room_member(room_id, user_id, hardware_profile_id, joined_at)`
+- `room(id, owner_id, code, status, free_only, created_at, expires_at)`: código de 6 caracteres sin ambiguos, vence a las 24 h.
+- `room_member(room_id, user_id, joined_at)`: máximo 8. El presupuesto y el hardware se suman cuando existan precios y la app de escritorio.
 - `hardware_profile(id, user_id, cpu_score, gpu_score, ram_mb, detected_at)`
-- `room_recommendation(room_id, rank, game_id, reasons_json, generated_at)`
+- `recommendation(id, requested_by, room_id, mode, created_at)`, `recommendation_member` y `recommendation_item(recommendation_id, rank, game_id, score, reasons jsonb, accepted_at)`: registro de cada recomendación, solo o en grupo, para medir la métrica principal.
 
 **Derivados** (los escribe solo el `worker`)
-- `user_taste_profile(user_id, genre_weights_json, tag_weights_json, updated_at)`
+- `game_popularity(game_id, owners)`: vista materializada con cuántos usuarios tienen cada juego. La refresca el mantenimiento cada 6 h. Evita recorrer toda `library_entry` en cada recomendación.
+- `user_taste_profile(user_id, genre_weights_json, tag_weights_json, updated_at)`: por ahora el perfil se calcula al pedir la recomendación (son unos cientos de filas por usuario); se materializa si las mediciones lo piden.
 - `game_embedding(game_id, embedding vector)` (mes 4, pgvector)
 
 **Ingesta**
@@ -166,7 +167,7 @@ Requiere que las bibliotecas y la lista de amigos sean públicas. Si no lo son, 
 
 ## 9. Recomendación
 
-**Nivel 1 (MVP):**
+**Nivel 1 (MVP), implementado el 14 dic 2026** (detalle de fórmulas en `RecommendationEngine` y en `decisiones.md` D-10):
 1. **Candidatos en SQL:** juegos con modo multijugador compatible con la cantidad de integrantes, que corran con el hardware del más débil y que entren en el presupuesto (o sean gratis si `free_only`). Resultado: unos cientos de juegos.
 2. **Puntaje por integrante:** afinidad del juego con su `user_taste_profile`, ponderada por horas jugadas.
 3. **Combinación de grupo:** el puntaje del grupo penaliza al que menos lo disfrutaría (promedio ponderado por el mínimo).

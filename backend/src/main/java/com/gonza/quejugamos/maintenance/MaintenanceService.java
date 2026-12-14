@@ -122,6 +122,11 @@ public class MaintenanceService {
         return total;
     }
 
+    /** Recalcula cuantos usuarios tienen cada juego. CONCURRENTLY: las lecturas siguen mientras tanto. */
+    public void refreshPopularity() {
+        jdbc.sql("REFRESH MATERIALIZED VIEW CONCURRENTLY game_popularity").update();
+    }
+
     private boolean tryLock(long key) {
         return jdbc.sql("SELECT pg_try_advisory_xact_lock(:k)").param("k", key).query(Boolean.class).single();
     }

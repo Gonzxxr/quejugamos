@@ -1,0 +1,171 @@
+package com.gonza.quejugamos.groups;
+
+import com.gonza.quejugamos.common.ConflictException;
+import com.gonza.quejugamos.common.NotFoundException;
+import com.gonza.quejugamos.common.TooManyRequestsException;
+import java.security.SecureRandom;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Salas de juego. Entrar con el codigo es aceptar que el grupo vea las horas de cada uno en las razones.
+ * Para quien no es integrante, una sala no existe (404): asi no se puede averiguar que salas hay.
+ */
+@Service
+public class RoomService {
+
+    static final Duration LIFETIME = Duration.ofHours(24);
+    static final int MAX_MEMBERS = 8;
+    static final int CODE_LENGTH = 6;
+    /** Sin 0/O ni 1/I/L, que se confunden al dictar el codigo. */
+    static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    static final int MAX_FAILED_JOINS = 10;
+    static final Duration FAILED_JOIN_WINDOW = Duration.ofMinutes(10);
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final JdbcClient jdbc;
+    private final StringRedisTemplate redis;
+    private final Clock clock;
+
+    public RoomService(JdbcClient jdbc, StringRedisTemplate redis, Clock clock) {
+        this.jdbc = jdbc;
+        this.redis = redis;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public RoomView create(long ownerId, boolean freeOnly) {
+        Instant expires = clock.instant().plus(LIFETIME);
+        long roomId = insertWithUniqueCode(ownerId, freeOnly, expires);
+        jdbc.sql("INSERT INTO room_member (room_id, user_id) VALUES (:r, :u)").param("r", roomId).param("u", ownerId).update();
+        return view(roomId, ownerId);
+    }
+
+    /**
+     * Entra a una sala con su codigo. Los intentos fallidos se cuentan por usuario: con codigos de 6 caracteres
+     * adivinar es inviable, pero el limite evita que alguien los recorra a fuerza bruta.
+     */
+    @Transactional
+    public RoomView join(long userId, String rawCode) {
+        String failKey = "roomjoin:fail:" + userId;
+        String fails = redis.opsForValue().get(failKey);
+        if (fails != null && Integer.parseInt(fails) >= MAX_FAILED_JOINS) {
+            throw new TooManyRequestsException("Demasiados códigos incorrectos. Probá de nuevo en unos minutos.");
+        }
+        String code = rawCode == null ? "" : rawCode.strip().toUpperCase(Locale.ROOT);
+        var room = jdbc.sql("""
+                SELECT id FROM room WHERE code = :code AND status = 'OPEN' AND expires_at > :now FOR UPDATE
+                """)
+                .param("code", code).param("now", Timestamp.from(clock.instant()))
+                .query(Long.class).optional();
+        if (room.isEmpty()) {
+            Long count = redis.opsForValue().increment(failKey);
+            if (count != null && count == 1) {
+                redis.expire(failKey, FAILED_JOIN_WINDOW);
+            }
+            throw new NotFoundException("Sala con código", code);
+        }
+        long roomId = room.get();
+        if (!isMember(roomId, userId)) {
+            int members = jdbc.sql("SELECT count(*) FROM room_member WHERE room_id = :r").param("r", roomId)
+                    .query(Integer.class).single();
+            if (members >= MAX_MEMBERS) {
+                throw new ConflictException("La sala está llena (máximo " + MAX_MEMBERS + ")");
+            }
+            jdbc.sql("INSERT INTO room_member (room_id, user_id) VALUES (:r, :u)").param("r", roomId).param("u", userId).update();
+        }
+        return view(roomId, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public RoomView view(long roomId, long userId) {
+        requireMember(roomId, userId);
+        RoomRow room = jdbc.sql("SELECT code, owner_id, free_only, expires_at FROM room WHERE id = :r")
+                .param("r", roomId)
+                .query((rs, i) -> new RoomRow(rs.getString("code"), rs.getLong("owner_id"), rs.getBoolean("free_only"),
+                        rs.getTimestamp("expires_at").toInstant()))
+                .single();
+        List<RoomView.Member> members = jdbc.sql("""
+                SELECT m.user_id, u.display_name FROM room_member m JOIN app_user u ON u.id = m.user_id
+                WHERE m.room_id = :r ORDER BY m.joined_at, m.user_id
+                """)
+                .param("r", roomId)
+                .query((rs, i) -> new RoomView.Member(rs.getLong("user_id"), rs.getString("display_name")))
+                .list();
+        return new RoomView(roomId, room.code(), room.ownerId(), room.freeOnly(), room.expiresAt(), members);
+    }
+
+    /** Sale de la sala. Si no queda nadie, la sala se cierra. */
+    @Transactional
+    public void leave(long roomId, long userId) {
+        requireMember(roomId, userId);
+        jdbc.sql("DELETE FROM room_member WHERE room_id = :r AND user_id = :u").param("r", roomId).param("u", userId).update();
+        jdbc.sql("""
+                UPDATE room SET status = 'CLOSED'
+                WHERE id = :r AND NOT EXISTS (SELECT 1 FROM room_member WHERE room_id = :r)
+                """).param("r", roomId).update();
+    }
+
+    /** Integrantes de una sala abierta y vigente, para pedir la recomendacion. */
+    @Transactional(readOnly = true)
+    public RoomContext forRecommendation(long roomId, long userId) {
+        RoomView room = view(roomId, userId);
+        Boolean open = jdbc.sql("SELECT status = 'OPEN' AND expires_at > :now FROM room WHERE id = :r")
+                .param("r", roomId).param("now", Timestamp.from(clock.instant()))
+                .query(Boolean.class).single();
+        if (!open) {
+            throw new ConflictException("La sala está cerrada o venció. Creá una nueva.");
+        }
+        return new RoomContext(room.members().stream().map(RoomView.Member::userId).toList(), room.freeOnly());
+    }
+
+    public record RoomContext(List<Long> memberIds, boolean freeOnly) {
+    }
+
+    private record RoomRow(String code, long ownerId, boolean freeOnly, Instant expiresAt) {
+    }
+
+    private long insertWithUniqueCode(long ownerId, boolean freeOnly, Instant expires) {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            try {
+                return jdbc.sql("""
+                        INSERT INTO room (owner_id, code, free_only, expires_at) VALUES (:o, :c, :f, :e) RETURNING id
+                        """)
+                        .param("o", ownerId).param("c", newCode()).param("f", freeOnly).param("e", Timestamp.from(expires))
+                        .query(Long.class).single();
+            } catch (DuplicateKeyException e) {
+                // Choque de codigo (muy improbable): se prueba otro.
+            }
+        }
+        throw new IllegalStateException("No se pudo generar un código de sala único");
+    }
+
+    static String newCode() {
+        StringBuilder sb = new StringBuilder(CODE_LENGTH);
+        for (int i = 0; i < CODE_LENGTH; i++) {
+            sb.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
+        }
+        return sb.toString();
+    }
+
+    private boolean isMember(long roomId, long userId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_member WHERE room_id = :r AND user_id = :u)")
+                .param("r", roomId).param("u", userId).query(Boolean.class).single();
+    }
+
+    private void requireMember(long roomId, long userId) {
+        if (!isMember(roomId, userId)) {
+            throw new NotFoundException("Sala", roomId);
+        }
+    }
+}

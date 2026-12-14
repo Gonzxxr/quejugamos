@@ -1,5 +1,31 @@
 # Progreso
 
+## 14 dic 2026: revisión, arreglos y recomendador nivel 1 (Mes 1, hito 4)
+
+**Revisión del código hecho hasta ahora (arreglos)**
+- **Sync concurrente:** dos usuarios que sincronizaban a la vez un juego nuevo hacían fallar el sync de uno (`DuplicateKeyException`). Se reprodujo con un test que fuerza el peor orden y se corrigió con `ON CONFLICT` y reuso del juego del otro.
+- **Juegos que salen de la biblioteca** (reembolsos) quedaban para siempre. Ahora el sync los borra, solo con perfil público. El historial de horas se conserva.
+- **`sync_job` crecía sin límite.** Job de mantenimiento en el worker (cada 6 h): borra trabajos `DONE` de más de 7 días y `FAILED` de más de 30, crea las particiones de `playtime_snapshot` con 3 meses de anticipación (y mueve filas que hayan caído en la DEFAULT) y refresca `game_popularity`.
+- Menores: un trabajo cuya cuenta o juego ya no existe falla sin reintentar; el enfriamiento del sync tiene su propia propiedad (`quejugamos.library.sync-cooldown`); `MeController` usa el `Clock`.
+
+**Recomendador nivel 1**
+- `GET /api/v1/me/recommendations?freeOnly=` (solo) y salas: `POST /api/v1/rooms`, `POST /api/v1/rooms/join`, `GET /api/v1/rooms/{id}`, `POST /api/v1/rooms/{id}/leave`, `POST /api/v1/rooms/{id}/recommendations`.
+- Fórmulas y motivos en `decisiones.md` D-10 y D-11. Cada recomendación queda registrada (`recommendation`, `recommendation_member`, `recommendation_item`). Migración `V4__rooms_and_recommendations.sql`.
+- Vista materializada `game_popularity` para no recorrer toda `library_entry` en cada pedido.
+
+**Verificación**
+- `./mvnw clean verify`: **332 tests pasando**.
+- **Con los datos reales de Gonza**, el modo solo devuelve CS2 (655 h), ROB RUN (197 h, jugado hace poco) y EA FC 27 (173 h), con razones correctas; solo gratis: CS2, ROB RUN y MARVEL SNAP. Wallpaper Engine, la demo y el Playtest no aparecen.
+- Un test de diversidad mostró que con la penalización inicial (0,35) salían tres shooters seguidos; se subió a 0,6.
+- **El modo grupo no se probó con usuarios reales** (no hay un segundo usuario todavía). Está cubierto por tests de integración con varios usuarios.
+
+**Pendiente**
+1. **Decidir qué es "recomendar" en modo solo** (D-12): hoy devuelve lo que más juega; para descubrir hace falta catálogo más amplio y una variante "algo nuevo".
+2. Probar el modo grupo con un amigo real.
+3. Cliente de escritorio (Electron + React).
+4. Fuente de tags de la comunidad y base de benchmarks de hardware.
+5. Módulo de precios (USD + ARS con impuestos) para el filtro de presupuesto.
+
 ## 13 dic 2026: catálogo de juegos (Mes 1, hito 3)
 
 **Hecho**

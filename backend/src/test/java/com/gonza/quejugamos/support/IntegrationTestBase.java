@@ -55,6 +55,8 @@ public abstract class IntegrationTestBase {
     void cleanState() {
         jdbc.execute("TRUNCATE sync_job, library_entry, playtime_snapshot, game_external_id, game, genre, tag, "
                 + "linked_account, app_user RESTART IDENTITY CASCADE");
+        // La vista no se vacia con TRUNCATE; sin esto los ids reciclados heredarian popularidad de otro test.
+        jdbc.execute("REFRESH MATERIALIZED VIEW game_popularity");
         redis.getConnectionFactory().getConnection().serverCommands().flushAll();
     }
 
