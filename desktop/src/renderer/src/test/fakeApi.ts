@@ -1,5 +1,5 @@
 import { vi, type Mock } from 'vitest'
-import type { LibraryItem, Me, QueJugamosApi, RecommendationItem, PcHardware, RecommendationResult, Result, Room, RoomMember } from '@shared/api'
+import type { LibraryItem, Me, QueJugamosApi, RecommendationItem, MetricsReport, PcHardware, RecommendationResult, Result, Room, RoomMember } from '@shared/api'
 
 export const ME: Me = {
   id: 1,
@@ -17,6 +17,7 @@ export function game(id: number, name: string, minutes: number, twoWeeks = 0): L
 export function rec(id: number, name: string, over: Partial<RecommendationItem> = {}): RecommendationItem {
   return {
     gameId: id,
+    steamAppId: String(1000 + id),
     name,
     coverUrl: null,
     genres: ['Action'],
@@ -40,6 +41,23 @@ export const PC: PcHardware = {
   cpuTier: 8,
   ramMb: 16384,
   updatedAt: new Date().toISOString()
+}
+
+export const METRICS: MetricsReport = {
+  windowDays: 14,
+  thresholdMinutes: 120,
+  overall: { reached: 6, notReached: 4, pending: 3, rate: 0.6 },
+  opened: { reached: 4, notReached: 4, pending: 2, rate: 0.5 },
+  chosen: { reached: 2, notReached: 0, pending: 1, rate: 1 },
+  groups: { succeeded: 1, failed: 0, pending: 1, rate: 1 },
+  weeks: [
+    { weekStart: '2026-12-07', reached: 2, notReached: 3 },
+    { weekStart: '2026-12-14', reached: 4, notReached: 1 }
+  ],
+  recent: [
+    { userName: 'Juan', gameName: 'Brotato', kind: 'CHOSEN', acceptedAt: '2026-12-20T20:00:00Z', minutesNow: 185, status: 'REACHED' },
+    { userName: 'Jugador de Prueba', gameName: 'Hades', kind: 'OPENED', acceptedAt: '2026-12-19T18:00:00Z', minutesNow: 40, status: 'PENDING' }
+  ]
 }
 
 export const GONZA: RoomMember = { userId: 1, displayName: 'Jugador de Prueba', avatarUrl: null }
@@ -82,6 +100,8 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     myHardware: vi.fn().mockResolvedValue(ok(null)),
     saveHardware: vi.fn().mockResolvedValue(ok(PC)),
     forgetHardware: vi.fn().mockResolvedValue(ok(undefined)),
+    openGame: vi.fn().mockResolvedValue(ok(undefined)),
+    adminMetrics: vi.fn().mockResolvedValue(ok(METRICS)),
     updateStatus: vi.fn().mockResolvedValue({ kind: 'idle', currentVersion: '0.1.0', enabled: true }),
     installUpdate: vi.fn().mockResolvedValue(undefined),
     onUpdateStatus: vi.fn((listener: (s: unknown) => void) => {

@@ -14,6 +14,7 @@ import { spring } from './lib/motion'
 import { SessionContext } from './lib/session'
 import { Group } from './screens/Group'
 import { Library } from './screens/Library'
+import { Metrics } from './screens/Metrics'
 import { MyPc } from './screens/MyPc'
 import { Login } from './screens/Login'
 import { Recommendations } from './screens/Recommendations'
@@ -109,7 +110,7 @@ export function App() {
                       exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
                       transition={spring.smooth}
                     >
-                      {route === 'for-you' ? <Recommendations /> : route === 'group' ? <Group /> : route === 'pc' ? <MyPc /> : <Library />}
+                      {route === 'for-you' ? <Recommendations /> : route === 'group' ? <Group /> : route === 'pc' ? <MyPc /> : route === 'metrics' ? <Metrics /> : <Library />}
                     </motion.div>
                   </AnimatePresence>
                 </main>

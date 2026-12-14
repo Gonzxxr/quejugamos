@@ -24,6 +24,7 @@ export async function startFakeBackend(
   let room: null | { id: number; code: string; ownerId: number; expiresAt: string; members: (typeof ME)[]; polls: number } = null
   let latest: null | { result: { id: number; items: { gameId: number; name: string }[] }; requestedBy: string; createdAt: string; chosen: Chosen | null } = null
   let nextRecId = 100
+  const openedGames: number[] = []
   // --- Mi PC ---
   let pc: null | Record<string, unknown> = null
   const GPUS = [
@@ -100,6 +101,29 @@ export async function startFakeBackend(
       return send(200, pc)
     }
     if (url.pathname === '/api/v1/hardware/gpus') return send(200, GPUS)
+    const opened = url.pathname.match(/^\/api\/v1\/me\/recommendations\/(\d+)\/open$/)
+    if (opened) {
+      openedGames.push(Number(body['gameId']))
+      return send(204)
+    }
+    if (url.pathname === '/api/v1/admin/metrics') {
+      return send(200, {
+        windowDays: 14, thresholdMinutes: 120,
+        overall: { reached: 6, notReached: 4, pending: 3, rate: 0.6 },
+        opened: { reached: 4, notReached: 4, pending: 2, rate: 0.5 },
+        chosen: { reached: 2, notReached: 0, pending: 1, rate: 1 },
+        groups: { succeeded: 1, failed: 0, pending: 1, rate: 1 },
+        weeks: [
+          { weekStart: '2026-11-30', reached: 1, notReached: 2 },
+          { weekStart: '2026-12-07', reached: 2, notReached: 1 },
+          { weekStart: '2026-12-14', reached: 3, notReached: 1 }
+        ],
+        recent: [
+          { userName: 'Juan', gameName: 'Brotato', kind: 'CHOSEN', acceptedAt: '2026-12-14T20:00:00Z', minutesNow: 185, status: 'REACHED' },
+          { userName: ME.displayName, gameName: 'Deep Rock Galactic', kind: 'OPENED', acceptedAt: '2026-12-13T18:00:00Z', minutesNow: 40, status: 'PENDING' }
+        ]
+      })
+    }
     if (url.pathname === '/api/v1/me/rooms') return send(200, room ? [roomView()] : [])
     if (url.pathname === '/api/v1/rooms' && req.method === 'POST') {
       room = { id: 7, code: 'K7M2QX', ownerId: ME.userId, expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(), members: [ME], polls: 0 }
@@ -139,7 +163,7 @@ export async function startFakeBackend(
     }
     switch (url.pathname) {
       case '/api/v1/me':
-        return send(200, load('me'))
+        return send(200, { admin: true, ...load('me') })
       case '/api/v1/me/library':
         return send(200, load('library'))
       case '/api/v1/me/library/sync':
@@ -151,7 +175,7 @@ export async function startFakeBackend(
         const data = load(name)
         const max = url.searchParams.get('maxPriceArs')
         if (max) data.items = data.items.filter((i: { price: { free: boolean; ars: number | null } }) => i.price.free || (i.price.ars ?? Infinity) <= Number(max))
-        data.items = withFits(data.items.slice(0, Number(url.searchParams.get('limit') ?? 3)))
+        data.items = withFits(data.items.slice(0, Number(url.searchParams.get('limit') ?? 3))).map((it: { gameId: number }) => ({ steamAppId: String(1000 + it.gameId), ...it }))
         if (url.searchParams.get('runsOnly') === 'true') data.items = data.items.filter((i: { hardware: { fit: string }[] }) => !i.hardware.some((h) => h.fit === 'NO'))
         return send(200, data)
       }
@@ -164,6 +188,7 @@ export async function startFakeBackend(
   return {
     url: `http://127.0.0.1:${port}`,
     calls,
+    openedGames,
     /** Para las pruebas: simular que el amigo elige un juego desde su app. */
     friendChooses(gameId: number) {
       const game = latest?.result.items.find((i) => i.gameId === gameId)

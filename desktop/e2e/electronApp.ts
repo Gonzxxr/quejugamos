@@ -10,10 +10,19 @@ export async function launchApp(apiUrl: string): Promise<ElectronApplication> {
     args: [join(import.meta.dirname, '..')],
     env: { ...process.env, QJ_API_URL: apiUrl, ELECTRON_RENDERER_URL: '' }
   })
-  await app.evaluate(({ shell }) => {
+  await app.evaluate(({ shell }, api) => {
+    // El login sigue la redirección hasta el loopback; Steam y cualquier otra cosa solo se anotan (sin salir a internet).
+    const opened: string[] = []
+    ;(globalThis as { __opened?: string[] }).__opened = opened
     shell.openExternal = async (url: string) => {
-      await fetch(url, { redirect: 'follow' })
+      if (url.startsWith(api)) await fetch(url, { redirect: 'follow' })
+      else opened.push(url)
     }
-  })
+  }, apiUrl)
   return app
+}
+
+/** Las URLs que la app pidió abrir fuera del login (por ejemplo, Steam). */
+export async function openedUrls(app: ElectronApplication): Promise<string[]> {
+  return app.evaluate(() => (globalThis as { __opened?: string[] }).__opened ?? [])
 }

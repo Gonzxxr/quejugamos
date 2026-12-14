@@ -75,10 +75,10 @@ test('la ventana no tiene acceso a Node ni a los tokens', async () => {
   expect(exposed.process).toBe('undefined')
   // Lista explícita a propósito: sumar una función a la ventana tiene que ser una decisión revisada.
   expect(exposed.apiKeys).toEqual([
-    'cancelLogin', 'chooseGame', 'copyRoomCode', 'createRoom', 'forgetHardware', 'gpuCatalog', 'installUpdate',
-    'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem', 'login', 'logout', 'myHardware',
-    'myRooms', 'onUpdateStatus', 'recommendations', 'room', 'roomRecommendations', 'saveHardware', 'session',
-    'sessionPersists', 'syncLibrary', 'updateStatus'
+    'adminMetrics', 'cancelLogin', 'chooseGame', 'copyRoomCode', 'createRoom', 'forgetHardware', 'gpuCatalog',
+    'installUpdate', 'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem', 'login',
+    'logout', 'myHardware', 'myRooms', 'onUpdateStatus', 'openGame', 'recommendations', 'room',
+    'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'syncLibrary', 'updateStatus'
   ])
   expect(exposed.storage).not.toContain('e2e-')
   await app.close()

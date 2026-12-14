@@ -10,6 +10,7 @@ import type {
   RecommendationResult,
   Result,
   MainApi,
+  MetricsReport,
   Room,
   SyncState,
   UpdateState
@@ -35,8 +36,21 @@ export class AppService implements MainApi {
     private readonly updates: { current(): UpdateState; install(): void } = {
       current: () => ({ kind: 'idle', currentVersion: '0.0.0', enabled: false }),
       install: () => {}
-    }
+    },
+    private readonly openSteam: (appId: string) => Promise<void> = async () => {}
   ) {}
+
+  /**
+   * "Ver en Steam" (D-19): primero abre el juego (que es lo que el usuario quiere) y después lo anota para la
+   * métrica. Si anotarlo falla (sin conexión), el juego igual se abrió.
+   */
+  openGame = async (recommendationId: number, gameId: number, steamAppId: string): Promise<Result<void>> => {
+    if (!isId(recommendationId) || !isId(gameId) || !isSteamAppId(steamAppId)) return invalid('Datos inválidos')
+    await this.openSteam(steamAppId)
+    return this.http.post<void>(`/api/v1/me/recommendations/${recommendationId}/open`, { gameId })
+  }
+
+  adminMetrics = (): Promise<Result<MetricsReport>> => this.http.get<MetricsReport>('/api/v1/admin/metrics')
 
   updateStatus = async (): Promise<UpdateState> => this.updates.current()
 
@@ -158,6 +172,11 @@ export function normalizeRoomCode(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   const code = raw.replace(/[\s-]/g, '').toUpperCase()
   return ROOM_CODE.test(code) ? code : null
+}
+
+/** Los números de juego de Steam son enteros (hasta 10 dígitos). */
+export function isSteamAppId(v: unknown): v is string {
+  return typeof v === 'string' && /^[1-9][0-9]{0,9}$/.test(v)
 }
 
 function isId(v: unknown): v is number {

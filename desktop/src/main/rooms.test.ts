@@ -77,6 +77,37 @@ describe('salas en AppService', () => {
   })
 })
 
+describe('Ver en Steam', () => {
+  it('abre el juego primero y después lo anota', async () => {
+    const opened: string[] = []
+    backend = await fakeBackend((req, res) => {
+      if (req.path === '/api/v1/auth/refresh') return json(res, 200, { accessToken: 'a', refreshToken: 'r', expiresInSeconds: 900 })
+      json(res, 204)
+    })
+    const session = new Session(backend.url, new TokenStore(memoryBox(), tempFile()))
+    await session.adopt({ accessToken: 'a', refreshToken: 'r', expiresInSeconds: 900 })
+    const s = new AppService(session, { apiUrl: backend.url, openExternal: async () => {} }, () => true, () => {}, () => {},
+      undefined, undefined, async (id) => void opened.push(id))
+
+    expect((await s.openGame(9, 3, '1794680')).ok).toBe(true)
+
+    expect(opened).toEqual(['1794680'])
+    expect(backend.requests.at(-1)).toMatchObject({ path: '/api/v1/me/recommendations/9/open', body: { gameId: 3 } })
+  })
+
+  it('solo abre números de juego: nada de URLs armadas por la ventana', async () => {
+    const opened: string[] = []
+    const s = new AppService(new Session('http://127.0.0.1:9', new TokenStore(memoryBox(), tempFile())),
+      { apiUrl: 'http://127.0.0.1:9', openExternal: async () => {} }, () => true, () => {}, () => {},
+      undefined, undefined, async (id) => void opened.push(id))
+
+    for (const bad of ['https://evil.example', '123/../x', '0', '', '12345678901']) {
+      expect((await s.openGame(9, 3, bad)).ok).toBe(false)
+    }
+    expect(opened).toEqual([])
+  })
+})
+
 describe('recommendationBody', () => {
   it('sin filtros es un cuerpo vacío', () => {
     expect(recommendationBody({ mode: 'ANY', freeOnly: false, maxPriceArs: null })).toEqual({})

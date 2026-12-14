@@ -89,6 +89,19 @@ async function readLocalSystem() {
   return { cpu: cpus()[0]?.model.trim() || null, ramMb: installedRamMb(totalmem()), gpuVendors }
 }
 
+/**
+ * Abre un juego en Steam: en el cliente si está instalado (steam://store/<id>) y si no, en la tienda web. La URL la
+ * arma la app con un número validado; la ventana no puede pedir abrir cualquier cosa.
+ */
+async function openSteamStore(appId: string) {
+  if (!/^[1-9][0-9]{0,9}$/.test(appId)) throw new Error('Juego inválido')
+  try {
+    await shell.openExternal(`steam://store/${appId}`)
+  } catch {
+    await shell.openExternal(`https://store.steampowered.com/app/${appId}/`)
+  }
+}
+
 /** Solo se abren en el navegador las URLs que arma la app (el login), nunca algo que venga de la ventana. */
 async function openInBrowser(url: string) {
   const u = new URL(url)
@@ -132,7 +145,8 @@ if (!app.requestSingleInstanceLock()) {
       },
       (text) => clipboard.writeText(text),
       readLocalSystem,
-      updates
+      updates,
+      openSteamStore
     )
     registerIpc(service)
     win = createWindow()

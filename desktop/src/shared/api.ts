@@ -29,6 +29,8 @@ export interface Me {
   displayName: string
   avatarUrl: string | null
   accounts: LinkedAccount[]
+  /** Ve la pantalla de métricas (ADMIN_STEAM_IDS en el backend). */
+  admin?: boolean
 }
 
 export interface LibraryItem {
@@ -112,6 +114,8 @@ export interface PlayerScore {
 
 export interface RecommendationItem {
   gameId: number
+  /** El número del juego en Steam, para "Ver en Steam"; null si no se conoce. */
+  steamAppId?: string | null
   name: string
   coverUrl: string | null
   genres: string[]
@@ -168,6 +172,25 @@ export type UpdateState =
   | { kind: 'idle'; currentVersion: string; enabled: boolean }
   | { kind: 'downloading' | 'ready'; version: string; currentVersion: string; enabled: boolean }
 
+/** La métrica principal (D-19). `rate` es null mientras no haya casos cerrados. */
+export interface Tally {
+  reached: number
+  notReached: number
+  pending: number
+  rate: number | null
+}
+
+export interface MetricsReport {
+  windowDays: number
+  thresholdMinutes: number
+  overall: Tally
+  opened: Tally
+  chosen: Tally
+  groups: { succeeded: number; failed: number; pending: number; rate: number | null }
+  weeks: { weekStart: string; reached: number; notReached: number }[]
+  recent: { userName: string; gameName: string; kind: 'OPENED' | 'CHOSEN'; acceptedAt: string; minutesNow: number; status: 'REACHED' | 'NOT_REACHED' | 'PENDING' }[]
+}
+
 export interface QueJugamosApi {
   /** Al abrir la app: recupera la sesión guardada. `null` si no hay. */
   session(): Promise<Result<Me | null>>
@@ -208,6 +231,12 @@ export interface QueJugamosApi {
   forgetHardware(): Promise<Result<void>>
   gpuCatalog(): Promise<Result<GpuOption[]>>
 
+  // --- Métrica (D-19) ---
+  /** "Ver en Steam": abre el juego en Steam y lo anota como elegido para la métrica. */
+  openGame(recommendationId: number, gameId: number, steamAppId: string): Promise<Result<void>>
+  /** Solo administradores (para el resto, 404). */
+  adminMetrics(): Promise<Result<MetricsReport>>
+
   // --- Actualizaciones ---
   updateStatus(): Promise<UpdateState>
   /** Cierra, instala la versión bajada y vuelve a abrir. */
@@ -244,6 +273,8 @@ export const Channels = {
   forgetHardware: 'qj:forget-hardware',
   gpuCatalog: 'qj:gpu-catalog',
   updateStatus: 'qj:update-status',
+  openGame: 'qj:open-game',
+  adminMetrics: 'qj:admin-metrics',
   installUpdate: 'qj:install-update'
 } as const satisfies Record<keyof MainApi, string>
 

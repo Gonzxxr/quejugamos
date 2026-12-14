@@ -26,6 +26,8 @@ const api: QueJugamosApi = {
   forgetHardware: () => ipcRenderer.invoke(Channels.forgetHardware),
   gpuCatalog: () => ipcRenderer.invoke(Channels.gpuCatalog),
   updateStatus: () => ipcRenderer.invoke(Channels.updateStatus),
+  openGame: (recommendationId, gameId, steamAppId) => ipcRenderer.invoke(Channels.openGame, recommendationId, gameId, steamAppId),
+  adminMetrics: () => ipcRenderer.invoke(Channels.adminMetrics),
   installUpdate: () => ipcRenderer.invoke(Channels.installUpdate),
   onUpdateStatus: (listener) => {
     // Se le pasa a la ventana solo el estado, nunca el evento de IPC (que da acceso a ipcRenderer).

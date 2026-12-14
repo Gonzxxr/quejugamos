@@ -1,5 +1,17 @@
 # Progreso
 
+## 14 dic 2026: la métrica principal (Mes 1, hito 11)
+
+**Hecho (D-19)**
+- **"Ver en Steam"** en el detalle de "Para vos" y de la sala: abre el juego en Steam y cuenta como elegido. "¡Jugamos este!" también abre Steam.
+- **Backend:** `game_acceptance` (V11), cálculo de la métrica (por persona, 14 días, más de 2 horas), seguimiento diario de bibliotecas, `GET /admin/metrics` solo para `ADMIN_STEAM_IDS`.
+- **Pantalla "Métricas"** (solo administradores): el porcentaje grande, llegaron / no llegaron / pendientes, abiertos contra elegidos en grupo, grupos, casos cerrados por semana (gráfico con tabla) y los últimos juegos con su estado.
+
+**Verificación**
+- Backend: **526 tests** (cálculo con casos hechos a mano, historiales de horas en Postgres real: llegó al tercer día, llegó el día 17 y no cuenta, nunca lo compró, grupo de 3 donde llegan 2; seguimiento diario; 404 para quien no es administrador). Escritorio: **125 tests** y **9 pruebas de punta a punta**.
+- Con el backend real: Gonza figura como administrador, el juego trae su número de Steam (CS: Source = 240), abrirlo aparece como pendiente en la métrica (prueba borrada después).
+- El gráfico se revisó en pantalla: en la primera versión las barras no coincidían con el eje y las fechas se pisaban; corregido.
+
 ## 14 dic 2026: CI y autoactualización (Mes 1, hito 10)
 
 **Hecho**

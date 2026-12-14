@@ -7,6 +7,7 @@ import { Button } from '../components/Button'
 import { CodeInput, CODE_LENGTH } from '../components/CodeInput'
 import { PageHeader } from '../components/PageHeader'
 import { RecFilters } from '../components/recs/RecFilters'
+import { OpenInSteam } from '../components/recs/OpenInSteam'
 import { CardsSkeleton, RecResults } from '../components/recs/RecResults'
 import { BATCH, DEFAULT_FILTERS, FIRST_BATCH, MAX_LIMIT, toRequest, type FilterState } from '../components/recs/filters'
 import { Spinner } from '../components/Spinner'
@@ -287,6 +288,8 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
     setChoosing(item.gameId)
     const r = await api().chooseGame(room.id, result.id, item.gameId)
     setChoosing(null)
+    // Además de avisarle a la sala, abre el juego en Steam a quien lo eligió (D-19).
+    if (r.ok && item.steamAppId) void api().openGame(result.id, item.gameId, item.steamAppId)
     if (r.ok) setRoom(r.data)
     else {
       handleRoomError(r.error)
@@ -398,7 +401,10 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
                 chosenGameId={chosen?.gameId ?? null}
                 detailAction={(item) =>
                   chosen?.gameId === item.gameId ? (
-                    <span className="chosen-note t-callout"><Check size={16} aria-hidden="true" /> Lo eligió {chosen.chosenBy}</span>
+                    <span className="detail-actions">
+                      <span className="chosen-note t-callout"><Check size={16} aria-hidden="true" /> Lo eligió {chosen.chosenBy}</span>
+                      <OpenInSteam recommendationId={result.id} item={item} />
+                    </span>
                   ) : (
                     <Button
                       variant="primary"

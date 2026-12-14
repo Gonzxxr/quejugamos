@@ -1415,3 +1415,223 @@
   flex-direction: column;
   min-width: 0;
 }
+
+/* ---------- Métricas (D-19) ----------
+ * Serie "llegaron" #3987e5 y "no llegaron" #d95926: validadas con el validador de la guía de visualización
+ * (modo oscuro, superficie #1c1c1e): banda de luminosidad, croma, daltonismo y contraste OK. */
+.detail-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+}
+.metric-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-8);
+  border-radius: var(--r-xl);
+  background: rgba(28, 28, 30, 0.6);
+}
+.metric-hero-value {
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.metric-tiles {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+.metric-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: rgba(28, 28, 30, 0.6);
+}
+.metric-tile-label {
+  font-weight: 600;
+}
+.metric-tile-value {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.metric-section {
+  margin-top: var(--s-10);
+}
+.metric-section > h2,
+.metric-section-header {
+  margin-bottom: var(--s-4);
+}
+.metric-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.metric-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: rgba(28, 28, 30, 0.6);
+  font-size: 14px;
+}
+.metric-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label-2);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--hairline);
+}
+.metric-table td {
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--hairline);
+}
+.metric-table tr:last-child td {
+  border-bottom: 0;
+}
+.metric-table .num {
+  text-align: right;
+}
+.metric-status {
+  display: inline-flex;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--fill-4);
+  color: var(--label);
+}
+.metric-status.is-reached::before,
+.metric-status.is-not_reached::before,
+.metric-status.is-pending::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin: auto 6px auto 0;
+  border-radius: 50%;
+}
+.metric-status.is-reached::before {
+  background: #3987e5;
+}
+.metric-status.is-not_reached::before {
+  background: #d95926;
+}
+.metric-status.is-pending::before {
+  background: var(--label-3);
+}
+.weekly {
+  padding: var(--s-5) var(--s-6) var(--s-4);
+  border-radius: var(--r-lg);
+  background: rgba(28, 28, 30, 0.6);
+}
+.weekly-legend {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: var(--s-5);
+  margin-bottom: var(--s-4);
+  font-size: 13px;
+  color: var(--label-2);
+}
+.weekly-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch.is-reached,
+.seg.is-reached {
+  background: #3987e5;
+}
+.swatch.is-missed,
+.seg.is-missed {
+  background: #d95926;
+}
+.weekly-chart {
+  padding-left: 32px;
+}
+/* El área de dibujo: eje, líneas y columnas con la misma altura, así las barras coinciden con el eje. */
+.weekly-plot {
+  position: relative;
+  height: 170px;
+}
+.weekly-tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+.weekly-tick-label {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: -7px;
+  font-size: 11px;
+  color: var(--label-2);
+}
+.weekly-cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-6);
+  padding: 0 var(--s-4);
+}
+.weekly-col {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 100%;
+  width: 56px;
+}
+.weekly-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 24px;
+}
+.seg {
+  display: block;
+  min-height: 3px;
+}
+.seg:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.weekly-labels {
+  display: flex;
+  gap: var(--s-6);
+  padding: var(--s-2) var(--s-4) 0;
+}
+.weekly-label {
+  width: 56px;
+  text-align: center;
+  white-space: nowrap;
+}
+.weekly-tip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  background: var(--material-thick);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+  pointer-events: none;
+}

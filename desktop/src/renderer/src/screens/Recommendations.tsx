@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { PageHeader } from '../components/PageHeader'
 import { RecFilters } from '../components/recs/RecFilters'
+import { OpenInSteam } from '../components/recs/OpenInSteam'
 import { CardsSkeleton, RecResults } from '../components/recs/RecResults'
 import { BATCH, DEFAULT_FILTERS, FIRST_BATCH, MAX_LIMIT, toRequest, type FilterState } from '../components/recs/filters'
 import { useToast } from '../components/Toast'
@@ -109,6 +110,7 @@ export function Recommendations() {
             exhausted={exhausted}
             loadingMore={loadingMore}
             onLoadMore={() => void loadMore()}
+            detailAction={(item) => <OpenInSteam recommendationId={state.data.id} item={item} />}
           />
         )}
       </div>

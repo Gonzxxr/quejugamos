@@ -146,3 +146,14 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Verificado de punta a punta (14 dic 2026):** una 0.1.0 empaquetada vio la 0.1.1 publicada, la bajó, mostró el aviso y al reiniciar quedó instalada (mismo sha512 que el publicado) y se volvió a abrir sola.
 - **AppImage y FUSE:** los AppImage necesitan FUSE 2. La PC de Gonza (CachyOS) no lo tiene; la guía para amigos explica cómo instalarlo según la distro.
 
+## D-19: La métrica principal: abrir en Steam cuenta como elegido, por persona, 14 días, más de 2 horas
+- **Fecha:** 14 dic 2026 · **Estado:** vigente
+- **Decisiones de Gonza:** ventana de **14 días**; la métrica principal es **por persona**; en vez de marcar una casilla, un botón **"Ver en Steam"** que lleva al juego y cuenta como elegido; si abren varios, **se miden todos**.
+- **Qué cuenta como elegido:** "Ver en Steam" (`OPENED`, para quien lo tocó) y "¡Jugamos este!" en una sala (`CHOSEN`, para cada integrante, y además abre Steam a quien lo eligió). Tabla `game_acceptance` (V11). En una sala, elegir otro juego ya no borra el anterior: la sala muestra el último y se miden todos.
+- **Caso:** una persona y un juego, desde la primera vez que lo abrió o eligió (aunque aparezca en varias recomendaciones). **Llegó** si el historial diario de horas muestra más de 2 horas dentro de los 14 días siguientes; **no llegó** si pasaron los 14 días (también si nunca lo compró); si no, **pendiente**.
+- **El porcentaje sale solo de los casos cerrados** (llegó + no llegó); los pendientes se muestran aparte, para que al principio no parezca un fracaso. Se separan "abiertos en Steam" de "elegidos en grupo" (abrir es una señal más débil: alguien puede abrir tres para curiosear). De apoyo: grupos donde llegó al menos la mitad, y casos cerrados por semana.
+- **Seguimiento diario:** el worker sincroniza cada 6 horas a quien tenga casos abiertos y no se haya sincronizado en 20 horas. Sin esto, saber si jugó dependería de que toque "Sincronizar".
+- **Solo administradores:** `GET /api/v1/admin/metrics` y la pantalla "Métricas" para los Steam IDs de `ADMIN_STEAM_IDS`; para el resto el endpoint no existe (404). `/me` dice si el usuario es administrador.
+- **Seguridad de "Ver en Steam":** el proceso principal solo abre `steam://store/<número>` (o la tienda web si no hay cliente de Steam), con el número validado; la ventana no puede pedir que abra otra cosa. Primero abre el juego y después lo anota: si no hay conexión, el juego igual se abre.
+- **Gráfico:** colores validados con el validador de la guía de visualización (modo oscuro, contra la superficie): azul `#3987e5` "llegaron", naranja `#d95926` "no llegaron". Leyenda, tooltip por columna y la misma información como tabla.
+

@@ -1,10 +1,10 @@
-import { LibraryBig, LogOut, MonitorCog, Sparkles, Users } from 'lucide-react'
+import { BarChart3, LibraryBig, LogOut, MonitorCog, Sparkles, Users } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { Me } from '@shared/api'
 import { spring } from '../lib/motion'
 import { Avatar } from './Avatar'
 
-export type Route = 'for-you' | 'group' | 'library' | 'pc'
+export type Route = 'for-you' | 'group' | 'library' | 'pc' | 'metrics'
 
 const ITEMS: { route: Route; label: string; icon: typeof Sparkles }[] = [
   { route: 'for-you', label: 'Para vos', icon: Sparkles },
@@ -30,7 +30,7 @@ export function Sidebar({ me, route, onNavigate, onLogout, version }: Props) {
         <span className="wordmark t-headline">QuéJugamos</span>
       </div>
       <ul className="sidebar-list">
-        {ITEMS.map(({ route: r, label, icon: Icon }) => {
+        {[...ITEMS, ...(me.admin ? [{ route: 'metrics' as Route, label: 'Métricas', icon: BarChart3 }] : [])].map(({ route: r, label, icon: Icon }) => {
           const active = r === route
           return (
             <li key={r}>
