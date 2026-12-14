@@ -1,3 +1,4 @@
+import { cpus, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, clipboard, ipcMain, safeStorage, session as electronSession, shell } from 'electron'
 import { Channels, type QueJugamosApi } from '../shared/api'
@@ -5,6 +6,7 @@ import { Session } from './api/session'
 import { AppService } from './app'
 import { TokenStore } from './auth/tokenStore'
 import { apiUrl } from './config'
+import { installedRamMb } from './ramRound'
 
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
 
@@ -69,6 +71,23 @@ function registerIpc(api: QueJugamosApi) {
   for (const name of Object.keys(Channels) as (keyof QueJugamosApi)[]) handle(name)
 }
 
+const PCI_VENDORS: Record<number, string> = { 0x10de: 'NVIDIA', 0x1002: 'AMD', 0x8086: 'Intel' }
+
+/**
+ * Procesador, RAM y fabricantes de las placas, leídos localmente (no se manda nada). El nombre de la placa lo lee
+ * la ventana con WebGL, porque Electron en Linux solo da los identificadores PCI (D-17).
+ */
+async function readLocalSystem() {
+  let gpuVendors: string[] = []
+  try {
+    const info = (await app.getGPUInfo('basic')) as { gpuDevice?: { vendorId?: number }[] }
+    gpuVendors = [...new Set((info.gpuDevice ?? []).map((d) => PCI_VENDORS[d.vendorId ?? 0]).filter((v): v is string => !!v))]
+  } catch {
+    // Sin información de placas: la ventana igual puede detectar la activa.
+  }
+  return { cpu: cpus()[0]?.model.trim() || null, ramMb: installedRamMb(totalmem()), gpuVendors }
+}
+
 /** Solo se abren en el navegador las URLs que arma la app (el login), nunca algo que venga de la ventana. */
 async function openInBrowser(url: string) {
   const u = new URL(url)
@@ -96,7 +115,8 @@ if (!app.requestSingleInstanceLock()) {
         win?.show()
         win?.focus()
       },
-      (text) => clipboard.writeText(text)
+      (text) => clipboard.writeText(text),
+      readLocalSystem
     )
     registerIpc(service)
     win = createWindow()

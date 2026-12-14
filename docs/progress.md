@@ -1,5 +1,21 @@
 # Progreso
 
+## 14 dic 2026: filtro de hardware (Mes 1, hito 9)
+
+**Hecho (D-17)**
+- **Tabla curada** de placas en 12 niveles y **reglas** para procesadores; traductor de requisitos y de lo que informa la PC. Verificada con requisitos reales y con Blender Open Data (CC0).
+- **Backend:** nivel mínimo de cada juego (V10, recalculado si cambia la tabla), "Mi PC" (`GET/PUT/DELETE /me/hardware`, `GET /hardware/gpus`), veredicto por jugador en cada recomendación, motivos ("Corre en tu PC (pide GTX 960 y tenés RTX 3060)", "La PC de Juan no llega") y `runsOnly`.
+- **App:** invitación en "Para vos", **hoja de permiso** con lo que se manda, pantalla **Mi PC** (corregir la placa a mano, borrar), **insignias** verde/naranja/rojo e interruptor **"Solo lo que corre"** (en la sala, "en todas las PCs").
+
+**Verificación**
+- Backend: **512 tests**. Escritorio: **107 tests** y **7 pruebas de punta a punta** (una nueva: permiso, aviso, interruptor y borrar).
+- Cobertura real: GPU 2.349 de 2.598 requisitos (90%), CPU 94%. Blender: Spearman 0,84 (NVIDIA/CUDA) y 0,96 (AMD/HIP).
+- En la PC de Gonza, WebGL detecta "AMD Radeon RX 6600" (nivel 9) y el Ryzen 5 5500 (nivel 8).
+- **Defectos que encontraron los datos reales, ya corregidos:** "Core i3-380UM" daba nivel 0 y cortaba todo el recálculo (ahora los niveles se acotan y un juego raro no frena al resto); "DirectX 8.1" no se estimaba; la RAM informada (15,5 GB de 16) habría marcado "justo" juegos que piden 16 GB.
+
+**Qué NO se verificó**
+- La detección por WebGL en Windows real y en una notebook con dos placas (va a ser parte de la prueba con el amigo).
+
 ## 14 dic 2026: listo para probar con un amigo (Mes 1, hito 8)
 
 **Hecho**

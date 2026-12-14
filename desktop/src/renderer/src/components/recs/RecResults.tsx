@@ -7,6 +7,7 @@ import { spring, stagger } from '../../lib/motion'
 import { Avatar } from '../Avatar'
 import { Button } from '../Button'
 import { Cover } from '../Cover'
+import { FitBadge } from '../FitBadge'
 import { Spinner } from '../Spinner'
 import { BATCH, FEATURED } from './filters'
 
@@ -80,6 +81,7 @@ export function RecResults({ result, audience, exhausted, loadingMore, onLoadMor
                 rank={FEATURED + i + 1}
                 index={i}
                 chosen={item.gameId === chosenGameId}
+                audience={audience}
                 onOpen={() => setOpen(item)}
               />
             ))}
@@ -219,6 +221,7 @@ function RecommendationCard({
           </motion.h2>
           <div className="rec-meta">
             <PricePill item={item} />
+            <FitBadge fits={item.hardware} audience={members ? 'group' : 'solo'} />
             {item.genres.length > 0 && <span className="t-subhead secondary">{item.genres.slice(0, 3).join(' · ')}</span>}
           </div>
           <ul className="rec-reasons">
@@ -248,12 +251,14 @@ function MoreRow({
   rank,
   index,
   chosen,
+  audience,
   onOpen
 }: {
   item: RecommendationItem
   rank: number
   index: number
   chosen: boolean
+  audience: Audience
   onOpen: () => void
 }) {
   const reason = visibleReasons(item)[0]
@@ -283,7 +288,10 @@ function MoreRow({
           </motion.span>
           <span className="t-subhead secondary more-reason">{reason ?? item.genres.slice(0, 3).join(' · ')}</span>
         </span>
-        {chosen ? <ChosenBadge /> : <PricePill item={item} />}
+        <span className="more-end">
+          <FitBadge fits={item.hardware} audience={audience} compact />
+          {chosen ? <ChosenBadge /> : <PricePill item={item} />}
+        </span>
         <ChevronRight size={18} className="more-chevron" aria-hidden="true" />
       </motion.button>
     </motion.li>
@@ -346,6 +354,7 @@ function Detail({
           </motion.h2>
           <div className="rec-meta">
             <PricePill item={item} />
+            <FitBadge fits={item.hardware} audience={group ? 'group' : 'solo'} />
             {item.genres.length > 0 && <span className="t-body secondary">{item.genres.join(' · ')}</span>}
           </div>
 

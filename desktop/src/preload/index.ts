@@ -19,7 +19,12 @@ const api: QueJugamosApi = {
   roomRecommendations: (roomId, filters, limit) => ipcRenderer.invoke(Channels.roomRecommendations, roomId, filters, limit),
   latestRoomRecommendation: (roomId) => ipcRenderer.invoke(Channels.latestRoomRecommendation, roomId),
   chooseGame: (roomId, recommendationId, gameId) => ipcRenderer.invoke(Channels.chooseGame, roomId, recommendationId, gameId),
-  copyRoomCode: (code) => ipcRenderer.invoke(Channels.copyRoomCode, code)
+  copyRoomCode: (code) => ipcRenderer.invoke(Channels.copyRoomCode, code),
+  localSystem: () => ipcRenderer.invoke(Channels.localSystem),
+  myHardware: () => ipcRenderer.invoke(Channels.myHardware),
+  saveHardware: (input) => ipcRenderer.invoke(Channels.saveHardware, input),
+  forgetHardware: () => ipcRenderer.invoke(Channels.forgetHardware),
+  gpuCatalog: () => ipcRenderer.invoke(Channels.gpuCatalog)
 }
 
 contextBridge.exposeInMainWorld('api', api)

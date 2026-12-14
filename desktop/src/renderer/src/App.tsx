@@ -1,9 +1,10 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { ApiError, Me } from '@shared/api'
+import type { ApiError, Me, PcHardware } from '@shared/api'
 import { AmbientBackground } from './components/AmbientBackground'
 import { Button } from './components/Button'
+import { PcSheet } from './components/PcSheet'
 import { Sidebar, type Route } from './components/Sidebar'
 import { Spinner } from './components/Spinner'
 import { ToastProvider } from './components/Toast'
@@ -12,6 +13,7 @@ import { spring } from './lib/motion'
 import { SessionContext } from './lib/session'
 import { Group } from './screens/Group'
 import { Library } from './screens/Library'
+import { MyPc } from './screens/MyPc'
 import { Login } from './screens/Login'
 import { Recommendations } from './screens/Recommendations'
 
@@ -25,6 +27,8 @@ export function App() {
   const [auth, setAuth] = useState<Auth>({ status: 'booting' })
   const [route, setRoute] = useState<Route>('for-you')
   const [backdrop, setBackdrop] = useState<string | null>(null)
+  const [pc, setPc] = useState<PcHardware | null | undefined>(undefined)
+  const [pcSheet, setPcSheet] = useState(false)
 
   const boot = useCallback(async () => {
     setAuth({ status: 'booting' })
@@ -36,6 +40,15 @@ export function App() {
   useEffect(() => {
     void boot()
   }, [boot])
+
+  // "Mi PC" se carga al entrar; null si todavía no dio permiso.
+  const signedIn = auth.status === 'in'
+  useEffect(() => {
+    if (!signedIn) return setPc(undefined)
+    void api().myHardware().then((r) => setPc(r.ok ? r.data : null))
+  }, [signedIn])
+
+  const askForPc = useCallback(() => setPcSheet(true), [])
 
   /** Cualquier pantalla que reciba "sesión vencida" vuelve al login con un aviso. */
   const onApiError = useCallback((error: ApiError) => {
@@ -52,7 +65,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <SessionContext.Provider value={{ me: auth.status === 'in' ? auth.me : null, onApiError, setBackdrop }}>
+        <SessionContext.Provider value={{ me: auth.status === 'in' ? auth.me : null, onApiError, setBackdrop, pc, setPc, askForPc }}>
           <AmbientBackground image={auth.status === 'in' ? backdrop : null} />
           <AnimatePresence mode="wait">
             {auth.status === 'booting' && (
@@ -94,13 +107,21 @@ export function App() {
                       exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
                       transition={spring.smooth}
                     >
-                      {route === 'for-you' ? <Recommendations /> : route === 'group' ? <Group /> : <Library />}
+                      {route === 'for-you' ? <Recommendations /> : route === 'group' ? <Group /> : route === 'pc' ? <MyPc /> : <Library />}
                     </motion.div>
                   </AnimatePresence>
                 </main>
               </motion.div>
             )}
           </AnimatePresence>
+          <PcSheet
+            open={pcSheet && auth.status === 'in'}
+            onClose={() => setPcSheet(false)}
+            onSaved={(saved) => {
+              setPc(saved)
+              setPcSheet(false)
+            }}
+          />
         </SessionContext.Provider>
       </ToastProvider>
     </MotionConfig>

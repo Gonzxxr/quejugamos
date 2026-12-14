@@ -1,5 +1,5 @@
 import { vi, type Mock } from 'vitest'
-import type { LibraryItem, Me, QueJugamosApi, RecommendationItem, RecommendationResult, Result, Room, RoomMember } from '@shared/api'
+import type { LibraryItem, Me, QueJugamosApi, RecommendationItem, PcHardware, RecommendationResult, Result, Room, RoomMember } from '@shared/api'
 
 export const ME: Me = {
   id: 1,
@@ -26,8 +26,20 @@ export function rec(id: number, name: string, over: Partial<RecommendationItem> 
     score: 0.8,
     reasons: ['Parecido a Vampire Survivors (47 horas)', 'US$ 7,99 · ≈ $ 16.000 con impuestos', 'Cooperativo online'],
     players: [{ userId: 1, displayName: 'Jugador de Prueba', score: 0.8 }],
+    hardware: [],
     ...over
   }
+}
+
+export const PC: PcHardware = {
+  detectedGpus: ['ANGLE (AMD, AMD Radeon RX 6600 (radeonsi navi23 ACO), OpenGL ES 3.2)'],
+  gpuName: 'RX 6600',
+  gpuTier: 9,
+  gpuManual: false,
+  cpu: 'AMD Ryzen 5 5500',
+  cpuTier: 8,
+  ramMb: 16384,
+  updatedAt: new Date().toISOString()
 }
 
 export const GONZA: RoomMember = { userId: 1, displayName: 'Jugador de Prueba', avatarUrl: null }
@@ -63,6 +75,14 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     latestRoomRecommendation: vi.fn().mockResolvedValue(ok(result([rec(1, 'Brotato'), rec(2, 'Risk of Rain Returns'), rec(3, 'Deep Rock Galactic')]))),
     chooseGame: vi.fn().mockResolvedValue(ok(room())),
     copyRoomCode: vi.fn().mockResolvedValue(true),
+    localSystem: vi.fn().mockResolvedValue({ cpu: 'AMD Ryzen 5 5500', ramMb: 16384, gpuVendors: ['AMD'] }),
+    myHardware: vi.fn().mockResolvedValue(ok(null)),
+    saveHardware: vi.fn().mockResolvedValue(ok(PC)),
+    forgetHardware: vi.fn().mockResolvedValue(ok(undefined)),
+    gpuCatalog: vi.fn().mockResolvedValue(ok([
+      { tier: 8, vendor: 'NVIDIA', name: 'GeForce GTX 980/1060/1650 Super/1660' },
+      { tier: 9, vendor: 'AMD', name: 'Radeon RX Vega 64 / RX 5600 XT/5700 / RX 6600' }
+    ])),
     ...over
   }
   window.api = api as unknown as QueJugamosApi

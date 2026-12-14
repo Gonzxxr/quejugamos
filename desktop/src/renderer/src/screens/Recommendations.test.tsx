@@ -11,7 +11,7 @@ function many(n: number) {
 
 function renderRecs(onApiError = vi.fn()) {
   return render(
-    <SessionContext.Provider value={{ me: ME, onApiError, setBackdrop: vi.fn() }}>
+    <SessionContext.Provider value={{ me: ME, onApiError, setBackdrop: vi.fn(), pc: null }}>
       <Recommendations />
     </SessionContext.Provider>
   )

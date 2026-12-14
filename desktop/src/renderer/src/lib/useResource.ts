@@ -8,7 +8,7 @@ type State<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status:
  * Carga algo de la API. `reload(silent)` lo vuelve a pedir; en silencio deja los datos actuales a la vista
  * mientras llega lo nuevo (sin parpadeo de "cargando").
  */
-export function useResource<T>(load: () => Promise<Result<T>>, deps: unknown[] = []) {
+export function useResource<T>(load: () => Promise<Result<T>>, deps: unknown[] = [], enabled = true) {
   const { onApiError } = useSession()
   const [state, setState] = useState<State<T>>({ status: 'loading' })
   const seq = useRef(0)
@@ -31,9 +31,10 @@ export function useResource<T>(load: () => Promise<Result<T>>, deps: unknown[] =
     deps
   )
 
+  // Mientras no está habilitado (por ejemplo, esperando saber si hay PC cargada) no pide nada y queda "cargando".
   useEffect(() => {
-    void reload()
-  }, [reload])
+    if (enabled) void reload()
+  }, [reload, enabled])
 
   return { state, reload }
 }

@@ -24,10 +24,14 @@ export interface FilterState {
   mode: Mode
   freeOnly: boolean
   budget: Budget
+  /** Sacar lo que no corre (por defecto se muestra con aviso, D-17). */
+  runsOnly: boolean
 }
 
-export const DEFAULT_FILTERS: FilterState = { mode: 'ANY', freeOnly: false, budget: 'none' }
+export const DEFAULT_FILTERS: FilterState = { mode: 'ANY', freeOnly: false, budget: 'none', runsOnly: false }
 
 export function toRequest(f: FilterState): RecommendationFilters {
-  return { mode: f.mode, freeOnly: f.freeOnly, maxPriceArs: BUDGETS.find((b) => b.value === f.budget)!.pesos }
+  const req: RecommendationFilters = { mode: f.mode, freeOnly: f.freeOnly, maxPriceArs: BUDGETS.find((b) => b.value === f.budget)!.pesos }
+  if (f.runsOnly) req.runsOnly = true
+  return req
 }

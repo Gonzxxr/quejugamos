@@ -26,3 +26,12 @@ describe('recommendationQuery', () => {
     expect(recommendationQuery(null)).toBe('')
   })
 })
+
+describe('RAM instalada', () => {
+  it('redondea hacia arriba lo que informa el sistema: 15,5 GB visibles son 16 GB instalados', async () => {
+    const { installedRamMb } = await import('./ramRound')
+    expect(installedRamMb(15849 * 1048576)).toBe(16384)
+    expect(installedRamMb(8 * 1024 ** 3)).toBe(8192)
+    expect(installedRamMb(0)).toBeNull()
+  })
+})

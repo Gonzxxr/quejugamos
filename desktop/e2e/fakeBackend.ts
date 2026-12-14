@@ -24,6 +24,19 @@ export async function startFakeBackend(
   let room: null | { id: number; code: string; ownerId: number; expiresAt: string; members: (typeof ME)[]; polls: number } = null
   let latest: null | { result: { id: number; items: { gameId: number; name: string }[] }; requestedBy: string; createdAt: string; chosen: Chosen | null } = null
   let nextRecId = 100
+  // --- Mi PC ---
+  let pc: null | Record<string, unknown> = null
+  const GPUS = [
+    { tier: 8, vendor: 'NVIDIA', name: 'GeForce GTX 980/1060/1650 Super/1660' },
+    { tier: 9, vendor: 'AMD', name: 'Radeon RX Vega 64 / RX 5600 XT/5700 / RX 6600' }
+  ]
+  /** Con PC cargada: el primero corre, el segundo no llega; los demás corren. */
+  const withFits = (items: { gameId: number; reasons: string[] }[]) =>
+    items.map((it, i) => ({
+      ...it,
+      hardware: pc ? [{ userId: ME.userId, fit: i === 1 ? 'NO' : 'RUNS' }] : [],
+      reasons: pc && i === 1 ? [...it.reasons, 'Tu PC no llega: pide RTX 3070 y tenés RX 6600'] : it.reasons
+    }))
   const roomView = () => room && {
     id: room.id, code: room.code, ownerId: room.ownerId, expiresAt: room.expiresAt, members: room.members,
     latest: latest && { id: latest.result.id, requestedBy: latest.requestedBy, createdAt: latest.createdAt, chosen: latest.chosen }
@@ -32,6 +45,7 @@ export async function startFakeBackend(
   const groupItems = (limit: number) =>
     load('recs').items.slice(0, limit).map((it: { gameId: number; score: number }, i: number) => ({
       ...it,
+      hardware: [],
       players: room!.members.map((m) => ({ userId: m.userId, displayName: m.displayName, score: m.userId === FRIEND.userId ? Math.max(0.12, 0.85 - i * 0.07) : it.score }))
     }))
 
@@ -66,6 +80,26 @@ export async function startFakeBackend(
       req.on('end', () => resolve(text ? JSON.parse(text) : {}))
     })
     const roomPath = url.pathname.match(/^\/api\/v1\/rooms\/(\d+)(\/.*)?$/)
+    if (url.pathname === '/api/v1/me/hardware') {
+      if (req.method === 'GET') return pc ? send(200, pc) : send(204)
+      if (req.method === 'DELETE') {
+        pc = null
+        return send(204)
+      }
+      const chosen = body['chosenGpu'] as string | undefined
+      pc = {
+        detectedGpus: body['gpus'] ?? [],
+        gpuName: chosen ?? (((body['gpus'] as string[]) ?? []).length ? 'RX 6600' : null),
+        gpuTier: chosen ? 8 : 9,
+        gpuManual: !!chosen,
+        cpu: body['cpu'] ?? null,
+        cpuTier: 8,
+        ramMb: body['ramMb'] ?? null,
+        updatedAt: new Date().toISOString()
+      }
+      return send(200, pc)
+    }
+    if (url.pathname === '/api/v1/hardware/gpus') return send(200, GPUS)
     if (url.pathname === '/api/v1/me/rooms') return send(200, room ? [roomView()] : [])
     if (url.pathname === '/api/v1/rooms' && req.method === 'POST') {
       room = { id: 7, code: 'K7M2QX', ownerId: ME.userId, expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(), members: [ME], polls: 0 }
@@ -117,7 +151,8 @@ export async function startFakeBackend(
         const data = load(name)
         const max = url.searchParams.get('maxPriceArs')
         if (max) data.items = data.items.filter((i: { price: { free: boolean; ars: number | null } }) => i.price.free || (i.price.ars ?? Infinity) <= Number(max))
-        data.items = data.items.slice(0, Number(url.searchParams.get('limit') ?? 3))
+        data.items = withFits(data.items.slice(0, Number(url.searchParams.get('limit') ?? 3)))
+        if (url.searchParams.get('runsOnly') === 'true') data.items = data.items.filter((i: { hardware: { fit: string }[] }) => !i.hardware.some((h) => h.fit === 'NO'))
         return send(200, data)
       }
     }

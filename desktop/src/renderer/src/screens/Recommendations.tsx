@@ -1,4 +1,4 @@
-import { Compass, WifiOff } from 'lucide-react'
+import { Compass, MonitorCog, WifiOff, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { PageHeader } from '../components/PageHeader'
@@ -10,8 +10,12 @@ import { api, errorMessage } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useResource } from '../lib/useResource'
 
+/** Si el usuario cerró la invitación a usar su PC, no se vuelve a mostrar (sigue en "Mi PC"). */
+const PC_PROMPT_KEY = 'qj.pcPromptHidden'
+
 export function Recommendations() {
-  const { setBackdrop } = useSession()
+  const { setBackdrop, pc, askForPc } = useSession()
+  const [pcPromptHidden, setPcPromptHidden] = useState(() => localStorage.getItem(PC_PROMPT_KEY) === '1')
   const toast = useToast()
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -19,7 +23,10 @@ export function Recommendations() {
 
   const { state, reload } = useResource(
     () => api().recommendations(toRequest(filters), limit.current),
-    [filters.mode, filters.freeOnly, filters.budget]
+    // Al cargar o cambiar la PC se vuelve a pedir: así aparecen las insignias de "corre en tu PC".
+    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, pc?.updatedAt],
+    // Se espera a saber si hay PC cargada, para no pedir dos veces al abrir la app.
+    pc !== undefined
   )
   const items = state.status === 'ready' ? state.data.items : []
   // Si el backend devolvió menos de lo pedido, no hay más con estos filtros.
@@ -52,7 +59,29 @@ export function Recommendations() {
       <PageHeader title="Para vos" subtitle="Tres juegos nuevos que encajan con lo que jugás, y más abajo, otros para explorar." />
 
       <div className="page-body">
-        <RecFilters value={filters} onChange={changeFilters} />
+        <RecFilters value={filters} onChange={changeFilters} runsOnlyLabel={pc ? 'Solo lo que corre' : undefined} />
+
+        {pc === null && !pcPromptHidden && (
+          <div className="pc-prompt glass" role="note">
+            <span className="pc-prompt-icon" aria-hidden="true"><MonitorCog size={22} /></span>
+            <span className="pc-prompt-text">
+              <strong className="t-headline">¿Corre en tu PC?</strong>
+              <span className="t-callout secondary"> Dejanos ver tu placa, procesador y memoria y te avisamos en cada juego.</span>
+            </span>
+            <button type="button" className="btn btn-secondary btn-md" onClick={() => askForPc?.()}>Usar mi PC</button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="No mostrar más"
+              onClick={() => {
+                localStorage.setItem(PC_PROMPT_KEY, '1')
+                setPcPromptHidden(true)
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         {state.status === 'loading' && <CardsSkeleton />}
 

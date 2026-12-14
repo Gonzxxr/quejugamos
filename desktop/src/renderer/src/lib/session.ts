@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { ApiError, Me } from '@shared/api'
+import type { ApiError, Me, PcHardware } from '@shared/api'
 
 interface SessionContextValue {
   me: Me | null
@@ -7,6 +7,11 @@ interface SessionContextValue {
   onApiError: (error: ApiError) => void
   /** Portada para el fondo ambiental de la ventana. */
   setBackdrop: (url: string | null) => void
+  /** "Mi PC": undefined mientras carga, null si no dio permiso. */
+  pc?: PcHardware | null
+  setPc?: (pc: PcHardware | null) => void
+  /** Abre la hoja de permiso para usar la PC. */
+  askForPc?: () => void
 }
 
 export const SessionContext = createContext<SessionContextValue>({ me: null, onApiError: () => {}, setBackdrop: () => {} })

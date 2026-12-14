@@ -3,7 +3,16 @@ import { Switch } from '../Switch'
 import { BUDGETS, MODES, type FilterState } from './filters'
 
 /** Barra de filtros de "Para vos" y de la sala: modo, solo gratis y presupuesto por persona. */
-export function RecFilters({ value, onChange }: { value: FilterState; onChange: (f: FilterState) => void }) {
+export function RecFilters({
+  value,
+  onChange,
+  runsOnlyLabel
+}: {
+  value: FilterState
+  onChange: (f: FilterState) => void
+  /** Si hay PCs cargadas, el interruptor para sacar lo que no corre ("Solo lo que corre"). */
+  runsOnlyLabel?: string
+}) {
   return (
     <div className="filter-bar glass" role="group" aria-label="Filtros">
       <SegmentedControl label="Modo de juego" options={MODES} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
@@ -18,6 +27,11 @@ export function RecFilters({ value, onChange }: { value: FilterState; onChange: 
           onChange={(budget) => onChange({ ...value, budget })}
         />
       </div>
+      {runsOnlyLabel && (
+        <div className="filter-runs">
+          <Switch label={runsOnlyLabel} checked={value.runsOnly} onChange={(runsOnly) => onChange({ ...value, runsOnly })} />
+        </div>
+      )}
     </div>
   )
 }

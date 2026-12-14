@@ -1,15 +1,16 @@
-import { LibraryBig, LogOut, Sparkles, Users } from 'lucide-react'
+import { LibraryBig, LogOut, MonitorCog, Sparkles, Users } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { Me } from '@shared/api'
 import { spring } from '../lib/motion'
 import { Avatar } from './Avatar'
 
-export type Route = 'for-you' | 'group' | 'library'
+export type Route = 'for-you' | 'group' | 'library' | 'pc'
 
 const ITEMS: { route: Route; label: string; icon: typeof Sparkles }[] = [
   { route: 'for-you', label: 'Para vos', icon: Sparkles },
   { route: 'group', label: 'Grupo', icon: Users },
-  { route: 'library', label: 'Biblioteca', icon: LibraryBig }
+  { route: 'library', label: 'Biblioteca', icon: LibraryBig },
+  { route: 'pc', label: 'Mi PC', icon: MonitorCog }
 ]
 
 interface Props {

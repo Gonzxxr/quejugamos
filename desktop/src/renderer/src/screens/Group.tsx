@@ -339,7 +339,7 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
         </section>
 
         <div className="room-ask">
-          <RecFilters value={filters} onChange={setFilters} />
+          <RecFilters value={filters} onChange={setFilters} runsOnlyLabel="Solo lo que corre en todas las PCs" />
           <Button
             variant="primary"
             size="lg"

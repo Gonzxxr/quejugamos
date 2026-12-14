@@ -1,6 +1,10 @@
 import type {
   ApiError,
+  GpuOption,
+  HardwareInput,
   LibraryItem,
+  LocalSystem,
+  PcHardware,
   Me,
   QueJugamosApi,
   RecommendationFilters,
@@ -25,7 +29,8 @@ export class AppService implements QueJugamosApi {
     private readonly persists: () => boolean,
     /** Para traer la ventana al frente cuando el usuario vuelve del navegador. */
     private readonly onLoginReturn: () => void = () => {},
-    private readonly writeClipboard: (text: string) => void = () => {}
+    private readonly writeClipboard: (text: string) => void = () => {},
+    private readonly readSystem: () => Promise<LocalSystem> = async () => ({ cpu: null, ramMb: null, gpuVendors: [] })
   ) {}
 
   session = async (): Promise<Result<Me | null>> => {
@@ -114,6 +119,24 @@ export class AppService implements QueJugamosApi {
     return true
   }
 
+  // --- Mi PC ---
+
+  localSystem = (): Promise<LocalSystem> => this.readSystem()
+
+  myHardware = async (): Promise<Result<PcHardware | null>> => {
+    const r = await this.http.get<PcHardware | undefined>('/api/v1/me/hardware')
+    return r.ok ? { ok: true, data: r.data ?? null } : r
+  }
+
+  saveHardware = async (input: HardwareInput): Promise<Result<PcHardware>> => {
+    const body = hardwareBody(input)
+    return body ? this.http.request<PcHardware>('PUT', '/api/v1/me/hardware', body) : invalid('Datos de la PC inválidos')
+  }
+
+  forgetHardware = (): Promise<Result<void>> => this.http.request<void>('DELETE', '/api/v1/me/hardware')
+
+  gpuCatalog = (): Promise<Result<GpuOption[]>> => this.http.get<GpuOption[]>('/api/v1/hardware/gpus')
+
   private me(): Promise<Result<Me>> {
     return this.http.get<Me>('/api/v1/me')
   }
@@ -137,6 +160,18 @@ function invalid<T>(message: string): Result<T> {
   return { ok: false, error }
 }
 
+/** Valida lo que manda la ventana antes de reenviarlo (mismos límites que el backend). */
+export function hardwareBody(input: unknown): HardwareInput | null {
+  if (!input || typeof input !== 'object') return null
+  const i = input as Record<string, unknown>
+  const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null)
+  const gpus = Array.isArray(i['gpus']) ? i['gpus'].map((g) => text(g, 200)).filter((g): g is string => g !== null) : []
+  if (gpus.length > 4) return null
+  const ram = i['ramMb']
+  const ramMb = typeof ram === 'number' && Number.isInteger(ram) && ram >= 256 && ram <= 4_194_304 ? ram : null
+  return { gpus, cpu: text(i['cpu'], 200), ramMb, chosenGpu: text(i['chosenGpu'], 160) }
+}
+
 /** Mismas reglas que el query string del modo solo, como cuerpo JSON para la sala. */
 export function recommendationBody(f: Partial<RecommendationFilters> | null | undefined, limit?: unknown) {
   const params = new URLSearchParams(recommendationQuery(f, limit).slice(1))
@@ -145,6 +180,7 @@ export function recommendationBody(f: Partial<RecommendationFilters> | null | un
   if (params.has('freeOnly')) body['freeOnly'] = true
   if (params.has('maxPriceArs')) body['maxPriceArs'] = Number(params.get('maxPriceArs'))
   if (params.has('limit')) body['limit'] = Number(params.get('limit'))
+  if (params.has('runsOnly')) body['runsOnly'] = true
   return body
 }
 
@@ -158,6 +194,7 @@ export function recommendationQuery(f: Partial<RecommendationFilters> | null | u
   const params = new URLSearchParams()
   if (f && typeof f.mode === 'string' && MODES.has(f.mode) && f.mode !== 'ANY') params.set('mode', f.mode)
   if (f?.freeOnly === true) params.set('freeOnly', 'true')
+  if (f?.runsOnly === true) params.set('runsOnly', 'true')
   const budget = f?.maxPriceArs
   if (typeof budget === 'number' && Number.isInteger(budget) && budget >= 0 && budget <= MAX_BUDGET) {
     params.set('maxPriceArs', String(budget))

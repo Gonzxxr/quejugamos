@@ -49,6 +49,50 @@ export interface RecommendationFilters {
   freeOnly: boolean
   /** Presupuesto por persona en pesos con impuestos; null = sin límite. */
   maxPriceArs: number | null
+  /** Sacar lo que no corre en la PC de alguno (por defecto se muestra con aviso). */
+  runsOnly?: boolean
+}
+
+/** Si un juego corre en la PC de un integrante (solo los que cargaron su PC y si se conocen los requisitos). */
+export type Fit = 'RUNS' | 'TIGHT' | 'NO'
+
+export interface PlayerFit {
+  userId: number
+  fit: Fit
+}
+
+/** Lo que la app lee de la PC, antes de mandar nada (se muestra en la hoja de permiso). */
+export interface LocalSystem {
+  cpu: string | null
+  ramMb: number | null
+  /** Fabricantes de las placas que ve el sistema (para avisar si hay una segunda placa). */
+  gpuVendors: string[]
+}
+
+export interface HardwareInput {
+  gpus: string[]
+  cpu: string | null
+  ramMb: number | null
+  /** Una placa de la lista, si la detección se equivocó. */
+  chosenGpu?: string | null
+}
+
+/** "Mi PC", como la entiende el backend. */
+export interface PcHardware {
+  detectedGpus: string[]
+  gpuName: string | null
+  gpuTier: number | null
+  gpuManual: boolean
+  cpu: string | null
+  cpuTier: number | null
+  ramMb: number | null
+  updatedAt: string
+}
+
+export interface GpuOption {
+  tier: number
+  vendor: string
+  name: string
 }
 
 export interface Price {
@@ -77,6 +121,7 @@ export interface RecommendationItem {
   score: number
   reasons: string[]
   players: PlayerScore[]
+  hardware: PlayerFit[]
 }
 
 export interface RecommendationResult {
@@ -148,6 +193,15 @@ export interface QueJugamosApi {
   chooseGame(roomId: number, recommendationId: number, gameId: number): Promise<Result<Room>>
   /** Copia el código de la sala (lo hace el proceso principal: la ventana no tiene permiso de portapapeles). */
   copyRoomCode(code: string): Promise<boolean>
+
+  // --- Mi PC (solo con permiso) ---
+  /** Procesador, RAM y fabricantes de placas, leídos localmente. No manda nada. */
+  localSystem(): Promise<LocalSystem>
+  /** La PC guardada; null si no dio permiso todavía. */
+  myHardware(): Promise<Result<PcHardware | null>>
+  saveHardware(input: HardwareInput): Promise<Result<PcHardware>>
+  forgetHardware(): Promise<Result<void>>
+  gpuCatalog(): Promise<Result<GpuOption[]>>
 }
 
 /** Nombres de los canales IPC. Un canal por función, nada genérico. */
@@ -168,5 +222,10 @@ export const Channels = {
   roomRecommendations: 'qj:room-recommendations',
   latestRoomRecommendation: 'qj:latest-room-recommendation',
   chooseGame: 'qj:choose-game',
-  copyRoomCode: 'qj:copy-room-code'
+  copyRoomCode: 'qj:copy-room-code',
+  localSystem: 'qj:local-system',
+  myHardware: 'qj:my-hardware',
+  saveHardware: 'qj:save-hardware',
+  forgetHardware: 'qj:forget-hardware',
+  gpuCatalog: 'qj:gpu-catalog'
 } as const satisfies Record<keyof QueJugamosApi, string>
