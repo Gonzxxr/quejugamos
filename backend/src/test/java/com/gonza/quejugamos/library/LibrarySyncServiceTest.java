@@ -150,6 +150,43 @@ class LibrarySyncServiceTest extends IntegrationTestBase {
         assertThat(status()).isEqualTo("NEVER");
     }
 
+    @Test
+    void newGamesAreQueuedForTheirFichaWithUserFacingPriority() {
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600), game("570", "Dota 2", 30))));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job WHERE type = 'CATALOG_ENRICH'", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT DISTINCT priority FROM sync_job", Integer.class)).isEqualTo(3);
+    }
+
+    @Test
+    void syncingAgainDoesNotQueueDuplicateFichaJobs() {
+        LibraryFetchResult data = LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600)));
+        service.apply(accountId, data);
+
+        service.apply(accountId, data);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void gamesWithAFreshFichaAreNotQueuedAgain() {
+        LibraryFetchResult data = LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600)));
+        service.apply(accountId, data);
+        jdbc.update("UPDATE game SET enrichment_status = 'ENRICHED', enriched_at = now()");
+        jdbc.update("DELETE FROM sync_job");
+
+        service.apply(accountId, data);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job", Integer.class)).isZero();
+    }
+
+    @Test
+    void aPrivateProfileQueuesNothing() {
+        service.apply(accountId, LibraryFetchResult.privateProfile());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job", Integer.class)).isZero();
+    }
+
     private int count(String table) {
         return jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class);
     }

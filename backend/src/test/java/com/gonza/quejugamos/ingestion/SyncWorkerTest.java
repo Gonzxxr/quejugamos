@@ -121,7 +121,7 @@ class SyncWorkerTest extends IntegrationTestBase {
 
         worker.processOne();
 
-        assertThat(jobStatus()).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("SELECT status FROM sync_job", String.class)).isEqualTo("FAILED");
     }
 
     @Test
@@ -137,6 +137,7 @@ class SyncWorkerTest extends IntegrationTestBase {
     }
 
     private String jobStatus() {
-        return jdbc.queryForObject("SELECT status FROM sync_job", String.class);
+        // Solo el trabajo de biblioteca: sincronizarla tambien encola las fichas del catalogo.
+        return jdbc.queryForObject("SELECT status FROM sync_job WHERE type = 'LIBRARY_SYNC'", String.class);
     }
 }

@@ -1,11 +1,13 @@
 package com.gonza.quejugamos.library;
 
+import com.gonza.quejugamos.catalog.CatalogEnrichmentPlanner;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.identity.LinkedAccount;
 import com.gonza.quejugamos.identity.LinkedAccountRepository;
 import com.gonza.quejugamos.identity.ProfileVisibility;
 import com.gonza.quejugamos.identity.Provider;
 import com.gonza.quejugamos.identity.SyncStatus;
+import com.gonza.quejugamos.ingestion.SyncJobQueue;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,13 +36,19 @@ public class LibrarySyncService {
     private final JdbcClient jdbc;
     private final JdbcTemplate jdbcTemplate;
     private final Clock clock;
+    private final CatalogEnrichmentPlanner catalogPlanner;
 
     public LibrarySyncService(
-            LinkedAccountRepository accounts, JdbcClient jdbc, JdbcTemplate jdbcTemplate, Clock clock) {
+            LinkedAccountRepository accounts,
+            JdbcClient jdbc,
+            JdbcTemplate jdbcTemplate,
+            Clock clock,
+            CatalogEnrichmentPlanner catalogPlanner) {
         this.accounts = accounts;
         this.jdbc = jdbc;
         this.jdbcTemplate = jdbcTemplate;
         this.clock = clock;
+        this.catalogPlanner = catalogPlanner;
     }
 
     @Transactional
@@ -98,6 +106,9 @@ public class LibrarySyncService {
                     last_played_at = EXCLUDED.last_played_at,
                     updated_at = EXCLUDED.updated_at
                 """, entries);
+
+        // Los juegos que todavia no tienen ficha (o la tienen vieja) se encolan para completarla.
+        catalogPlanner.enqueueNeeded(gameIds.values(), SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
 
         account.setSyncStatus(SyncStatus.OK);
     }

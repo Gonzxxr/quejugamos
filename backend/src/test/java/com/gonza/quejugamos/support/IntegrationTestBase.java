@@ -18,6 +18,7 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(properties = {
     // Que el worker no consulte la cola por su cuenta mientras el test la usa a mano.
     "quejugamos.worker.poll-interval=PT24H",
+    "quejugamos.worker.catalog-sweep-interval=PT24H",
     "quejugamos.steam.api-key=clave-de-prueba",
     "quejugamos.auth.jwt-secret=" + IntegrationTestBase.JWT_SECRET
 })
@@ -51,7 +52,7 @@ public abstract class IntegrationTestBase {
 
     @BeforeEach
     void cleanState() {
-        jdbc.execute("TRUNCATE sync_job, library_entry, playtime_snapshot, game_external_id, game, "
+        jdbc.execute("TRUNCATE sync_job, library_entry, playtime_snapshot, game_external_id, game, genre, tag, "
                 + "linked_account, app_user RESTART IDENTITY CASCADE");
         redis.getConnectionFactory().getConnection().serverCommands().flushAll();
     }

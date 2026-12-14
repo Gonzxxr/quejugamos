@@ -1,5 +1,33 @@
 # Progreso
 
+## 13 dic 2026: catálogo de juegos (Mes 1, hito 3)
+
+**Hecho**
+- **Fichas desde la tienda de Steam** (`appdetails`): tipo (GAME, DLC, DEMO...), gratis o no, fecha de lanzamiento, géneros, modos (single, multi, coop, PvP, con su variante online y local), requisitos de PC (RAM y disco en MB, más el texto), portada, Metacritic y descripciones **en texto plano**. Migración `V3__catalog_enrichment.sql`.
+- **Tipo de trabajo `CATALOG_ENRICH`** en la misma cola, con su propio rate limiter (`steamstore`, 30 por minuto).
+- **Cuándo se encola:** al sincronizar una biblioteca, los juegos sin ficha entran con prioridad 3; además un barrido cada 10 minutos (`CatalogSweeper`) encola lo pendiente o vencido, empezando por los juegos que más usuarios tienen.
+- **Refresco:** fichas a los 30 días; juegos que Steam no tenía, a los 7. Un juego sin ficha queda `UNAVAILABLE` y no se reintenta en cada sync.
+- Los fixtures de los tests son **respuestas reales** de Steam (Counter-Strike 2, Vampire Survivors, ROB RUN y un id inexistente).
+
+**Verificación**
+- `./mvnw clean verify`: **251 tests pasando**.
+- **Contra la tienda real de Steam:** los 14 juegos de la biblioteca de Gonza quedaron enriquecidos (14 de 14, 0 errores, unos 55 segundos con el límite configurado).
+- Los tests encontraron dos defectos reales en mi código, ya corregidos: varios `<br>` seguidos colapsaban en un solo salto (se perdían los cortes de párrafo), y una ficha con solo el título "Minimum:" generaba un registro de requisitos vacío.
+
+**Qué se vio en los datos reales y queda por resolver**
+- **Hay cosas que Steam llama GAME y no son juegos:** Wallpaper Engine (géneros "Animation & Modeling", "Design & Illustration") y un Playtest (Permafrost Playtest, sin géneros ni modos). Una demo sí se distingue (`kind = DEMO`). El recomendador no puede asumir que `kind = GAME` alcanza; hay que excluir por género y por falta de modos.
+- **Deadlock** (no lanzado, solo con invitación) llegó con requisitos "TBD" y sin fecha. Los datos faltantes son normales; el recomendador tiene que tolerarlos.
+- **Faltan los tags de la comunidad** (Roguelike, Souls-like...), que Steam no entrega en esta API. Es lo que más ayudaría a comparar juegos; requiere otra fuente.
+- **`max_players` queda siempre vacío**: Steam no lo informa.
+- Los **puntajes de CPU y GPU** para comparar hardware no existen todavía: los requisitos son texto ("GTX 960 or Radeon RX 5500"). Cruzarlos con el hardware de cada jugador necesita una base de benchmarks.
+
+**Pendiente inmediato**
+1. Job de mantenimiento de particiones de `playtime_snapshot` (rango actual hasta jun 2027).
+2. Cliente de escritorio (Electron + React): login con el loopback `127.0.0.1` y biblioteca.
+3. Primer recomendador (nivel 1): filtros por modo y hardware, y puntaje por horas jugadas. Ya hay datos reales para probarlo.
+4. Decidir la fuente de tags de la comunidad.
+5. Traer el nombre y avatar de Steam.
+
 ## 13 dic 2026: sync real y login con Steam (Mes 1, hito 2)
 
 **Hecho**

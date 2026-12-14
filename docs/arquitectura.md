@@ -95,9 +95,11 @@ Convenciones: claves `bigint` generadas, `timestamptz` siempre en UTC, borrado l
 - `game_external_id(game_id, provider, external_id)`  
   une un mismo juego entre Steam, IGDB y otras plataformas.
 - `genre`, `tag`, `game_genre`, `game_tag`
-- `game_mode(game_id, singleplayer, coop_online, coop_local, pvp, max_players)`
-- `game_requirements(game_id, min_ram_mb, min_gpu_score, min_cpu_score, storage_gb, raw_text)`  
-  se guarda también el texto crudo: los requisitos de Steam vienen como HTML irregular.
+- `game` lleva además `kind` (GAME, DLC, DEMO, SOFTWARE...), `early_access`, `metacritic_score`, `enrichment_status` (PENDING / ENRICHED / UNAVAILABLE) y `enriched_at`.
+- `game_mode(game_id, singleplayer, multiplayer, coop, coop_online, coop_local, pvp, pvp_online, pvp_local, max_players)`  
+  derivado de las categorías de la tienda. Los flags `*_online` y `*_local` solo se marcan si la tienda lo dice explícitamente. `max_players` queda nulo: Steam no lo informa.
+- `game_requirements(game_id, min_ram_mb, min_storage_mb, min_cpu_text, min_gpu_text, min_os_text, raw_minimum, raw_recommended)`  
+  se extrae lo que se puede (RAM y disco en MB) y se guarda el texto limpio. Los puntajes comparables de CPU y GPU necesitan una base de benchmarks (pendiente).
 
 **Biblioteca**
 - `library_entry(user_id, game_id, playtime_minutes, playtime_2weeks_minutes, last_played_at, updated_at)`  

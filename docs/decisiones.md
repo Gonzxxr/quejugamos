@@ -56,3 +56,12 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Fecha:** 13 dic 2026 · **Estado:** vigente, fuera del alcance de los 6 meses
 - **Decisión:** se conectaría con `linked_account(provider = SPOTIFY)`. Las recomendaciones musicales se resolverían con un modelo propio.
 - **Motivo:** Spotify cerró sus endpoints de recomendaciones y de características de audio para apps nuevas (nov 2024).
+
+## D-09: Catálogo desde la tienda de Steam, en inglés y con descripciones en texto plano
+- **Fecha:** 13 dic 2026 · **Estado:** vigente
+- **Decisión:** las fichas de los juegos se traen de `store.steampowered.com/api/appdetails` (sin key), en **inglés**, y las descripciones se guardan **como texto plano**, sin HTML. IGDB queda como segunda fuente solo si Steam resulta insuficiente.
+- **Motivo:** Steam usa los mismos ids que ya tenemos, así que no hay que emparejar por nombre, que es frágil. Los textos en un solo idioma son homogéneos para el análisis y los embeddings futuros; la interfaz se traduce aparte. El HTML con imágenes y estilos solo mete ruido.
+- **Límites:** el rate limit de la tienda no está documentado (se habla de ~200 pedidos cada 5 minutos). Se configuró uno propio y más conservador (30 por minuto). Una biblioteca grande se completa en segundo plano, con prioridad más baja que sincronizar bibliotecas.
+- **Normalizaciones:** "Free To Play" no es un género (ya está en `is_free`) y "Early Access" es un estado, no un género (columna `early_access`). Las fechas imprecisas ("2027", "Sep 2026") quedan nulas en vez de inventar un día.
+- **Refresco:** una ficha se vuelve a pedir a los 30 días; un juego que Steam no tenía, a los 7 días.
+- **Tags de la comunidad (por ejemplo "Roguelike") no vienen en esta API.** Hasta tener otra fuente, el recomendador se apoya en géneros, modos y descripción.

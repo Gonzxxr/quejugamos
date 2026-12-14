@@ -38,12 +38,22 @@ quejugamos:
     base-url: https://api.steampowered.com
     connect-timeout: PT5S
     read-timeout: PT20S
+  steam-store:
+    base-url: https://store.steampowered.com
+    language: english
+    connect-timeout: PT5S
+    read-timeout: PT20S
   rate-limits:
     # Steam: ~100k pedidos por dia (~1 por segundo). Ráfaga maxima de 5.
     providers:
       steam:
         capacity: 5
         refill-per-second: 1
+      # Tienda de Steam (appdetails): limite no documentado, se habla de ~200 pedidos cada 5 minutos.
+      # 0,5 por segundo (30 por minuto) queda bien por debajo.
+      steamstore:
+        capacity: 2
+        refill-per-second: 0.5
   auth:
     public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
     # Se exige (minimo 32 caracteres) al arrancar el perfil web.
@@ -61,3 +71,5 @@ quejugamos:
     lock-duration: PT5M
     max-attempts: 5
     max-jobs-per-poll: 20
+    catalog-sweep-interval: PT10M
+    catalog-sweep-batch: 200

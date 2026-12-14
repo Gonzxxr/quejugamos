@@ -15,8 +15,12 @@ public class SyncJobQueue {
 
     /** Prioridad de un usuario esperando el resultado. */
     public static final int PRIORITY_INTERACTIVE = 1;
+    /** Juegos recien aparecidos en la biblioteca de un usuario que esta esperando verla completa. */
+    public static final int PRIORITY_CATALOG_FOR_USER = 3;
     /** Prioridad de un refresco de fondo. */
     public static final int PRIORITY_BACKGROUND = 5;
+    /** Barrido periodico del catalogo: lo menos urgente. */
+    public static final int PRIORITY_CATALOG_SWEEP = 6;
 
     private static final long BACKOFF_BASE_SECONDS = 30;
     private static final long BACKOFF_MAX_SECONDS = 6 * 3600;

@@ -1,0 +1,117 @@
+package com.gonza.quejugamos.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gonza.quejugamos.ingestion.SyncJobQueue;
+import com.gonza.quejugamos.support.IntegrationTestBase;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
+
+    @Autowired
+    CatalogEnrichmentPlanner planner;
+
+    private long game(String status, Integer enrichedDaysAgo) {
+        long id = jdbc.queryForObject("INSERT INTO game (name) VALUES ('g') RETURNING id", Long.class);
+        jdbc.update("UPDATE game SET enrichment_status = ?, enriched_at = CASE WHEN ?::int IS NULL THEN NULL "
+                + "ELSE now() - make_interval(days => ?::int) END WHERE id = ?", status, enrichedDaysAgo, enrichedDaysAgo, id);
+        return id;
+    }
+
+    private List<Long> queuedGames() {
+        return jdbc.queryForList("SELECT subject_id FROM sync_job WHERE type = 'CATALOG_ENRICH' ORDER BY subject_id", Long.class);
+    }
+
+    @Test
+    void aGameNeverEnrichedIsQueued() {
+        long id = game("PENDING", null);
+
+        int created = planner.enqueueNeeded(List.of(id), SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
+
+        assertThat(created).isEqualTo(1);
+        assertThat(queuedGames()).containsExactly(id);
+        assertThat(jdbc.queryForObject("SELECT priority FROM sync_job", Integer.class)).isEqualTo(3);
+    }
+
+    @Test
+    void aFreshFichaIsNotQueuedButAnOldOneIs() {
+        long fresh = game("ENRICHED", 29);
+        long old = game("ENRICHED", 31);
+
+        planner.enqueueNeeded(List.of(fresh, old), 3);
+
+        assertThat(queuedGames()).containsExactly(old);
+    }
+
+    @Test
+    void anUnavailableGameIsRetriedAfterAWeekNotBefore() {
+        long recent = game("UNAVAILABLE", 3);
+        long stale = game("UNAVAILABLE", 8);
+
+        planner.enqueueNeeded(List.of(recent, stale), 3);
+
+        assertThat(queuedGames()).containsExactly(stale);
+    }
+
+    @Test
+    void doesNotQueueTheSameGameTwice() {
+        long id = game("PENDING", null);
+
+        assertThat(planner.enqueueNeeded(List.of(id), 3)).isEqualTo(1);
+        assertThat(planner.enqueueNeeded(List.of(id), 3)).isZero();
+
+        assertThat(queuedGames()).hasSize(1);
+    }
+
+    @Test
+    void ignoresAnEmptyListAndUnknownIds() {
+        assertThat(planner.enqueueNeeded(List.of(), 3)).isZero();
+        assertThat(planner.enqueueNeeded(List.of(99999L), 3)).isZero();
+    }
+
+    @Test
+    void handlesMoreIdsThanOneBatch() {
+        List<Long> ids = new ArrayList<>();
+        for (int i = 0; i < 2500; i++) {
+            ids.add(game("PENDING", null));
+        }
+
+        assertThat(planner.enqueueNeeded(ids, 6)).isEqualTo(2500);
+    }
+
+    @Test
+    void mostOwnedGamesComeFirstAndTheLimitIsRespected() {
+        long popular = game("PENDING", null);
+        long medium = game("PENDING", null);
+        long unowned = game("PENDING", null);
+        long u1 = createUser("a");
+        long u2 = createUser("b");
+        long u3 = createUser("c");
+        for (long u : new long[] {u1, u2, u3}) {
+            jdbc.update("INSERT INTO library_entry (user_id, game_id) VALUES (?, ?)", u, popular);
+        }
+        jdbc.update("INSERT INTO library_entry (user_id, game_id) VALUES (?, ?)", u1, medium);
+
+        int created = planner.enqueueMostOwned(2, SyncJobQueue.PRIORITY_CATALOG_SWEEP);
+
+        assertThat(created).isEqualTo(2);
+        assertThat(queuedGames()).containsExactlyInAnyOrder(popular, medium).doesNotContain(unowned);
+        assertThat(jdbc.queryForObject("SELECT DISTINCT priority FROM sync_job", Integer.class)).isEqualTo(6);
+    }
+
+    @Test
+    void theSweepSkipsGamesThatDoNotNeedItOrAreAlreadyQueued() {
+        long done = game("ENRICHED", 1);
+        long queued = game("PENDING", null);
+        long needed = game("PENDING", null);
+        planner.enqueueNeeded(List.of(queued), 3);
+
+        int created = planner.enqueueMostOwned(10, 6);
+
+        assertThat(created).isEqualTo(1);
+        assertThat(queuedGames()).containsExactlyInAnyOrder(queued, needed).doesNotContain(done);
+    }
+}
