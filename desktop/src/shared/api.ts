@@ -59,6 +59,13 @@ export interface Price {
   ars: number | null
 }
 
+/** Cuánto encaja el juego con lo que juega cada integrante, de 0 a 1. */
+export interface PlayerScore {
+  userId: number
+  displayName: string
+  score: number
+}
+
 export interface RecommendationItem {
   gameId: number
   name: string
@@ -69,6 +76,7 @@ export interface RecommendationItem {
   ownedBy: string[]
   score: number
   reasons: string[]
+  players: PlayerScore[]
 }
 
 export interface RecommendationResult {

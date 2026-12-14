@@ -25,6 +25,7 @@ export function rec(id: number, name: string, over: Partial<RecommendationItem> 
     ownedBy: [],
     score: 0.8,
     reasons: ['Parecido a Vampire Survivors (47 horas)', 'US$ 7,99 · ≈ $ 16.000 con impuestos', 'Cooperativo online'],
+    players: [{ userId: 1, displayName: 'Jugador de Prueba', score: 0.8 }],
     ...over
   }
 }
