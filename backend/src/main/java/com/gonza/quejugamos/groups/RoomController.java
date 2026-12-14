@@ -1,12 +1,15 @@
 package com.gonza.quejugamos.groups;
 
+import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.recommendation.RecommendationFilters;
 import com.gonza.quejugamos.recommendation.RecommendationRequest;
 import com.gonza.quejugamos.recommendation.RecommendationResult;
-import java.util.List;
 import com.gonza.quejugamos.recommendation.RecommendationService;
+import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -62,6 +65,27 @@ public class RoomController {
         return recommendations.forRoom(id, userId, members,
                 filters == null ? RecommendationFilters.NONE : filters.toFilters(),
                 filters == null ? RecommendationService.COUNT : filters.limitOrDefault());
+    }
+
+    /** El resultado completo de la ultima recomendacion de la sala, el mismo que vio quien la pidio. */
+    @GetMapping("/{id}/recommendations/latest")
+    public RecommendationResult latest(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        rooms.checkMember(id, userId(jwt));
+        return recommendations.latestForRoom(id)
+                .orElseThrow(() -> new NotFoundException("Recomendación de la sala", id));
+    }
+
+    /** "¡Jugamos este!". Devuelve la sala, con el elegido. */
+    @PostMapping("/{id}/recommendations/{recommendationId}/accept")
+    public RoomView accept(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @PathVariable long recommendationId,
+            @Valid @RequestBody AcceptGame body) {
+        long userId = userId(jwt);
+        rooms.checkMember(id, userId);
+        recommendations.accept(id, recommendationId, body.gameId(), userId);
+        return rooms.view(id, userId);
+    }
+
+    public record AcceptGame(@NotNull @Positive Long gameId) {
     }
 
     private static long userId(Jwt jwt) {

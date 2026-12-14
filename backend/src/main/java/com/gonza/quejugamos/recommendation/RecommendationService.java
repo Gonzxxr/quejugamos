@@ -2,6 +2,7 @@ package com.gonza.quejugamos.recommendation;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gonza.quejugamos.common.BadRequestException;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.pricing.ArsConverter;
 import com.gonza.quejugamos.pricing.ArsPrice;
@@ -11,6 +12,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -105,8 +107,54 @@ public class RecommendationService {
                             .map(e -> new RecommendationResult.PlayerScore(e.getKey(), names.get(e.getKey()), round(e.getValue())))
                             .toList());
         }).toList();
-        return new RecommendationResult(id, group ? "GROUP" : "SOLO", items,
+        RecommendationResult result = new RecommendationResult(id, group ? "GROUP" : "SOLO", items,
                 message(group, items.size(), filters, converter.available()));
+        if (roomId != null) {
+            // Se guarda completo para que el resto de la sala vea exactamente lo mismo (D-15).
+            jdbc.sql("UPDATE recommendation SET result = CAST(:result AS jsonb) WHERE id = :id")
+                    .param("result", writeJson(result)).param("id", id).update();
+        }
+        return result;
+    }
+
+    /** La ultima recomendacion de la sala, tal como la vio quien la pidio. Que el usuario sea integrante lo valida la sala. */
+    @Transactional(readOnly = true)
+    public Optional<RecommendationResult> latestForRoom(long roomId) {
+        return jdbc.sql("SELECT result::text FROM recommendation WHERE room_id = :r AND result IS NOT NULL ORDER BY id DESC LIMIT 1")
+                .param("r", roomId)
+                .query(String.class).optional()
+                .map(text -> {
+                    try {
+                        return json.readValue(text, RecommendationResult.class);
+                    } catch (JsonProcessingException e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
+    }
+
+    /**
+     * "¡Jugamos este!": marca el juego elegido de una recomendacion de la sala. Hay un solo elegido por
+     * recomendacion: elegir otro reemplaza al anterior. Alimenta la metrica principal (accepted_at).
+     */
+    @Transactional
+    public void accept(long roomId, long recommendationId, long gameId, long userId) {
+        Boolean ofRoom = jdbc.sql("SELECT EXISTS (SELECT 1 FROM recommendation WHERE id = :id AND room_id = :r)")
+                .param("id", recommendationId).param("r", roomId).query(Boolean.class).single();
+        if (!ofRoom) {
+            throw new NotFoundException("Recomendación", recommendationId);
+        }
+        Boolean recommended = jdbc.sql("SELECT EXISTS (SELECT 1 FROM recommendation_item WHERE recommendation_id = :id AND game_id = :g)")
+                .param("id", recommendationId).param("g", gameId).query(Boolean.class).single();
+        if (!recommended) {
+            throw new BadRequestException("Ese juego no está en la recomendación");
+        }
+        jdbc.sql("UPDATE recommendation_item SET accepted_at = NULL, accepted_by = NULL WHERE recommendation_id = :id")
+                .param("id", recommendationId).update();
+        jdbc.sql("""
+                UPDATE recommendation_item SET accepted_at = now(), accepted_by = :u
+                WHERE recommendation_id = :id AND game_id = :g
+                """)
+                .param("u", userId).param("id", recommendationId).param("g", gameId).update();
     }
 
     private static String message(boolean group, int found, RecommendationFilters f, boolean haveRate) {
@@ -146,6 +194,14 @@ public class RecommendationService {
                     .update();
         }
         return id;
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return json.writeValueAsString(value);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private String toJson(List<String> reasons) {

@@ -239,6 +239,133 @@ class RoomEndpointsTest extends IntegrationTestBase {
         join(juan, room.get("code").asText()).andExpect(status().isNotFound());
     }
 
+    // --- lo que necesita la app: mis salas, avatares, resultado compartido y elegir ---
+
+    /** Sala con Gonza y Juan, y un juego coop que pueden jugar juntos. Devuelve el id de la sala. */
+    private long roomWithAGame() throws Exception {
+        long vampire = seed.game("Vampire Survivors", false, "coop", "Action");
+        seed.tags(vampire, "Roguelike", "Bullet Hell");
+        seed.owns(gonza, vampire, 80);
+        seed.owns(juan, vampire, 10);
+        for (String name : new String[] {"Brotato", "Deep Rock Galactic", "Risk of Rain 2"}) {
+            long g = seed.game(name, true, "coop", "Action");
+            seed.tags(g, "Roguelike", "Bullet Hell");
+        }
+        JsonNode room = createRoom(gonza);
+        join(juan, room.get("code").asText());
+        return room.get("id").asLong();
+    }
+
+    private JsonNode recommend(long roomId, long userId) throws Exception {
+        return json.readTree(mvc.perform(post("/api/v1/rooms/" + roomId + "/recommendations").header("Authorization", bearer(userId)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    private ResultActions accept(long roomId, long recommendationId, long userId, long gameId) throws Exception {
+        return mvc.perform(post("/api/v1/rooms/" + roomId + "/recommendations/" + recommendationId + "/accept")
+                .header("Authorization", bearer(userId)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"gameId\": " + gameId + "}"));
+    }
+
+    @Test
+    void myRoomsListsOnlyOpenRoomsImIn() throws Exception {
+        long mine = createRoom(gonza).get("id").asLong();
+        long closed = createRoom(gonza).get("id").asLong();
+        mvc.perform(post("/api/v1/rooms/" + closed + "/leave").header("Authorization", bearer(gonza)));
+        long expired = createRoom(gonza).get("id").asLong();
+        jdbc.update("UPDATE room SET expires_at = now() - interval '1 minute' WHERE id = ?", expired);
+        createRoom(juan);
+
+        mvc.perform(get("/api/v1/me/rooms").header("Authorization", bearer(gonza)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(mine));
+    }
+
+    @Test
+    void membersCarryTheirSteamAvatar() throws Exception {
+        jdbc.update("UPDATE app_user SET avatar_url = 'https://avatars.steamstatic.com/a_full.jpg' WHERE id = ?", gonza);
+
+        mvc.perform(post("/api/v1/rooms").header("Authorization", bearer(gonza)))
+                .andExpect(jsonPath("$.members[0].avatarUrl").value("https://avatars.steamstatic.com/a_full.jpg"));
+    }
+
+    @Test
+    void everyoneInTheRoomSeesTheSameLatestRecommendation() throws Exception {
+        long roomId = roomWithAGame();
+        mvc.perform(get("/api/v1/rooms/" + roomId).header("Authorization", bearer(juan)))
+                .andExpect(jsonPath("$.latest").value(org.hamcrest.Matchers.nullValue()));
+        mvc.perform(get("/api/v1/rooms/" + roomId + "/recommendations/latest").header("Authorization", bearer(juan)))
+                .andExpect(status().isNotFound());
+
+        JsonNode asked = recommend(roomId, gonza);
+
+        mvc.perform(get("/api/v1/rooms/" + roomId).header("Authorization", bearer(juan)))
+                .andExpect(jsonPath("$.latest.id").value(asked.get("id").asLong()))
+                .andExpect(jsonPath("$.latest.requestedBy").value("Gonza"))
+                .andExpect(jsonPath("$.latest.chosen").value(org.hamcrest.Matchers.nullValue()));
+        String shared = mvc.perform(get("/api/v1/rooms/" + roomId + "/recommendations/latest").header("Authorization", bearer(juan)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(shared)).isEqualTo(asked);
+    }
+
+    @Test
+    void outsidersCannotSeeTheSharedResultNorChoose() throws Exception {
+        long roomId = roomWithAGame();
+        JsonNode asked = recommend(roomId, gonza);
+        long game = asked.get("items").get(0).get("gameId").asLong();
+
+        mvc.perform(get("/api/v1/rooms/" + roomId + "/recommendations/latest").header("Authorization", bearer(pedro)))
+                .andExpect(status().isNotFound());
+        accept(roomId, asked.get("id").asLong(), pedro, game).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void choosingAGameIsSeenByEveryoneAndRecordsTheAcceptance() throws Exception {
+        long roomId = roomWithAGame();
+        JsonNode asked = recommend(roomId, gonza);
+        long recId = asked.get("id").asLong();
+        JsonNode second = asked.get("items").get(1);
+
+        accept(roomId, recId, juan, second.get("gameId").asLong())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.latest.chosen.gameId").value(second.get("gameId").asLong()))
+                .andExpect(jsonPath("$.latest.chosen.name").value(second.get("name").asText()))
+                .andExpect(jsonPath("$.latest.chosen.chosenBy").value("Juan"));
+
+        mvc.perform(get("/api/v1/rooms/" + roomId).header("Authorization", bearer(gonza)))
+                .andExpect(jsonPath("$.latest.chosen.name").value(second.get("name").asText()));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM recommendation_item WHERE accepted_at IS NOT NULL", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT accepted_by FROM recommendation_item WHERE accepted_at IS NOT NULL", Long.class)).isEqualTo(juan);
+    }
+
+    @Test
+    void choosingAgainReplacesTheChoiceAndANewRecommendationStartsOver() throws Exception {
+        long roomId = roomWithAGame();
+        JsonNode asked = recommend(roomId, gonza);
+        long recId = asked.get("id").asLong();
+        accept(roomId, recId, juan, asked.get("items").get(0).get("gameId").asLong());
+
+        accept(roomId, recId, gonza, asked.get("items").get(1).get("gameId").asLong())
+                .andExpect(jsonPath("$.latest.chosen.chosenBy").value("Gonza"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM recommendation_item WHERE accepted_at IS NOT NULL", Integer.class)).isEqualTo(1);
+
+        recommend(roomId, juan);
+        mvc.perform(get("/api/v1/rooms/" + roomId).header("Authorization", bearer(gonza)))
+                .andExpect(jsonPath("$.latest.chosen").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void onlyAGameFromThatRecommendationCanBeChosen() throws Exception {
+        long roomId = roomWithAGame();
+        long recId = recommend(roomId, gonza).get("id").asLong();
+        long notRecommended = seed.game("Otro", true, "coop", "Action");
+
+        accept(roomId, recId, gonza, notRecommended).andExpect(status().isBadRequest());
+        long otherRoom = createRoom(gonza).get("id").asLong();
+        accept(otherRoom, recId, gonza, notRecommended).andExpect(status().isNotFound());
+    }
+
     @Test
     void joinNeedsACode() throws Exception {
         mvc.perform(post("/api/v1/rooms/join").header("Authorization", bearer(juan))

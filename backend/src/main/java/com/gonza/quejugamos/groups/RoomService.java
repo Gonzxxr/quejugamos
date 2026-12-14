@@ -95,13 +95,55 @@ public class RoomService {
                 .query((rs, i) -> new RoomRow(rs.getString("code"), rs.getLong("owner_id"), rs.getTimestamp("expires_at").toInstant()))
                 .single();
         List<RoomView.Member> members = jdbc.sql("""
-                SELECT m.user_id, u.display_name FROM room_member m JOIN app_user u ON u.id = m.user_id
+                SELECT m.user_id, u.display_name, u.avatar_url FROM room_member m JOIN app_user u ON u.id = m.user_id
                 WHERE m.room_id = :r ORDER BY m.joined_at, m.user_id
                 """)
                 .param("r", roomId)
-                .query((rs, i) -> new RoomView.Member(rs.getLong("user_id"), rs.getString("display_name")))
+                .query((rs, i) -> new RoomView.Member(rs.getLong("user_id"), rs.getString("display_name"), rs.getString("avatar_url")))
                 .list();
-        return new RoomView(roomId, room.code(), room.ownerId(), room.expiresAt(), members);
+        return new RoomView(roomId, room.code(), room.ownerId(), room.expiresAt(), members, latest(roomId));
+    }
+
+    /** Las salas abiertas y vigentes donde esta el usuario, la mas nueva primero. */
+    @Transactional(readOnly = true)
+    public List<RoomView> mine(long userId) {
+        return jdbc.sql("""
+                SELECT r.id FROM room r JOIN room_member m ON m.room_id = r.id
+                WHERE m.user_id = :u AND r.status = 'OPEN' AND r.expires_at > :now
+                ORDER BY r.created_at DESC, r.id DESC
+                """)
+                .param("u", userId).param("now", Timestamp.from(clock.instant()))
+                .query(Long.class).list()
+                .stream().map(id -> view(id, userId)).toList();
+    }
+
+    private RoomView.Latest latest(long roomId) {
+        return jdbc.sql("""
+                SELECT r.id, u.display_name AS requested_by, r.created_at,
+                       c.game_id, g.name AS game_name, cu.display_name AS chosen_by, c.accepted_at
+                FROM recommendation r
+                JOIN app_user u ON u.id = r.requested_by
+                LEFT JOIN recommendation_item c ON c.recommendation_id = r.id AND c.accepted_at IS NOT NULL
+                LEFT JOIN game g ON g.id = c.game_id
+                LEFT JOIN app_user cu ON cu.id = c.accepted_by
+                WHERE r.room_id = :r
+                ORDER BY r.id DESC, c.accepted_at DESC NULLS LAST
+                LIMIT 1
+                """)
+                .param("r", roomId)
+                .query((rs, i) -> {
+                    long gameId = rs.getLong("game_id");
+                    RoomView.Chosen chosen = rs.wasNull() ? null : new RoomView.Chosen(
+                            gameId, rs.getString("game_name"), rs.getString("chosen_by"), rs.getTimestamp("accepted_at").toInstant());
+                    return new RoomView.Latest(rs.getLong("id"), rs.getString("requested_by"),
+                            rs.getTimestamp("created_at").toInstant(), chosen);
+                })
+                .optional().orElse(null);
+    }
+
+    /** Que el usuario este en la sala; si no, para el la sala no existe (404). */
+    public void checkMember(long roomId, long userId) {
+        requireMember(roomId, userId);
     }
 
     /** Sale de la sala. Si no queda nadie, la sala se cierra. */
