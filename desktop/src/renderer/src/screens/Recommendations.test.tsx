@@ -84,6 +84,24 @@ describe('Para vos', () => {
     expect(api.recommendations).toHaveBeenCalledTimes(2)
   })
 
+  it('mientras busca la tanda siguiente no dice que no hay más (antes parpadeaba)', async () => {
+    let answer!: (v: unknown) => void
+    installApi({
+      recommendations: vi.fn()
+        .mockResolvedValueOnce(ok(result(many(15))))
+        .mockImplementationOnce(() => new Promise((r) => (answer = r)))
+    })
+    renderRecs()
+    await screen.findByText('Juego 15')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver más' }))
+
+    expect(await screen.findByRole('button', { name: 'Buscando…' })).toBeInTheDocument()
+    expect(screen.queryByText('No hay más juegos nuevos con estos filtros.')).not.toBeInTheDocument()
+    answer(ok(result(many(30))))
+    expect(await screen.findByText('Juego 30')).toBeInTheDocument()
+  })
+
   it('si el backend devuelve menos de lo pedido, no ofrece más', async () => {
     installApi({ recommendations: vi.fn().mockResolvedValue(ok(result(many(9)))) })
     renderRecs()

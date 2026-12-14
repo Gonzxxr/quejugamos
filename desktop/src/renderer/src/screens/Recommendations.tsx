@@ -21,6 +21,8 @@ export function Recommendations() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
   const [loadingMore, setLoadingMore] = useState(false)
   const limit = useRef(FIRST_BATCH)
+  /** Cuántos se pidieron para lo que se ve ahora (mientras llega la tanda siguiente, limit ya es más grande). */
+  const shownLimit = useRef(FIRST_BATCH)
 
   const { state, reload } = useResource(
     () => api().recommendations(toRequest(filters), limit.current),
@@ -31,7 +33,7 @@ export function Recommendations() {
   )
   const items = state.status === 'ready' ? state.data.items : []
   // Si el backend devolvió menos de lo pedido, no hay más con estos filtros.
-  const exhausted = items.length < limit.current || limit.current >= MAX_LIMIT
+  const exhausted = items.length < shownLimit.current || shownLimit.current >= MAX_LIMIT
 
   useEffect(() => {
     if (state.status === 'ready') setBackdrop(items[0]?.coverUrl ?? null)
@@ -40,6 +42,7 @@ export function Recommendations() {
   /** Al cambiar un filtro se vuelve a la primera tanda (antes del render que dispara el pedido nuevo). */
   function changeFilters(f: FilterState) {
     limit.current = FIRST_BATCH
+    shownLimit.current = FIRST_BATCH
     setFilters(f)
   }
 
@@ -48,6 +51,7 @@ export function Recommendations() {
     const previous = limit.current
     limit.current = Math.min(previous + BATCH, MAX_LIMIT)
     const r = await reload(true)
+    if (r?.ok) shownLimit.current = limit.current
     setLoadingMore(false)
     if (r && !r.ok) {
       limit.current = previous
