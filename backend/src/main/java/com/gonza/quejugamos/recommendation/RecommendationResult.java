@@ -9,15 +9,27 @@ import java.util.List;
  */
 public record RecommendationResult(long id, String mode, List<Item> items, String message) {
 
+    /**
+     * @param ownedBy integrantes que ya lo tienen (no lo pagan)
+     */
     public record Item(
             long gameId,
             String name,
             String coverUrl,
-            boolean free,
             List<String> genres,
+            List<String> tags,
+            Price price,
+            List<String> ownedBy,
             double score,
             List<String> reasons,
             List<PlayerScore> players) {
+    }
+
+    /**
+     * @param usdCents null si es gratis
+     * @param ars      estimacion con impuestos; null si es gratis o falta la cotizacion
+     */
+    public record Price(boolean free, Integer usdCents, Integer discountPercent, Long ars) {
     }
 
     public record PlayerScore(long userId, String displayName, double score) {

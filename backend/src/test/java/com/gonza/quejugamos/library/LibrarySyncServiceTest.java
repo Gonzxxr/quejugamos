@@ -165,14 +165,15 @@ class LibrarySyncServiceTest extends IntegrationTestBase {
 
         service.apply(accountId, data);
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT type FROM sync_job ORDER BY type", String.class))
+                .containsExactly("CATALOG_ENRICH", "GAME_TAGS");
     }
 
     @Test
     void gamesWithAFreshFichaAreNotQueuedAgain() {
         LibraryFetchResult data = LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600)));
         service.apply(accountId, data);
-        jdbc.update("UPDATE game SET enrichment_status = 'ENRICHED', enriched_at = now()");
+        jdbc.update("UPDATE game SET enrichment_status = 'ENRICHED', enriched_at = now(), tags_status = 'DONE', tags_at = now()");
         jdbc.update("DELETE FROM sync_job");
 
         service.apply(accountId, data);

@@ -36,7 +36,7 @@ class SteamStoreCatalogSourceTest {
 
     private static SteamStoreCatalogSource sourceFor(String baseUrl) {
         return new SteamStoreCatalogSource(
-                new SteamStoreProperties(baseUrl, "english", Duration.ofSeconds(2), Duration.ofSeconds(2)));
+                new SteamStoreProperties(baseUrl, "english", "ar", Duration.ofSeconds(2), Duration.ofSeconds(2)));
     }
 
     private static String fixture(String name) throws IOException {
@@ -140,6 +140,53 @@ class SteamStoreCatalogSourceTest {
                 .withQueryParam("appids", equalTo("730"))
                 .withQueryParam("l", equalTo("english"))
                 .withoutQueryParam("key"));
+    }
+
+    // --- precios ---
+
+    @Test
+    void readsTheArgentinePriceInDollarsFromTheFicha() throws IOException {
+        // Dato real: en Argentina Steam cobra en USD.
+        CatalogEntry vs = fetchFixture("1794680", "appdetails-1794680-vampire-survivors.json");
+
+        assertThat(vs.price()).isEqualTo(new com.gonza.quejugamos.pricing.PriceInfo(349, 349, 0));
+        com.github.tomakehurst.wiremock.client.WireMock.verify(getRequestedFor(urlPathEqualTo(PATH)).withQueryParam("cc", equalTo("ar")));
+    }
+
+    @Test
+    void aFreeGameHasNoPrice() throws IOException {
+        assertThat(fetchFixture("730", "appdetails-730-cs2.json").price()).isNull();
+    }
+
+    @Test
+    void pricesInBatchFromARealResponse() throws IOException {
+        respond(200, fixture("prices-batch-ar.json"));
+
+        var prices = source.prices(java.util.List.of("1794680", "730", "1245620"));
+
+        assertThat(prices.get("1794680")).isEqualTo(com.gonza.quejugamos.pricing.PriceLookup.priced(
+                new com.gonza.quejugamos.pricing.PriceInfo(349, 349, 0)));
+        // CS2 es gratis: la tienda devuelve "data": [].
+        assertThat(prices.get("730").status()).isEqualTo(com.gonza.quejugamos.pricing.PriceLookup.Status.NO_PRICE);
+        assertThat(prices.get("1245620").price().finalUsdCents()).isEqualTo(4799);
+        com.github.tomakehurst.wiremock.client.WireMock.verify(getRequestedFor(urlPathEqualTo(PATH))
+                .withQueryParam("appids", equalTo("1794680,730,1245620"))
+                .withQueryParam("filters", equalTo("price_overview"))
+                .withQueryParam("cc", equalTo("ar")));
+    }
+
+    @Test
+    void batchEdgeCases() {
+        assertThat(source.prices(java.util.List.of())).isEmpty();
+        assertThatThrownBy(() -> source.prices(java.util.Collections.nCopies(101, "1"))).isInstanceOf(IllegalArgumentException.class);
+
+        respond(200, "{\"1\":{\"success\":false},\"2\":{\"success\":true,\"data\":{\"price_overview\":{\"currency\":\"BRL\",\"final\":100}}}}");
+        var prices = source.prices(java.util.List.of("1", "2", "3"));
+
+        assertThat(prices.get("1").status()).isEqualTo(com.gonza.quejugamos.pricing.PriceLookup.Status.UNAVAILABLE);
+        // Otra moneda no deberia pasar en Argentina; si pasa, no se usa ese precio.
+        assertThat(prices.get("2").status()).isEqualTo(com.gonza.quejugamos.pricing.PriceLookup.Status.NO_PRICE);
+        assertThat(prices).doesNotContainKey("3");
     }
 
     // --- formas raras de la respuesta ---

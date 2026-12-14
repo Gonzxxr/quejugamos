@@ -43,11 +43,16 @@ class CatalogEnrichWorkerTest extends IntegrationTestBase {
     @MockitoBean
     ProviderRateLimiter rateLimiter;
 
+    /** Los trabajos de tags llaman a SteamSpy: en los tests nunca se toca el sitio real. */
+    @MockitoBean
+    com.gonza.quejugamos.ingestion.steamspy.SteamSpySource steamSpy;
+
     @BeforeEach
     void setUp() {
         when(store.provider()).thenReturn(Provider.STEAM);
         when(library.provider()).thenReturn(Provider.STEAM);
         when(rateLimiter.tryAcquire(anyString())).thenReturn(true);
+        when(steamSpy.details(anyString())).thenReturn(Optional.empty());
     }
 
     private long steamGame(String name, String appId) {
@@ -155,7 +160,7 @@ class CatalogEnrichWorkerTest extends IntegrationTestBase {
 
         assertThat(jdbc.queryForList("SELECT subject_id FROM sync_job WHERE type = 'CATALOG_ENRICH'", Long.class))
                 .containsExactly(a);
-        assertThat(jdbc.queryForObject("SELECT priority FROM sync_job", Integer.class)).isEqualTo(6);
+        assertThat(jdbc.queryForObject("SELECT DISTINCT priority FROM sync_job", Integer.class)).isEqualTo(6);
     }
 
     @Test
@@ -168,16 +173,16 @@ class CatalogEnrichWorkerTest extends IntegrationTestBase {
         when(store.fetch("570")).thenReturn(Optional.empty());
         queue.enqueue(SyncJobType.LIBRARY_SYNC, account, 1);
 
-        // La biblioteca primero (prioridad 1), despues las fichas (prioridad 3).
+        // La biblioteca primero (prioridad 1), despues fichas y tags de los dos juegos (prioridad 3).
         int processed = 0;
         while (worker.processOne()) {
             processed++;
         }
 
-        assertThat(processed).isEqualTo(3);
+        assertThat(processed).isEqualTo(1 + 2 + 2);
         assertThat(jdbc.queryForList("SELECT enrichment_status FROM game ORDER BY id", String.class))
                 .containsExactly("ENRICHED", "UNAVAILABLE");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job WHERE status = 'DONE'", Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job WHERE status = 'DONE'", Integer.class)).isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT name FROM game WHERE id = (SELECT game_id FROM game_external_id WHERE external_id = '730')",
                 String.class)).isEqualTo("Counter-Strike 2");
     }

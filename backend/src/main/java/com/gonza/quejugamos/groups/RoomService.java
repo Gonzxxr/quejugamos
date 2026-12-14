@@ -44,9 +44,9 @@ public class RoomService {
     }
 
     @Transactional
-    public RoomView create(long ownerId, boolean freeOnly) {
+    public RoomView create(long ownerId) {
         Instant expires = clock.instant().plus(LIFETIME);
-        long roomId = insertWithUniqueCode(ownerId, freeOnly, expires);
+        long roomId = insertWithUniqueCode(ownerId, expires);
         jdbc.sql("INSERT INTO room_member (room_id, user_id) VALUES (:r, :u)").param("r", roomId).param("u", ownerId).update();
         return view(roomId, ownerId);
     }
@@ -90,10 +90,9 @@ public class RoomService {
     @Transactional(readOnly = true)
     public RoomView view(long roomId, long userId) {
         requireMember(roomId, userId);
-        RoomRow room = jdbc.sql("SELECT code, owner_id, free_only, expires_at FROM room WHERE id = :r")
+        RoomRow room = jdbc.sql("SELECT code, owner_id, expires_at FROM room WHERE id = :r")
                 .param("r", roomId)
-                .query((rs, i) -> new RoomRow(rs.getString("code"), rs.getLong("owner_id"), rs.getBoolean("free_only"),
-                        rs.getTimestamp("expires_at").toInstant()))
+                .query((rs, i) -> new RoomRow(rs.getString("code"), rs.getLong("owner_id"), rs.getTimestamp("expires_at").toInstant()))
                 .single();
         List<RoomView.Member> members = jdbc.sql("""
                 SELECT m.user_id, u.display_name FROM room_member m JOIN app_user u ON u.id = m.user_id
@@ -102,7 +101,7 @@ public class RoomService {
                 .param("r", roomId)
                 .query((rs, i) -> new RoomView.Member(rs.getLong("user_id"), rs.getString("display_name")))
                 .list();
-        return new RoomView(roomId, room.code(), room.ownerId(), room.freeOnly(), room.expiresAt(), members);
+        return new RoomView(roomId, room.code(), room.ownerId(), room.expiresAt(), members);
     }
 
     /** Sale de la sala. Si no queda nadie, la sala se cierra. */
@@ -118,7 +117,7 @@ public class RoomService {
 
     /** Integrantes de una sala abierta y vigente, para pedir la recomendacion. */
     @Transactional(readOnly = true)
-    public RoomContext forRecommendation(long roomId, long userId) {
+    public List<Long> membersForRecommendation(long roomId, long userId) {
         RoomView room = view(roomId, userId);
         Boolean open = jdbc.sql("SELECT status = 'OPEN' AND expires_at > :now FROM room WHERE id = :r")
                 .param("r", roomId).param("now", Timestamp.from(clock.instant()))
@@ -126,22 +125,19 @@ public class RoomService {
         if (!open) {
             throw new ConflictException("La sala está cerrada o venció. Creá una nueva.");
         }
-        return new RoomContext(room.members().stream().map(RoomView.Member::userId).toList(), room.freeOnly());
+        return room.members().stream().map(RoomView.Member::userId).toList();
     }
 
-    public record RoomContext(List<Long> memberIds, boolean freeOnly) {
+    private record RoomRow(String code, long ownerId, Instant expiresAt) {
     }
 
-    private record RoomRow(String code, long ownerId, boolean freeOnly, Instant expiresAt) {
-    }
-
-    private long insertWithUniqueCode(long ownerId, boolean freeOnly, Instant expires) {
+    private long insertWithUniqueCode(long ownerId, Instant expires) {
         for (int attempt = 0; attempt < 5; attempt++) {
             try {
                 return jdbc.sql("""
-                        INSERT INTO room (owner_id, code, free_only, expires_at) VALUES (:o, :c, :f, :e) RETURNING id
+                        INSERT INTO room (owner_id, code, expires_at) VALUES (:o, :c, :e) RETURNING id
                         """)
-                        .param("o", ownerId).param("c", newCode()).param("f", freeOnly).param("e", Timestamp.from(expires))
+                        .param("o", ownerId).param("c", newCode()).param("e", Timestamp.from(expires))
                         .query(Long.class).single();
             } catch (DuplicateKeyException e) {
                 // Choque de codigo (muy improbable): se prueba otro.

@@ -1,6 +1,7 @@
 package com.gonza.quejugamos.library;
 
 import com.gonza.quejugamos.catalog.CatalogEnrichmentPlanner;
+import com.gonza.quejugamos.catalog.GameRegistry;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.identity.LinkedAccount;
 import com.gonza.quejugamos.identity.LinkedAccountRepository;
@@ -19,7 +20,6 @@ import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -41,18 +41,21 @@ public class LibrarySyncService {
     private final JdbcTemplate jdbcTemplate;
     private final Clock clock;
     private final CatalogEnrichmentPlanner catalogPlanner;
+    private final GameRegistry gameRegistry;
 
     public LibrarySyncService(
             LinkedAccountRepository accounts,
             JdbcClient jdbc,
             JdbcTemplate jdbcTemplate,
             Clock clock,
-            CatalogEnrichmentPlanner catalogPlanner) {
+            CatalogEnrichmentPlanner catalogPlanner,
+            GameRegistry gameRegistry) {
         this.accounts = accounts;
         this.jdbc = jdbc;
         this.jdbcTemplate = jdbcTemplate;
         this.clock = clock;
         this.catalogPlanner = catalogPlanner;
+        this.gameRegistry = gameRegistry;
     }
 
     @Transactional
@@ -138,40 +141,9 @@ public class LibrarySyncService {
             if (ids.containsKey(game.externalGameId())) {
                 continue;
             }
-            ids.put(game.externalGameId(), createOrReuse(provider, game));
+            ids.put(game.externalGameId(), gameRegistry.findOrCreate(provider, game.externalGameId(), game.name()).gameId());
         }
         return ids;
-    }
-
-    /**
-     * Crea el juego en el catalogo. Si otro sync lo creo al mismo tiempo (los dos vieron que faltaba), el
-     * insert del id externo espera a que esa transaccion confirme y no hace nada; en ese caso se descarta la
-     * fila propia y se usa la del otro. Asi dos usuarios con el mismo juego nuevo no se rompen el sync.
-     */
-    private long createOrReuse(Provider provider, OwnedGame game) {
-        long gameId = jdbc.sql("INSERT INTO game (name) VALUES (:name) RETURNING id")
-                .param("name", truncate(game.name()))
-                .query(Long.class)
-                .single();
-        Optional<Long> inserted = jdbc.sql("""
-                INSERT INTO game_external_id (game_id, provider, external_id) VALUES (:g, :p, :e)
-                ON CONFLICT (provider, external_id) DO NOTHING
-                RETURNING game_id
-                """)
-                .param("g", gameId)
-                .param("p", provider.name())
-                .param("e", game.externalGameId())
-                .query(Long.class)
-                .optional();
-        if (inserted.isPresent()) {
-            return gameId;
-        }
-        jdbc.sql("DELETE FROM game WHERE id = :id").param("id", gameId).update();
-        return jdbc.sql("SELECT game_id FROM game_external_id WHERE provider = :p AND external_id = :e")
-                .param("p", provider.name())
-                .param("e", game.externalGameId())
-                .query(Long.class)
-                .single();
     }
 
     private Map<Long, Integer> currentPlaytimes(long userId) {
@@ -199,12 +171,5 @@ public class LibrarySyncService {
                     .param("ids", list.subList(from, Math.min(from + CHUNK, list.size())))
                     .update();
         }
-    }
-
-    private static String truncate(String name) {
-        if (name == null || name.isBlank()) {
-            return "(sin nombre)";
-        }
-        return name.length() <= 300 ? name : name.substring(0, 300);
     }
 }

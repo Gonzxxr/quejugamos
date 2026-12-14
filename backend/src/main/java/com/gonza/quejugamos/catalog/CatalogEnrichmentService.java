@@ -1,6 +1,9 @@
 package com.gonza.quejugamos.catalog;
 
 import com.gonza.quejugamos.common.NotFoundException;
+import com.gonza.quejugamos.pricing.PriceLookup;
+import com.gonza.quejugamos.pricing.PriceStore;
+import com.gonza.quejugamos.pricing.PricingProperties;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -11,9 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class CatalogEnrichmentService {
 
     private final JdbcClient jdbc;
+    private final PriceStore prices;
+    private final PricingProperties pricing;
 
-    public CatalogEnrichmentService(JdbcClient jdbc) {
+    public CatalogEnrichmentService(JdbcClient jdbc, PriceStore prices, PricingProperties pricing) {
         this.jdbc = jdbc;
+        this.prices = prices;
+        this.pricing = pricing;
     }
 
     /**
@@ -38,6 +45,8 @@ public class CatalogEnrichmentService {
         replaceGenres(gameId, e);
         upsertModes(gameId, e.modes());
         upsertRequirements(gameId, e.requirements());
+        prices.apply(gameId, pricing.region(),
+                e.price() == null ? PriceLookup.noPrice() : PriceLookup.priced(e.price()));
     }
 
     private void updateGame(long gameId, CatalogEntry e) {

@@ -31,9 +31,25 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
 
         int created = planner.enqueueNeeded(List.of(id), SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
 
-        assertThat(created).isEqualTo(1);
+        // Un trabajo para la ficha de la tienda y otro para los tags.
+        assertThat(created).isEqualTo(2);
         assertThat(queuedGames()).containsExactly(id);
-        assertThat(jdbc.queryForObject("SELECT priority FROM sync_job", Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForList("SELECT type FROM sync_job ORDER BY type", String.class))
+                .containsExactly("CATALOG_ENRICH", "GAME_TAGS");
+        assertThat(jdbc.queryForObject("SELECT DISTINCT priority FROM sync_job", Integer.class)).isEqualTo(3);
+    }
+
+    @Test
+    void tagsFollowTheirOwnSchedule() {
+        long fresh = game("ENRICHED", 1);
+        long staleTags = game("ENRICHED", 1);
+        jdbc.update("UPDATE game SET tags_status = 'DONE', tags_at = now() WHERE id = ?", fresh);
+        jdbc.update("UPDATE game SET tags_status = 'DONE', tags_at = now() - interval '31 days' WHERE id = ?", staleTags);
+
+        planner.enqueueNeeded(List.of(fresh, staleTags), 3);
+
+        assertThat(jdbc.queryForList("SELECT type || ':' || subject_id FROM sync_job", String.class))
+                .containsExactly("GAME_TAGS:" + staleTags);
     }
 
     @Test
@@ -60,7 +76,7 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
     void doesNotQueueTheSameGameTwice() {
         long id = game("PENDING", null);
 
-        assertThat(planner.enqueueNeeded(List.of(id), 3)).isEqualTo(1);
+        assertThat(planner.enqueueNeeded(List.of(id), 3)).isEqualTo(2);
         assertThat(planner.enqueueNeeded(List.of(id), 3)).isZero();
 
         assertThat(queuedGames()).hasSize(1);
@@ -79,7 +95,7 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
             ids.add(game("PENDING", null));
         }
 
-        assertThat(planner.enqueueNeeded(ids, 6)).isEqualTo(2500);
+        assertThat(planner.enqueueNeeded(ids, 6)).isEqualTo(2 * 2500);
     }
 
     @Test
@@ -98,7 +114,7 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
 
         int created = planner.enqueueMostOwned(2, SyncJobQueue.PRIORITY_CATALOG_SWEEP);
 
-        assertThat(created).isEqualTo(2);
+        assertThat(created).isEqualTo(2 * 2);
         assertThat(queuedGames()).containsExactlyInAnyOrder(popular, medium).doesNotContain(unowned);
         assertThat(jdbc.queryForObject("SELECT DISTINCT priority FROM sync_job", Integer.class)).isEqualTo(6);
     }
@@ -112,7 +128,9 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
 
         int created = planner.enqueueMostOwned(10, 6);
 
-        assertThat(created).isEqualTo(1);
+        // Ficha: solo "needed" (la de "queued" ya estaba). Tags: "needed" y "done" (su ficha esta al dia,
+        // pero los tags nunca se pidieron).
+        assertThat(created).isEqualTo(3);
         assertThat(queuedGames()).containsExactlyInAnyOrder(queued, needed).doesNotContain(done);
     }
 }

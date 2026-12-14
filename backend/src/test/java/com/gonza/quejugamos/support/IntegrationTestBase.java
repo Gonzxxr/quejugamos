@@ -20,12 +20,23 @@ import org.testcontainers.utility.DockerImageName;
     "quejugamos.worker.poll-interval=PT24H",
     "quejugamos.worker.catalog-sweep-interval=PT24H",
     "quejugamos.worker.maintenance-initial-delay=PT24H",
+    "quejugamos.worker.catalog-seed-initial-delay=PT24H",
+    "quejugamos.worker.price-refresh-initial-delay=PT24H",
+    "quejugamos.worker.fx-refresh-initial-delay=PT24H",
     "quejugamos.steam.api-key=clave-de-prueba",
-    "quejugamos.auth.jwt-secret=" + IntegrationTestBase.JWT_SECRET
+    "quejugamos.auth.jwt-secret=" + IntegrationTestBase.JWT_SECRET,
+    // Red de seguridad: los tests nunca llaman a sitios reales. Si alguno se olvida de simular una API,
+    // falla enseguida contra esta direccion en vez de salir a internet.
+    "quejugamos.steam.base-url=" + IntegrationTestBase.NOWHERE,
+    "quejugamos.steam-store.base-url=" + IntegrationTestBase.NOWHERE,
+    "quejugamos.steamspy.base-url=" + IntegrationTestBase.NOWHERE,
+    "quejugamos.pricing.dolar-api-url=" + IntegrationTestBase.NOWHERE,
+    "quejugamos.auth.steam-openid-url=" + IntegrationTestBase.NOWHERE + "/openid/login"
 })
 public abstract class IntegrationTestBase {
 
     public static final String JWT_SECRET = "secreto-de-prueba-secreto-de-prueba-0123456789";
+    public static final String NOWHERE = "http://127.0.0.1:1";
 
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16");
     static final GenericContainer<?> REDIS =
@@ -53,7 +64,7 @@ public abstract class IntegrationTestBase {
 
     @BeforeEach
     void cleanState() {
-        jdbc.execute("TRUNCATE sync_job, library_entry, playtime_snapshot, game_external_id, game, genre, tag, "
+        jdbc.execute("TRUNCATE sync_job, library_entry, playtime_snapshot, game_external_id, game, genre, tag, fx_rate, "
                 + "linked_account, app_user RESTART IDENTITY CASCADE");
         // La vista no se vacia con TRUNCATE; sin esto los ids reciclados heredarian popularidad de otro test.
         jdbc.execute("REFRESH MATERIALIZED VIEW game_popularity");

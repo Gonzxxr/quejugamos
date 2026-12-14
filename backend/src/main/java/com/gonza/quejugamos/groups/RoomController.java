@@ -1,6 +1,9 @@
 package com.gonza.quejugamos.groups;
 
+import com.gonza.quejugamos.recommendation.RecommendationFilters;
+import com.gonza.quejugamos.recommendation.RecommendationRequest;
 import com.gonza.quejugamos.recommendation.RecommendationResult;
+import java.util.List;
 import com.gonza.quejugamos.recommendation.RecommendationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -31,9 +34,8 @@ public class RoomController {
     }
 
     @PostMapping
-    public ResponseEntity<RoomView> create(@AuthenticationPrincipal Jwt jwt, @RequestBody(required = false) CreateRoom body) {
-        boolean freeOnly = body != null && Boolean.TRUE.equals(body.freeOnly());
-        return ResponseEntity.status(HttpStatus.CREATED).body(rooms.create(userId(jwt), freeOnly));
+    public ResponseEntity<RoomView> create(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(rooms.create(userId(jwt)));
     }
 
     @PostMapping("/join")
@@ -53,17 +55,16 @@ public class RoomController {
     }
 
     @PostMapping("/{id}/recommendations")
-    public RecommendationResult recommend(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    public RecommendationResult recommend(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+            @Valid @RequestBody(required = false) RecommendationRequest filters) {
         long userId = userId(jwt);
-        RoomService.RoomContext room = rooms.forRecommendation(id, userId);
-        return recommendations.forRoom(id, userId, room.memberIds(), room.freeOnly());
+        List<Long> members = rooms.membersForRecommendation(id, userId);
+        return recommendations.forRoom(id, userId, members,
+                filters == null ? RecommendationFilters.NONE : filters.toFilters());
     }
 
     private static long userId(Jwt jwt) {
         return Long.parseLong(jwt.getSubject());
-    }
-
-    public record CreateRoom(Boolean freeOnly) {
     }
 
     public record JoinRoom(@NotBlank @Size(max = 16) String code) {

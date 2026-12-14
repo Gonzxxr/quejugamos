@@ -1,6 +1,11 @@
 spring:
   application:
     name: quejugamos
+  task:
+    scheduling:
+      pool:
+        # Mas de un hilo: el refresco de precios espera cupo y no debe frenar el resto de las tareas.
+        size: 4
   profiles:
     # "web" = API; "worker" = sincronizacion en segundo plano (mismo JAR).
     default: web
@@ -41,8 +46,18 @@ quejugamos:
   steam-store:
     base-url: https://store.steampowered.com
     language: english
+    country: ar
     connect-timeout: PT5S
     read-timeout: PT20S
+  pricing:
+    region: AR
+    dolar-api-url: https://dolarapi.com
+    # Juegos cuyo precio se refresca en cada pasada (cada 6 h), empezando por los mas relevantes.
+    refresh-max-games: 3000
+  steamspy:
+    base-url: https://steamspy.com
+    connect-timeout: PT5S
+    read-timeout: PT60S
   rate-limits:
     # Steam: ~100k pedidos por dia (~1 por segundo). Ráfaga maxima de 5.
     providers:
@@ -54,6 +69,13 @@ quejugamos:
       steamstore:
         capacity: 2
         refill-per-second: 0.5
+      # SteamSpy pide 1 por segundo, y 1 por minuto para los listados "all".
+      steamspy:
+        capacity: 1
+        refill-per-second: 1
+      steamspyall:
+        capacity: 1
+        refill-per-second: 0.0167
   auth:
     public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
     # Se exige (minimo 32 caracteres) al arrancar el perfil web.
@@ -74,6 +96,12 @@ quejugamos:
     max-jobs-per-poll: 20
     catalog-sweep-interval: PT10M
     catalog-sweep-batch: 200
+    # Carga diaria de los juegos mas populares (paginas de 1000 de SteamSpy).
+    catalog-seed-initial-delay: PT30S
+    catalog-seed-interval: P1D
+    catalog-seed-pages: 3
+    price-refresh-initial-delay: PT5M
+    fx-refresh-initial-delay: PT10S
     # Particiones de playtime_snapshot y limpieza de la cola.
     maintenance-initial-delay: PT1M
     maintenance-interval: PT6H

@@ -10,5 +10,7 @@ public record WorkerProperties(
         int maxAttempts,
         int maxJobsPerPoll,
         Duration catalogSweepInterval,
-        int catalogSweepBatch) {
+        int catalogSweepBatch,
+        Duration catalogSeedInterval,
+        int catalogSeedPages) {
 }

@@ -9,50 +9,48 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Motor de recomendacion nivel 1. Es codigo puro (no toca la base ni la red) para poder probarlo con casos
- * armados a mano.
+ * Motor de recomendacion nivel 1: juegos <b>nuevos</b> para probar, solo o en grupo. Es codigo puro (no toca la
+ * base ni la red) para poder probarlo con casos armados a mano.
  *
- * <p>Puntaje de un jugador para un juego (0 a 1):
+ * <p>Que entra:
  * <ul>
- *   <li>60% afinidad: promedio de cuanto le gustan los generos del juego ({@link TasteProfile});</li>
- *   <li>40% historial: si ya lo jugo, {@code log(1 + horas) / log(1 + 100)}, tope 1 (100 h = le encanta);</li>
- *   <li>+0,1 si lo jugo en las ultimas dos semanas.</li>
+ *   <li>es un juego jugable ({@link CandidateFilter}) y, para un grupo, se juega online;</li>
+ *   <li>es nuevo: ningun integrante le dedico mas de {@value #NEW_GAME_MAX_MINUTES} minutos;</li>
+ *   <li>respeta el modo pedido (coop o PvP) y el presupuesto de cada integrante que tenga que comprarlo;</li>
+ *   <li>si nadie del grupo lo tiene, tiene que estar bien valorado (evita recomendar relleno de la tienda).</li>
  * </ul>
- * Puntaje del grupo: {@code 0,5 x promedio + 0,5 x minimo}. El minimo hace que un juego que a uno no le gusta
- * nada baje aunque al resto le encante.
  *
- * <p>Diversidad: se eligen de a uno, restando al puntaje {@value #DIVERSITY_PENALTY} por la superposicion de
- * generos (Jaccard) con lo ya elegido. Steam no indica cual es el genero principal, asi que "generos
- * distintos" se aproxima de esta forma en vez de exigirse.
+ * <p>Puntaje: la afinidad de cada jugador (70% similitud de tags, 30% generos), combinada para el grupo como
+ * {@code 0,5 x promedio + 0,5 x minimo} (gana lo que le gusta a todos, no lo que le encanta a uno), y despues
+ * {@code 80% afinidad del grupo + 20% calidad}. Por ultimo se eligen 3 penalizando la superposicion de tags con
+ * lo ya elegido, para que no salgan tres juegos casi iguales.
  */
 public final class RecommendationEngine {
 
-    static final double AFFINITY_WEIGHT = 0.6;
-    static final double HISTORY_WEIGHT = 0.4;
-    static final double RECENT_BONUS = 0.1;
-    static final double HISTORY_SATURATION_HOURS = 100;
-    static final double DIVERSITY_PENALTY = 0.6;
+    /** El mismo umbral que la metrica principal: mas de 2 horas jugadas ya no es "nuevo". */
+    static final int NEW_GAME_MAX_MINUTES = 120;
+    static final double TAG_WEIGHT = 0.7;
+    static final double GENRE_WEIGHT = 0.3;
+    static final double AFFINITY_SHARE = 0.8;
+    static final double QUALITY_SHARE = 0.2;
+    static final double DIVERSITY_PENALTY = 0.5;
+    static final int MIN_REVIEWS_FOR_UNOWNED = 500;
+    static final double MIN_QUALITY_FOR_UNOWNED = 0.65;
     /** Debajo de esto se avisa que el juego puede no convencer a ese integrante. */
-    static final double LOW_PLAYER_SCORE = 0.25;
-    /** Un genero cuenta como "lo que mas juega" desde este peso. */
-    static final double FAVOURITE_GENRE_WEIGHT = 0.5;
+    static final double LOW_PLAYER_AFFINITY = 0.2;
 
     private RecommendationEngine() {
     }
 
-    /**
-     * @param players    el usuario solo, o los integrantes del grupo
-     * @param candidates juegos posibles (ya filtrados por propiedad y precio)
-     * @param count      cuantos recomendar como maximo
-     */
-    public static List<ScoredGame> recommend(List<Player> players, List<Candidate> candidates, int count) {
+    public static List<ScoredGame> recommend(
+            List<Player> players, List<Candidate> candidates, RecommendationFilters filters, int count) {
         if (players.isEmpty()) {
             throw new IllegalArgumentException("Hace falta al menos un jugador");
         }
         boolean group = players.size() > 1;
         List<ScoredGame> pool = new ArrayList<>();
         for (Candidate c : candidates) {
-            if (CandidateFilter.isPlayable(c, group)) {
+            if (eligible(players, c, filters, group)) {
                 pool.add(score(players, c));
             }
         }
@@ -62,28 +60,67 @@ public final class RecommendationEngine {
 
     private static final Comparator<ScoredGame> BEST_FIRST = Comparator
             .comparingDouble(ScoredGame::score).reversed()
-            .thenComparing(s -> s.game().metacriticScore() == null ? 0 : -s.game().metacriticScore())
+            .thenComparing(s -> -s.game().quality())
             .thenComparingLong(s -> s.game().gameId());
+
+    static boolean eligible(List<Player> players, Candidate c, RecommendationFilters filters, boolean group) {
+        if (!CandidateFilter.isPlayable(c, group) || !matchesMode(c, filters.mode())) {
+            return false;
+        }
+        boolean someoneOwnsIt = false;
+        for (Player p : players) {
+            OwnedGameStats own = p.library().get(c.gameId());
+            if (own != null) {
+                someoneOwnsIt = true;
+                if (own.minutes() > NEW_GAME_MAX_MINUTES) {
+                    return false;
+                }
+            } else if (!affordable(c, filters)) {
+                return false;
+            }
+        }
+        return someoneOwnsIt || (c.totalReviews() >= MIN_REVIEWS_FOR_UNOWNED && c.quality() >= MIN_QUALITY_FOR_UNOWNED);
+    }
+
+    /** Para quien no lo tiene: gratis, o con precio conocido dentro del presupuesto. */
+    static boolean affordable(Candidate c, RecommendationFilters f) {
+        if (c.free()) {
+            return true;
+        }
+        if (f.freeOnly() || c.priceUsdCents() == null) {
+            // Sin precio conocido no se puede comprar (o todavia no lo sabemos): no se recomienda.
+            return false;
+        }
+        return f.maxPriceArs() == null || (c.priceArs() != null && c.priceArs() <= f.maxPriceArs());
+    }
+
+    static boolean matchesMode(Candidate c, RecommendationFilters.Mode mode) {
+        return switch (mode) {
+            case ANY -> true;
+            case COOP -> c.modes().coopOnline();
+            case PVP -> c.modes().pvpOnline() || (c.modes().pvp() && !c.modes().pvpLocal());
+        };
+    }
 
     static ScoredGame score(List<Player> players, Candidate c) {
         Map<Long, Double> perPlayer = new LinkedHashMap<>();
         for (Player p : players) {
-            perPlayer.put(p.userId(), playerScore(p, c));
+            perPlayer.put(p.userId(), affinity(p, c));
         }
         double mean = perPlayer.values().stream().mapToDouble(Double::doubleValue).average().orElse(0);
         double min = perPlayer.values().stream().mapToDouble(Double::doubleValue).min().orElse(0);
-        double groupScore = players.size() == 1 ? mean : 0.5 * mean + 0.5 * min;
-        return new ScoredGame(c, groupScore, perPlayer, Reasons.build(players, c, perPlayer));
+        double groupAffinity = players.size() == 1 ? mean : 0.5 * mean + 0.5 * min;
+        double score = AFFINITY_SHARE * groupAffinity + QUALITY_SHARE * c.quality();
+        return new ScoredGame(c, score, perPlayer, Reasons.build(players, c, perPlayer));
     }
 
-    static double playerScore(Player p, Candidate c) {
-        double affinity = c.genres().stream().mapToDouble(p.taste()::weight).average().orElse(0);
-        OwnedGameStats own = p.library().get(c.gameId());
-        double history = own == null || own.minutes() <= 0
-                ? 0
-                : Math.min(1, Math.log1p(own.hours()) / Math.log1p(HISTORY_SATURATION_HOURS));
-        double recent = own != null && own.minutesLastTwoWeeks() > 0 ? RECENT_BONUS : 0;
-        return Math.min(1, AFFINITY_WEIGHT * affinity + HISTORY_WEIGHT * history + recent);
+    /** Cuanto encaja el juego con lo que juega esta persona, de 0 a 1. */
+    static double affinity(Player p, Candidate c) {
+        double genres = c.genres().stream().mapToDouble(p.taste()::genreWeight).average().orElse(0);
+        if (c.tags().isEmpty() || p.taste().tagWeights().isEmpty()) {
+            return genres;
+        }
+        return TAG_WEIGHT * TagVector.cosine(p.taste().tagWeights(), c.tags().weights()) + GENRE_WEIGHT * genres;
     }
 
     private static List<ScoredGame> pickDiverse(List<ScoredGame> pool, int count) {
@@ -93,11 +130,8 @@ public final class RecommendationEngine {
             ScoredGame best = null;
             double bestValue = Double.NEGATIVE_INFINITY;
             for (ScoredGame candidate : remaining) {
-                double overlap = picked.stream()
-                        .mapToDouble(p -> jaccard(p.game().genres(), candidate.game().genres()))
-                        .max().orElse(0);
+                double overlap = picked.stream().mapToDouble(p -> overlap(p.game(), candidate.game())).max().orElse(0);
                 double value = candidate.score() - DIVERSITY_PENALTY * overlap;
-                // Ante empate gana el que ya venia primero (remaining esta ordenada), asi el resultado es estable.
                 if (value > bestValue) {
                     bestValue = value;
                     best = candidate;
@@ -107,6 +141,14 @@ public final class RecommendationEngine {
             remaining.remove(best);
         }
         return picked;
+    }
+
+    /** Que tan parecidos son dos juegos: por tags si los hay, si no por generos (Jaccard). */
+    static double overlap(Candidate a, Candidate b) {
+        if (!a.tags().isEmpty() && !b.tags().isEmpty()) {
+            return a.tags().cosine(b.tags());
+        }
+        return jaccard(a.genres(), b.genres());
     }
 
     static double jaccard(Set<String> a, Set<String> b) {

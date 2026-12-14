@@ -3,6 +3,10 @@ package com.gonza.quejugamos.recommendation;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gonza.quejugamos.common.NotFoundException;
+import com.gonza.quejugamos.pricing.ArsConverter;
+import com.gonza.quejugamos.pricing.ArsPrice;
+import com.gonza.quejugamos.pricing.PriceService;
+import com.gonza.quejugamos.pricing.PricingProperties;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -19,66 +23,82 @@ public class RecommendationService {
     static final int COUNT = 3;
 
     private final RecommendationData data;
+    private final PriceService prices;
+    private final PricingProperties pricing;
     private final JdbcClient jdbc;
     private final ObjectMapper json;
 
-    public RecommendationService(RecommendationData data, JdbcClient jdbc, ObjectMapper json) {
+    public RecommendationService(RecommendationData data, PriceService prices, PricingProperties pricing,
+            JdbcClient jdbc, ObjectMapper json) {
         this.data = data;
+        this.prices = prices;
+        this.pricing = pricing;
         this.jdbc = jdbc;
         this.json = json;
     }
 
     @Transactional
-    public RecommendationResult solo(long userId, boolean freeOnly) {
-        return recommend(userId, null, List.of(userId), freeOnly);
+    public RecommendationResult solo(long userId, RecommendationFilters filters) {
+        return recommend(userId, null, List.of(userId), filters);
     }
 
-    /** @param memberIds integrantes de la sala; el que pide tiene que estar entre ellos (lo valida la sala) */
+    /** @param memberIds integrantes de la sala; que el que pide sea integrante lo valida la sala */
     @Transactional
-    public RecommendationResult forRoom(long roomId, long requestedBy, List<Long> memberIds, boolean freeOnly) {
-        return recommend(requestedBy, roomId, memberIds, freeOnly);
+    public RecommendationResult forRoom(long roomId, long requestedBy, List<Long> memberIds, RecommendationFilters filters) {
+        return recommend(requestedBy, roomId, memberIds, filters);
     }
 
-    private RecommendationResult recommend(long requestedBy, Long roomId, List<Long> memberIds, boolean freeOnly) {
+    private RecommendationResult recommend(long requestedBy, Long roomId, List<Long> memberIds, RecommendationFilters filters) {
         List<Player> players = data.loadPlayers(memberIds);
         if (players.size() != memberIds.size()) {
             throw new NotFoundException("Usuario", memberIds);
         }
-        List<ScoredGame> picks = RecommendationEngine.recommend(players, data.loadCandidates(memberIds, freeOnly), COUNT);
+        ArsConverter converter = prices.converter();
+        List<Candidate> candidates = data.loadCandidates(memberIds, pricing.region()).stream()
+                .map(c -> c.priceUsdCents() == null ? c
+                        : c.withPriceArs(converter.toArs(c.priceUsdCents()).map(ArsPrice::pesos).orElse(null)))
+                .toList();
+        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, COUNT);
         boolean group = players.size() > 1;
         long id = save(requestedBy, roomId, group, memberIds, picks);
 
         Map<Long, String> names = players.stream().collect(Collectors.toMap(Player::userId, Player::displayName));
-        List<RecommendationResult.Item> items = picks.stream().map(p -> new RecommendationResult.Item(
-                p.game().gameId(),
-                p.game().name(),
-                p.game().coverUrl(),
-                p.game().free(),
-                p.game().genres().stream().sorted().toList(),
-                round(p.score()),
-                p.reasons(),
-                p.playerScores().entrySet().stream()
-                        .map(e -> new RecommendationResult.PlayerScore(e.getKey(), names.get(e.getKey()), round(e.getValue())))
-                        .toList()))
-                .toList();
-        return new RecommendationResult(id, group ? "GROUP" : "SOLO", items, message(group, items.size(), freeOnly));
+        List<RecommendationResult.Item> items = picks.stream().map(p -> {
+            Candidate c = p.game();
+            return new RecommendationResult.Item(
+                    c.gameId(),
+                    c.name(),
+                    c.coverUrl(),
+                    c.genres().stream().sorted().toList(),
+                    c.tags().weights().keySet().stream().limit(5).toList(),
+                    new RecommendationResult.Price(c.free(), c.free() ? null : c.priceUsdCents(),
+                            c.free() ? null : c.discountPercent(), c.free() ? null : c.priceArs()),
+                    players.stream().filter(pl -> pl.owns(c.gameId())).map(Player::displayName).toList(),
+                    round(p.score()),
+                    p.reasons(),
+                    p.playerScores().entrySet().stream()
+                            .map(e -> new RecommendationResult.PlayerScore(e.getKey(), names.get(e.getKey()), round(e.getValue())))
+                            .toList());
+        }).toList();
+        return new RecommendationResult(id, group ? "GROUP" : "SOLO", items,
+                message(group, items.size(), filters, converter.available()));
     }
 
-    private static String message(boolean group, int found, boolean freeOnly) {
+    private static String message(boolean group, int found, RecommendationFilters f, boolean haveRate) {
+        String missingRate = f.maxPriceArs() != null && !haveRate
+                ? " Todavía no tenemos la cotización del dólar, así que no podemos filtrar por presupuesto en pesos."
+                : "";
         if (found == 0) {
-            if (group) {
-                return freeOnly
-                        ? "No encontramos juegos gratis para jugar todos juntos online."
-                        : "No encontramos juegos que tengan todos (o sean gratis) para jugar juntos online.";
-            }
-            return "Todavía no hay juegos para recomendarte: sincronizá tu biblioteca y esperá a que se carguen las fichas.";
+            String base = group
+                    ? "No encontramos juegos nuevos que puedan jugar todos juntos con esos filtros."
+                    : "No encontramos juegos nuevos para vos con esos filtros.";
+            return base + " Probá subir el presupuesto o cambiar el modo." + missingRate;
         }
         if (found < COUNT) {
-            return group
-                    ? "Solo encontramos " + found + " para jugar todos juntos."
-                    : "Solo encontramos " + found + " para recomendarte por ahora.";
+            return (group ? "Solo encontramos " + found + " para jugar todos juntos." : "Solo encontramos " + found + " con esos filtros.")
+                    + missingRate;
         }
-        return null;
+        return missingRate.isEmpty() ? null : missingRate.strip();
     }
 
     private long save(long requestedBy, Long roomId, boolean group, List<Long> memberIds, List<ScoredGame> picks) {

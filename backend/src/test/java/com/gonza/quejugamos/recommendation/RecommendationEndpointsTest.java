@@ -1,6 +1,8 @@
 package com.gonza.quejugamos.recommendation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,12 +28,22 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
     CatalogSeeder seed;
     long gonza;
     String bearer;
+    long brotato;
 
     @BeforeEach
     void setUp() {
         seed = new CatalogSeeder(jdbc);
         gonza = createUser("Gonza");
         bearer = "Bearer " + tokens.issue(gonza).accessToken();
+        long vampire = seed.game("Vampire Survivors", false, "coop", "Action", "Indie");
+        seed.tags(vampire, "Roguelike", "Bullet Hell", "Pixel Graphics");
+        seed.owns(gonza, vampire, 47);
+        brotato = seed.game("Brotato", false, "coop", "Action", "Indie");
+        seed.tags(brotato, "Roguelike", "Bullet Hell", "Arena Shooter").price(brotato, 499, 0);
+        long manager = seed.game("Football Manager", false, "single", "Simulation", "Sports");
+        seed.tags(manager, "Sports", "Management").price(manager, 5999, 0);
+        // 1.000 pesos por dolar y 53% de impuestos: US$ 4,99 son $ 7.635 y US$ 59,99 son $ 91.785.
+        seed.usdArs("1000");
     }
 
     @Test
@@ -40,66 +52,82 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
-    void recommendsUpToThreeGamesWithReasonsAndScores() throws Exception {
-        seed.owns(gonza, seed.game("RPG favorito", false, "single", "RPG"), 300);
-        seed.owns(gonza, seed.game("Shooter", false, "multi", "Action"), 20);
-        seed.owns(gonza, seed.game("Carreras", false, "single", "Racing"), 2);
-        seed.owns(gonza, seed.game("Puzzle", false, "single", "Puzzle"), 1);
-
+    void recommendsNewGamesLikeTheOnesIPlayWithPricesInDollarsAndPesos() throws Exception {
         mvc.perform(get("/api/v1/me/recommendations").header("Authorization", bearer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("SOLO"))
-                .andExpect(jsonPath("$.items.length()").value(3))
-                .andExpect(jsonPath("$.items[0].name").value("RPG favorito"))
-                .andExpect(jsonPath("$.items[0].reasons[0]").value("Ya está en tu biblioteca"))
-                .andExpect(jsonPath("$.items[0].score").isNumber())
-                .andExpect(jsonPath("$.items[0].players[0].displayName").value("Gonza"))
-                .andExpect(jsonPath("$.message").doesNotExist());
+                .andExpect(jsonPath("$.items[0].name").value("Brotato"))
+                .andExpect(jsonPath("$.items[0].price.usdCents").value(499))
+                .andExpect(jsonPath("$.items[0].price.ars").value(7635))
+                .andExpect(jsonPath("$.items[0].price.free").value(false))
+                .andExpect(jsonPath("$.items[0].tags[0]").value("Roguelike"))
+                .andExpect(jsonPath("$.items[0].reasons").value(hasItem("Parecido a Vampire Survivors (47 horas)")))
+                .andExpect(jsonPath("$.items[0].reasons").value(hasItem("US$ 4,99 · ≈ $ 7.635 con impuestos")))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Vampire Survivors"))));
+    }
+
+    @Test
+    void theBudgetInPesosFiltersOutWhatIsTooExpensive() throws Exception {
+        mvc.perform(get("/api/v1/me/recommendations").param("maxPriceArs", "10000").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].name").value("Brotato"));
+    }
+
+    @Test
+    void modeAndFreeOnlyFilters() throws Exception {
+        long free = seed.game("Gratis PvP", true, "pvp", "Action");
+        seed.tags(free, "FPS");
+
+        mvc.perform(get("/api/v1/me/recommendations").param("mode", "COOP").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.contains("Brotato")));
+        mvc.perform(get("/api/v1/me/recommendations").param("freeOnly", "true").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.contains("Gratis PvP")))
+                .andExpect(jsonPath("$.items[0].price.free").value(true))
+                .andExpect(jsonPath("$.items[0].price.usdCents").doesNotExist());
+    }
+
+    @Test
+    void invalidFiltersAreABadRequest() throws Exception {
+        mvc.perform(get("/api/v1/me/recommendations").param("maxPriceArs", "-5").header("Authorization", bearer))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/recommendations").param("mode", "BATTLE_ROYALE").header("Authorization", bearer))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void withoutADollarRateTheBudgetCannotBeAppliedAndTheAppIsTold() throws Exception {
+        jdbc.update("DELETE FROM fx_rate");
+
+        mvc.perform(get("/api/v1/me/recommendations").param("maxPriceArs", "100000").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("cotización del dólar")));
     }
 
     @Test
     void everyRecommendationIsRecordedForMeasuringLater() throws Exception {
-        long g = seed.game("Juego", false, "single", "RPG");
-        seed.owns(gonza, g, 10);
-
         mvc.perform(get("/api/v1/me/recommendations").header("Authorization", bearer)).andExpect(status().isOk());
 
-        assertThat(jdbc.queryForObject("SELECT mode FROM recommendation WHERE requested_by = ?", String.class, gonza))
-                .isEqualTo("SOLO");
-        assertThat(jdbc.queryForObject("SELECT game_id FROM recommendation_item WHERE rank = 1", Long.class)).isEqualTo(g);
-        assertThat(jdbc.queryForObject("SELECT reasons->>0 FROM recommendation_item", String.class))
-                .isEqualTo("Ya está en tu biblioteca");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM recommendation_member", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT mode FROM recommendation WHERE requested_by = ?", String.class, gonza)).isEqualTo("SOLO");
+        assertThat(jdbc.queryForObject("SELECT game_id FROM recommendation_item WHERE rank = 1", Long.class)).isEqualTo(brotato);
+        assertThat(jdbc.queryForObject("SELECT reasons->>0 FROM recommendation_item WHERE rank = 1", String.class))
+                .isEqualTo("Parecido a Vampire Survivors (47 horas)");
     }
 
     @Test
-    void anEmptyLibraryGetsAHelpfulMessageInsteadOfAnError() throws Exception {
-        mvc.perform(get("/api/v1/me/recommendations").header("Authorization", bearer))
-                .andExpect(status().isOk())
+    void whenNothingFitsTheAppGetsAnExplanation() throws Exception {
+        mvc.perform(get("/api/v1/me/recommendations").param("maxPriceArs", "100").param("mode", "PVP").header("Authorization", bearer))
                 .andExpect(jsonPath("$.items.length()").value(0))
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Todavía no hay juegos")));
+                .andExpect(jsonPath("$.message").value(startsWith("No encontramos juegos nuevos")));
     }
 
     @Test
-    void freeOnlyRecommendsOnlyFreeGames() throws Exception {
-        seed.owns(gonza, seed.game("Pago", false, "single", "RPG"), 100);
-        seed.game("Gratis", true, "single", "RPG");
-
-        mvc.perform(get("/api/v1/me/recommendations").param("freeOnly", "true").header("Authorization", bearer))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].name").value("Gratis"))
-                .andExpect(jsonPath("$.items[0].free").value(true));
-    }
-
-    @Test
-    void softwareAndPlaytestsInTheLibraryAreNeverRecommended() throws Exception {
-        seed.owns(gonza, seed.game("Wallpaper Engine", false, "single", "Animation & Modeling", "Casual"), 900);
-        seed.owns(gonza, seed.game("Permafrost Playtest", false, "single", "Survival"), 5);
-        seed.owns(gonza, seed.game("Juego de verdad", false, "single", "Action"), 5);
+    void softwareAndPlaytestsAreNeverRecommended() throws Exception {
+        long wallpaper = seed.game("Wallpaper Engine", false, "single", "Animation & Modeling", "Casual");
+        seed.price(wallpaper, 399, 0);
+        seed.game("Permafrost Playtest", true, "single", "Survival");
 
         mvc.perform(get("/api/v1/me/recommendations").header("Authorization", bearer))
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].name").value("Juego de verdad"));
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Wallpaper Engine"))))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Permafrost Playtest"))));
     }
 }

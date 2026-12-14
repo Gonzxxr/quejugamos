@@ -2,8 +2,8 @@ package com.gonza.quejugamos.recommendation;
 
 import com.gonza.quejugamos.catalog.GameModes;
 import java.sql.Array;
+import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,8 +16,18 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class RecommendationData {
 
-    /** Cuantos juegos gratis populares se suman como candidatos ademas de los que el grupo ya tiene. */
-    static final int FREE_DISCOVERY_LIMIT = 300;
+    /** Juegos populares (por duenos estimados) que entran como candidatos ademas de los de las bibliotecas. */
+    static final int POPULAR_LIMIT = 3000;
+
+    /** Los 15 tags mas votados del juego {@code g.id}, como arrays paralelos de nombres y votos. */
+    private static final String TAGS_OF_GAME = """
+            COALESCE((SELECT array_agg(x.name ORDER BY x.votes DESC, x.name) FROM (
+                SELECT t.name, gt.votes FROM game_tag gt JOIN tag t ON t.id = gt.tag_id
+                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 15) x), '{}') AS tag_names,
+            COALESCE((SELECT array_agg(x.votes ORDER BY x.votes DESC, x.name) FROM (
+                SELECT t.name, gt.votes FROM game_tag gt JOIN tag t ON t.id = gt.tag_id
+                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 15) x), '{}') AS tag_votes
+            """;
 
     private final JdbcClient jdbc;
 
@@ -25,20 +35,21 @@ public class RecommendationData {
         this.jdbc = jdbc;
     }
 
-    /** Los jugadores con su biblioteca y los generos de cada juego, en el orden pedido. */
+    /** Los jugadores con su biblioteca (generos, tags y horas de cada juego), en el orden pedido. */
     public List<Player> loadPlayers(List<Long> userIds) {
         Map<Long, String> names = new LinkedHashMap<>();
         Map<Long, Map<Long, OwnedGameStats>> libraries = new HashMap<>();
         jdbc.sql("""
-                SELECT u.id AS user_id, u.display_name, e.game_id, e.playtime_minutes, e.playtime_2weeks_minutes,
-                       COALESCE(array_agg(ge.name) FILTER (WHERE ge.name IS NOT NULL), '{}') AS genres
+                SELECT u.id AS user_id, u.display_name, e.game_id, g.name AS game_name,
+                       e.playtime_minutes, e.playtime_2weeks_minutes,
+                       COALESCE((SELECT array_agg(ge.name) FROM game_genre gg JOIN genre ge ON ge.id = gg.genre_id
+                                 WHERE gg.game_id = e.game_id), '{}') AS genres,
+                       %s
                 FROM app_user u
                 LEFT JOIN library_entry e ON e.user_id = u.id
-                LEFT JOIN game_genre gg ON gg.game_id = e.game_id
-                LEFT JOIN genre ge ON ge.id = gg.genre_id
+                LEFT JOIN game g ON g.id = e.game_id
                 WHERE u.id IN (:ids)
-                GROUP BY u.id, u.display_name, e.game_id, e.playtime_minutes, e.playtime_2weeks_minutes
-                """)
+                """.formatted(TAGS_OF_GAME.formatted("e.game_id")))
                 .param("ids", userIds)
                 .query(rs -> {
                     long userId = rs.getLong("user_id");
@@ -46,63 +57,85 @@ public class RecommendationData {
                     Map<Long, OwnedGameStats> library = libraries.computeIfAbsent(userId, k -> new HashMap<>());
                     long gameId = rs.getLong("game_id");
                     if (!rs.wasNull()) {
-                        library.put(gameId, new OwnedGameStats(gameId, genres(rs.getArray("genres")),
-                                rs.getInt("playtime_minutes"), rs.getInt("playtime_2weeks_minutes")));
+                        library.put(gameId, new OwnedGameStats(gameId, rs.getString("game_name"), strings(rs.getArray("genres")),
+                                tags(rs), rs.getInt("playtime_minutes"), rs.getInt("playtime_2weeks_minutes")));
                     }
                 });
-        List<Player> players = new ArrayList<>();
-        for (Long id : userIds) {
-            if (names.containsKey(id)) {
-                players.add(Player.of(id, names.get(id), libraries.getOrDefault(id, Map.of())));
-            }
-        }
-        return players;
+        return userIds.stream()
+                .filter(names::containsKey)
+                .map(id -> Player.of(id, names.get(id), libraries.getOrDefault(id, Map.of())))
+                .toList();
     }
 
     /**
-     * Candidatos: los juegos que tienen todos los jugadores, mas los gratis mas populares. Solo juegos con
-     * ficha completa. Si {@code freeOnly}, solo gratis.
+     * Candidatos: los juegos populares del catalogo mas los que tiene algun integrante, sacando los que alguno
+     * ya jugo mas de 2 horas (no son nuevos). El precio en pesos lo completa el servicio.
      */
-    public List<Candidate> loadCandidates(List<Long> userIds, boolean freeOnly) {
+    public List<Candidate> loadCandidates(List<Long> userIds, String region) {
         return jdbc.sql("""
-                WITH owned_by_all AS (
-                    SELECT game_id FROM library_entry WHERE user_id IN (:ids)
-                    GROUP BY game_id HAVING count(*) = :members
-                ), popular_free AS (
-                    SELECT g.id AS game_id FROM game g
-                    LEFT JOIN game_popularity p ON p.game_id = g.id
-                    WHERE g.is_free AND g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED'
-                    ORDER BY COALESCE(p.owners, 0) DESC, g.metacritic_score DESC NULLS LAST, g.id
-                    LIMIT :freeLimit
+                WITH played AS (
+                    SELECT DISTINCT game_id FROM library_entry
+                    WHERE user_id IN (:ids) AND playtime_minutes > :newMax
+                ), owned AS (
+                    SELECT DISTINCT game_id FROM library_entry WHERE user_id IN (:ids)
+                ), popular AS (
+                    SELECT id AS game_id FROM game
+                    WHERE kind = 'GAME' AND enrichment_status = 'ENRICHED' AND owners_estimate IS NOT NULL
+                    ORDER BY owners_estimate DESC, id
+                    LIMIT :popularLimit
                 )
-                SELECT g.id, g.name, g.is_free, g.cover_url, g.metacritic_score,
+                SELECT g.id, g.name, g.is_free, g.cover_url, g.metacritic_score, g.positive_reviews, g.negative_reviews,
                        m.singleplayer, m.multiplayer, m.coop, m.coop_online, m.coop_local, m.pvp, m.pvp_online, m.pvp_local,
+                       p.final_usd_cents, p.discount_percent,
                        COALESCE((SELECT array_agg(ge.name) FROM game_genre gg JOIN genre ge ON ge.id = gg.genre_id
-                                 WHERE gg.game_id = g.id), '{}') AS genres
+                                 WHERE gg.game_id = g.id), '{}') AS genres,
+                       %s
                 FROM game g
                 JOIN game_mode m ON m.game_id = g.id
+                LEFT JOIN price_current p ON p.game_id = g.id AND p.region = :region
                 WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED'
-                  AND (g.id IN (SELECT game_id FROM owned_by_all) OR g.id IN (SELECT game_id FROM popular_free))
-                  AND (NOT :freeOnly OR g.is_free)
-                """)
+                  AND g.id NOT IN (SELECT game_id FROM played)
+                  AND (g.id IN (SELECT game_id FROM popular) OR g.id IN (SELECT game_id FROM owned))
+                """.formatted(TAGS_OF_GAME.formatted("g.id")))
                 .param("ids", userIds)
-                .param("members", userIds.size())
-                .param("freeLimit", FREE_DISCOVERY_LIMIT)
-                .param("freeOnly", freeOnly)
+                .param("newMax", RecommendationEngine.NEW_GAME_MAX_MINUTES)
+                .param("popularLimit", POPULAR_LIMIT)
+                .param("region", region)
                 .query((rs, i) -> new Candidate(
                         rs.getLong("id"),
                         rs.getString("name"),
                         rs.getBoolean("is_free"),
                         rs.getString("cover_url"),
-                        (Integer) rs.getObject("metacritic_score", Integer.class),
-                        genres(rs.getArray("genres")),
+                        rs.getObject("metacritic_score", Integer.class),
+                        strings(rs.getArray("genres")),
+                        tags(rs),
                         new GameModes(rs.getBoolean("singleplayer"), rs.getBoolean("multiplayer"), rs.getBoolean("coop"),
                                 rs.getBoolean("coop_online"), rs.getBoolean("coop_local"), rs.getBoolean("pvp"),
-                                rs.getBoolean("pvp_online"), rs.getBoolean("pvp_local"))))
+                                rs.getBoolean("pvp_online"), rs.getBoolean("pvp_local")),
+                        rs.getObject("final_usd_cents", Integer.class),
+                        rs.getObject("discount_percent", Integer.class),
+                        null,
+                        rs.getObject("positive_reviews", Integer.class),
+                        rs.getObject("negative_reviews", Integer.class)))
                 .list();
     }
 
-    private static Set<String> genres(Array array) throws SQLException {
+    private static TagVector tags(ResultSet rs) throws SQLException {
+        Array names = rs.getArray("tag_names");
+        Array votes = rs.getArray("tag_votes");
+        if (names == null || votes == null) {
+            return TagVector.EMPTY;
+        }
+        String[] n = (String[]) names.getArray();
+        Integer[] v = (Integer[]) votes.getArray();
+        Map<String, Integer> map = new LinkedHashMap<>();
+        for (int i = 0; i < Math.min(n.length, v.length); i++) {
+            map.put(n[i], v[i]);
+        }
+        return TagVector.fromVotes(map);
+    }
+
+    private static Set<String> strings(Array array) throws SQLException {
         return array == null ? Set.of() : Set.of((String[]) array.getArray());
     }
 }

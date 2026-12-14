@@ -135,30 +135,32 @@ class RoomEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
-    void theGroupGetsGamesTheyCanAllPlayOnlineWithNamedReasons() throws Exception {
-        long coop = seed.game("Coop compartido", false, "coop", "Action");
-        long singleShared = seed.game("Un jugador compartido", false, "single", "Action");
-        long mine = seed.game("Solo lo tengo yo", false, "coop", "Action");
-        seed.game("Gratis online", true, "pvp", "Action");
-        seed.owns(gonza, coop, 80);
-        seed.owns(juan, coop, 3);
-        seed.owns(gonza, singleShared, 100);
-        seed.owns(juan, singleShared, 100);
-        seed.owns(gonza, mine, 100);
+    void theGroupGetsNewGamesTheyCanAllPlayOnlineWithNamedReasons() throws Exception {
+        long vampire = seed.game("Vampire Survivors", false, "coop", "Action");
+        seed.tags(vampire, "Roguelike", "Bullet Hell");
+        seed.owns(gonza, vampire, 80);
+        seed.owns(juan, vampire, 3);
+        long brotato = seed.game("Brotato", false, "coop", "Action");
+        seed.tags(brotato, "Roguelike", "Bullet Hell").price(brotato, 499, 0);
+        seed.ownsMinutes(juan, brotato, 0);
+        long singlePlayer = seed.game("Solo un jugador", false, "single", "Action");
+        seed.tags(singlePlayer, "Roguelike");
+        seed.usdArs("1000");
         JsonNode room = createRoom(gonza);
         join(juan, room.get("code").asText());
 
         mvc.perform(post("/api/v1/rooms/" + room.get("id").asLong() + "/recommendations").header("Authorization", bearer(juan)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("GROUP"))
-                .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].name").value("Coop compartido"))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].name").value("Brotato"))
+                .andExpect(jsonPath("$.items[0].ownedBy[0]").value("Juan"))
                 .andExpect(jsonPath("$.items[0].reasons").value(org.hamcrest.Matchers.hasItems(
-                        "Lo tienen todos", "Cooperativo online", "Gonza le dedicó 80 horas")))
+                        "Parecido a Vampire Survivors, que Gonza jugó 80 horas",
+                        "Juan ya lo tiene",
+                        "Cooperativo online")))
                 .andExpect(jsonPath("$.items[0].players.length()").value(2))
-                .andExpect(jsonPath("$.items[1].name").value("Gratis online"))
-                .andExpect(jsonPath("$.items[1].reasons").value(org.hamcrest.Matchers.hasItem("Gratis: Gonza y Juan lo pueden bajar")))
-                .andExpect(jsonPath("$.message").value("Solo encontramos 2 para jugar todos juntos."));
+                .andExpect(jsonPath("$.message").value("Solo encontramos 1 para jugar todos juntos."));
 
         assertThat(jdbc.queryForObject("SELECT room_id FROM recommendation", Long.class)).isEqualTo(room.get("id").asLong());
         assertThat(jdbc.queryForObject("SELECT requested_by FROM recommendation", Long.class)).isEqualTo(juan);
@@ -166,21 +168,21 @@ class RoomEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
-    void aFreeOnlyRoomOnlyRecommendsFreeGames() throws Exception {
-        long paid = seed.game("Pago", false, "coop", "Action");
-        seed.owns(gonza, paid, 10);
-        seed.owns(juan, paid, 10);
-        seed.game("Gratis", true, "coop", "Action");
-        String body = mvc.perform(post("/api/v1/rooms").header("Authorization", bearer(gonza))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"freeOnly\":true}"))
-                .andExpect(jsonPath("$.freeOnly").value(true))
-                .andReturn().getResponse().getContentAsString();
-        JsonNode room = json.readTree(body);
+    void theGroupChoosesBudgetAndModeInEachRequest() throws Exception {
+        long pricey = seed.game("Caro coop", false, "coop", "Action");
+        seed.price(pricey, 5999, 0);
+        seed.game("Gratis PvP", true, "pvp", "Action");
+        seed.usdArs("1000");
+        JsonNode room = createRoom(gonza);
         join(juan, room.get("code").asText());
+        String url = "/api/v1/rooms/" + room.get("id").asLong() + "/recommendations";
 
-        mvc.perform(post("/api/v1/rooms/" + room.get("id").asLong() + "/recommendations").header("Authorization", bearer(gonza)))
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].name").value("Gratis"));
+        mvc.perform(post(url).header("Authorization", bearer(gonza)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maxPriceArs\": 20000}"))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.contains("Gratis PvP")));
+        mvc.perform(post(url).header("Authorization", bearer(gonza)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mode\": \"COOP\"}"))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.contains("Caro coop")));
     }
 
     @Test

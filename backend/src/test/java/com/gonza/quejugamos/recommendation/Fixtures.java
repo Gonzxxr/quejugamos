@@ -2,6 +2,7 @@ package com.gonza.quejugamos.recommendation;
 
 import com.gonza.quejugamos.catalog.GameModes;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -17,20 +18,44 @@ final class Fixtures {
     private Fixtures() {
     }
 
-    static Candidate game(long id, String name, GameModes modes, String... genres) {
-        return new Candidate(id, name, false, null, null, Set.of(genres), modes);
+    /** Tags de mas a menos votados: el primero 1000 votos, el segundo 800, etc. */
+    static TagVector tags(String... names) {
+        Map<String, Integer> votes = new LinkedHashMap<>();
+        for (int i = 0; i < names.length; i++) {
+            votes.put(names[i], 1000 - i * 200);
+        }
+        return TagVector.fromVotes(votes);
     }
 
-    static Candidate freeGame(long id, String name, GameModes modes, String... genres) {
-        return new Candidate(id, name, true, null, null, Set.of(genres), modes);
+    /** Juego pago bien valorado (10.000 resenas, 95% positivas), US$ 10, que en pesos son 20.000. */
+    static Candidate game(long id, String name, GameModes modes, TagVector tags, String... genres) {
+        return new Candidate(id, name, false, null, null, Set.of(genres), tags, modes, 1000, 0, 20_000L, 9500, 500);
     }
 
-    static OwnedGameStats owned(Candidate c, int hours) {
-        return new OwnedGameStats(c.gameId(), c.genres(), hours * 60, 0);
+    static Candidate free(long id, String name, GameModes modes, TagVector tags, String... genres) {
+        return new Candidate(id, name, true, null, null, Set.of(genres), tags, modes, null, null, null, 9500, 500);
     }
 
-    static OwnedGameStats ownedRecently(Candidate c, int hours) {
-        return new OwnedGameStats(c.gameId(), c.genres(), hours * 60, 120);
+    static Candidate priced(Candidate c, int usdCents, Long ars, int discount) {
+        return new Candidate(c.gameId(), c.name(), c.free(), c.coverUrl(), c.metacriticScore(), c.genres(), c.tags(),
+                c.modes(), usdCents, discount, ars, c.positiveReviews(), c.negativeReviews());
+    }
+
+    static Candidate reviews(Candidate c, int positive, int negative) {
+        return new Candidate(c.gameId(), c.name(), c.free(), c.coverUrl(), c.metacriticScore(), c.genres(), c.tags(),
+                c.modes(), c.priceUsdCents(), c.discountPercent(), c.priceArs(), positive, negative);
+    }
+
+    static OwnedGameStats played(Candidate c, int hours) {
+        return new OwnedGameStats(c.gameId(), c.name(), c.genres(), c.tags(), hours * 60, 0);
+    }
+
+    static OwnedGameStats playedRecently(Candidate c, int hours) {
+        return new OwnedGameStats(c.gameId(), c.name(), c.genres(), c.tags(), hours * 60, 120);
+    }
+
+    static OwnedGameStats playedMinutes(Candidate c, int minutes) {
+        return new OwnedGameStats(c.gameId(), c.name(), c.genres(), c.tags(), minutes, 0);
     }
 
     static Player player(long id, String name, OwnedGameStats... games) {
