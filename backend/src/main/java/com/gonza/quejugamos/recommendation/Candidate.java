@@ -10,6 +10,7 @@ import java.util.Set;
  * @param priceArs        el mismo precio en pesos con impuestos; null si no hay precio o cotizacion
  * @param positiveReviews null si no se conocen las resenas
  * @param specs           requisitos minimos en niveles; null si no se conocen (D-17)
+ * @param styles          estilos del juego (roguelike, granja...) segun los votos crudos de la comunidad
  */
 public record Candidate(
         long gameId,
@@ -25,11 +26,14 @@ public record Candidate(
         Long priceArs,
         Integer positiveReviews,
         Integer negativeReviews,
-        MinSpecs specs) {
+        MinSpecs specs,
+        Set<Style> styles) {
 
     public Candidate {
         genres = Set.copyOf(genres);
         tags = tags == null ? TagVector.EMPTY : tags;
+        // Sin estilos calculados desde los votos crudos, se toman de los tags tal como vienen.
+        styles = styles == null ? Style.of(tags) : Set.copyOf(styles);
     }
 
     /** Sin requisitos conocidos. */
@@ -37,17 +41,17 @@ public record Candidate(
             TagVector tags, GameModes modes, Integer priceUsdCents, Integer discountPercent, Long priceArs,
             Integer positiveReviews, Integer negativeReviews) {
         this(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents, discountPercent, priceArs,
-                positiveReviews, negativeReviews, null);
+                positiveReviews, negativeReviews, null, null);
     }
 
     public Candidate withPriceArs(Long ars) {
         return new Candidate(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents,
-                discountPercent, ars, positiveReviews, negativeReviews, specs);
+                discountPercent, ars, positiveReviews, negativeReviews, specs, styles);
     }
 
     public Candidate withSpecs(MinSpecs minSpecs) {
         return new Candidate(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents,
-                discountPercent, priceArs, positiveReviews, negativeReviews, minSpecs);
+                discountPercent, priceArs, positiveReviews, negativeReviews, minSpecs, styles);
     }
 
     public int totalReviews() {

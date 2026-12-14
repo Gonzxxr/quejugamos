@@ -148,6 +148,26 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void stylesFilterByStrongCommunityTags() throws Exception {
+        long farm = seed.game("Granjita", false, "coop", "Simulation");
+        seed.tags(farm, "Farming Sim", "Cozy", "Pixel Graphics").price(farm, 999, 0);
+
+        mvc.perform(get("/api/v1/me/recommendations").param("styles", "FARMING").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.contains("Granjita")));
+        mvc.perform(get("/api/v1/me/recommendations").param("styles", "FARMING,ROGUELIKE").param("limit", "10").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Football Manager"))));
+        mvc.perform(get("/api/v1/me/recommendations").param("styles", "NO_EXISTE").header("Authorization", bearer))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theListOfStylesHasSpanishNames() throws Exception {
+        mvc.perform(get("/api/v1/styles").header("Authorization", bearer))
+                .andExpect(jsonPath("$[?(@.id == 'FARMING')].label").value(hasItem("Granja")))
+                .andExpect(jsonPath("$.length()").value(Style.values().length));
+    }
+
+    @Test
     void vrOnlyGamesAreNeverRecommended() throws Exception {
         long vr = seed.game("Roguelike VR", false, "single", "Action");
         seed.tags(vr, "Roguelike", "Bullet Hell").price(vr, 199, 0);

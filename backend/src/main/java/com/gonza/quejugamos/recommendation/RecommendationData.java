@@ -146,7 +146,8 @@ public class RecommendationData {
                         null,
                         rs.getObject("positive_reviews", Integer.class),
                         rs.getObject("negative_reviews", Integer.class),
-                        specs(rs)))
+                        specs(rs),
+                        Style.of(rawTags(rs))))
                 .list();
     }
 
@@ -166,6 +167,11 @@ public class RecommendationData {
                 });
         Integer games = jdbc.sql("SELECT count(DISTINCT game_id) FROM game_tag").query(Integer.class).single();
         return TagRarity.of(counts, games == null ? 0 : games);
+    }
+
+    /** Los tags con votos relativos al principal, sin rareza: para decidir los estilos del juego. */
+    private static TagVector rawTags(ResultSet rs) throws SQLException {
+        return tags(rs, TagRarity.UNIFORM);
     }
 
     private static TagVector tags(ResultSet rs, TagRarity rarity) throws SQLException {

@@ -73,6 +73,9 @@ public final class RecommendationEngine {
         if (!CandidateFilter.isPlayable(c, group) || !matchesMode(c, filters.mode())) {
             return false;
         }
+        if (!filters.styles().isEmpty() && filters.styles().stream().noneMatch(c.styles()::contains)) {
+            return false;
+        }
         if (filters.runsOnly() && players.stream().anyMatch(p -> HardwareFit.check(p.hardware(), c.specs()).fit() == HardwareFit.Fit.NO)) {
             return false;
         }
