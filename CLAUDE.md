@@ -53,6 +53,8 @@ cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=web      # API
 cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=worker   # sincronización en segundo plano
 cd desktop && npm install && npm run dev                # app de escritorio (QJ_API_URL, por defecto localhost:8080)
 cd desktop && npm test && npm run typecheck && npm run e2e   # tests de la app
+cd desktop && MAIN_VITE_API_URL=<url> npm run dist:linux     # AppImage (Windows: GitHub Actions)
+./scripts/probar-con-amigos.sh                          # abre el backend con Tailscale Funnel (Ctrl+C cierra)
 ```
 
 Las variables van en `.env` en la raíz (ver `.env.example`); no se commitea. Estado y pendientes: `docs/progress.md`.

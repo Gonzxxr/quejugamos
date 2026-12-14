@@ -1,5 +1,22 @@
 # Progreso
 
+## 14 dic 2026: listo para probar con un amigo (Mes 1, hito 8)
+
+**Hecho**
+- **Instaladores:** `QueJugamos-Setup-0.1.0.exe` (Windows, NSIS) y `QueJugamos-0.1.0.AppImage` (Linux), con ícono propio y la URL pública fija adentro. GitHub Actions (`.github/workflows/desktop-installers.yml`) corre tipos y tests y después arma los dos. Decisiones en D-16.
+- **Backend por internet con Tailscale Funnel** en el puerto 10000; `PUBLIC_BASE_URL` apunta ahí.
+- **`scripts/probar-con-amigos.sh`:** levanta Postgres, Redis, web y worker, abre Funnel y lo cierra todo con Ctrl+C. Revisa que el 8080 esté libre (lo comparte con el agente del taller).
+- **Guía para el amigo:** `docs/probar-con-un-amigo.md`.
+
+**Verificación**
+- El run de Actions terminó bien: tipos, 92 tests, instalador de Windows y AppImage.
+- El AppImage local se extrajo y se abrió: muestra el login con la URL pública fija.
+- Con Funnel abierto, por el camino público real (DNS externo → relay de Funnel): `/actuator/health` responde `UP`, `/api/v1/me` sin token da 401 y el login redirige a Steam con `realm` y `return_to` públicos. Después se cerró el puerto 10000.
+
+**Qué NO se verificó**
+- El instalador de Windows no se abrió en un Windows real (no hay uno a mano ni Wine). Lo va a probar el amigo.
+- Un login real completo por Funnel (necesita una persona en Steam).
+
 ## 14 dic 2026: modo grupo en la app (Mes 1, hito 7)
 
 **Hecho**
