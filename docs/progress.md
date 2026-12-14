@@ -1,5 +1,32 @@
 # Progreso
 
+## 14 dic 2026: descubrimiento, precios verificados y prueba con datos reales (Mes 1, hito 5)
+
+**Hecho (commit 7441ce4, la nota no se había escrito)**
+- **Catálogo para descubrir:** juegos populares desde SteamSpy (no oficial) y tags de la comunidad con votos (`CATALOG_SEED`, `GAME_TAGS` en la cola). Migración `V5__discovery_and_prices.sql`.
+- **Precios:** USD por región (`cc=ar`) con refresco en lote, historial de precios, cotización oficial desde dolarapi.com e impuestos en `tax_rule`.
+- **Recomendador de descubrimiento** (D-12): solo juegos nuevos (menos de 2 h para todos), afinidad por tags y géneros, calidad (Wilson), filtros de presupuesto en pesos, solo gratis y modo. `GET /api/v1/me/recommendations?mode=&freeOnly=&maxPriceArs=`.
+
+**Arreglos de hoy**
+- **Impuestos (D-04):** Gonza verificó que US$ 10 se pagan $ 20.026 con cualquier tarjeta, o sea oficial × 1,21. V5 había cargado Ganancias 30% + IVA 21% + IIBB 2% (× 1,53, un 26% de más). `V6__only_iva_on_steam.sql` deja solo el IVA. Hay un test con ese caso real.
+- **Juegos sin tags ganaban:** se medían solo por géneros y sacaban afinidad 1 con "Action". Con los datos reales, el top 3 eran Counter-Strike, Morrowind y Dark Souls II, ninguno con tags cargados. Se reprodujo con un test y ahora, si el perfil tiene tags, todos los juegos se miden en la misma escala.
+
+**Verificación**
+- `./mvnw clean verify`: todo en verde (381 tests).
+- **Con la cuenta real de Gonza**, el top 3 pasó a ser Counter-Strike: Source ("Parecido a Counter-Strike 2 (655 horas)"), Saints Row: The Third y Risk of Rain Returns, con precios en pesos que coinciden con la fórmula verificada (US$ 5,69 → $ 11.395).
+- Base local: 2.207 juegos, unos 1.970 con ficha y 1.500 con tags; el resto se completa con el worker corriendo (límites de pedidos de Steam y SteamSpy).
+
+**Qué se vio y queda por mejorar**
+- Tags genéricos ("Multiplayer", "Action") aparecen en "Tiene lo que más jugás" y pesan en la afinidad; conviene ignorarlos o bajarles el peso.
+- Counter-Strike: Source es casi el mismo juego que CS2; tal vez no debería contar como "descubrir" (misma franquicia).
+- FC 27, Arena Breakout y MARVEL SNAP no tenían tags al momento de la prueba, así que el perfil de Gonza todavía no los refleja del todo.
+
+**Pendiente**
+1. Que Gonza confirme D-12 (¿hace falta también la variante "lo de siempre"?).
+2. Cliente de escritorio (Electron + React): plan primero.
+3. Probar el modo grupo con un amigo real.
+4. Base de benchmarks de hardware.
+
 ## 14 dic 2026: revisión, arreglos y recomendador nivel 1 (Mes 1, hito 4)
 
 **Revisión del código hecho hasta ahora (arreglos)**

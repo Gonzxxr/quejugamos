@@ -8,19 +8,21 @@ import org.junit.jupiter.api.Test;
 
 class ArsConverterTest {
 
-    private static final ArsConverter CONVERTER = new ArsConverter(new BigDecimal("1655"), new BigDecimal("0.53"), Instant.EPOCH);
+    private static final ArsConverter CONVERTER = new ArsConverter(new BigDecimal("1655"), new BigDecimal("0.21"), Instant.EPOCH);
 
     @Test
-    void appliesTheOfficialRateAndTheTaxesWithoutCompoundingThem() {
-        // US$ 4,99 x 1.655 x 1,53 = 12.635,43 -> 12.635
-        assertThat(CONVERTER.toArs(499).orElseThrow().pesos()).isEqualTo(12_635);
+    void appliesTheOfficialRateAndTheTaxes() {
+        // Precio real (14 dic 2026): US$ 10 x 1.655 x 1,21 = 20.025,5 -> 20.026
+        assertThat(CONVERTER.toArs(1000).orElseThrow().pesos()).isEqualTo(20_026);
+        // US$ 4,99 x 1.655 x 1,21 = 9.992,72 -> 9.993
+        assertThat(CONVERTER.toArs(499).orElseThrow().pesos()).isEqualTo(9_993);
     }
 
     @Test
-    void isNotTheSameAsCompoundingOverTheCardRate() {
-        // Dolar tarjeta (1.655 x 1,30) x 1,23 daria 4,5% mas: esa formula cobra impuesto sobre impuesto.
-        long compounded = Math.round(4.99 * 1655 * 1.30 * 1.23);
-        assertThat(CONVERTER.toArs(499).orElseThrow().pesos()).isLessThan(compounded);
+    void severalTaxesAddOverTheSameBaseInsteadOfCompounding() {
+        ArsConverter twoTaxes = new ArsConverter(new BigDecimal("1000"), new BigDecimal("0.23"), Instant.EPOCH);
+        // US$ 10 x 1.000 x 1,23 = 12.300 (compuesto seria 1,21 x 1,02 = 12.342)
+        assertThat(twoTaxes.toArs(1000).orElseThrow().pesos()).isEqualTo(12_300);
     }
 
     @Test
@@ -29,7 +31,7 @@ class ArsConverterTest {
 
         assertThat(price.pesos()).isZero();
         assertThat(price.usdArsRate()).isEqualByComparingTo("1655");
-        assertThat(price.totalTaxRate()).isEqualByComparingTo("0.53");
+        assertThat(price.totalTaxRate()).isEqualByComparingTo("0.21");
     }
 
     @Test

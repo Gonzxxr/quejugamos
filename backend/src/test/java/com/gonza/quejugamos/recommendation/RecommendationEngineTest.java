@@ -53,6 +53,28 @@ class RecommendationEngineTest {
     }
 
     @Test
+    void aGameWithoutTagsDoesNotBeatOneThatMatchesMyTags() {
+        // Caso real (14 dic 2026): con las tags todavia sin cargar, un juego de accion sin tags sacaba afinidad 1,0
+        // (solo generos) y le ganaba a uno con tags parecidos, que se mide en otra escala (70% tags + 30% generos).
+        Candidate untagged = game(4, "Accion sin tags", PVP_ONLINE, tags(), "Action");
+
+        List<ScoredGame> result = solo(List.of(untagged, BROTATO), RecommendationFilters.NONE);
+
+        assertThat(names(result).get(0)).isEqualTo("Brotato");
+        assertThat(result.get(1).playerScores().get(1L)).isLessThan(result.get(0).playerScores().get(1L));
+    }
+
+    @Test
+    void withoutAnyTagsGenresAloneStillRankGames() {
+        Candidate shooter = game(5, "Shooter", PVP_ONLINE, tags(), "Action");
+        Player noTags = player(9, "Sin tags", played(game(200, "Jugado", PVP_ONLINE, tags(), "Action"), 10));
+
+        List<ScoredGame> result = RecommendationEngine.recommend(List.of(noTags), List.of(MANAGER, shooter), RecommendationFilters.NONE, 2);
+
+        assertThat(names(result).get(0)).isEqualTo("Shooter");
+    }
+
+    @Test
     void explainsWhichPlayedGameItResembles() {
         ScoredGame brotato = solo(List.of(BROTATO), RecommendationFilters.NONE).get(0);
 

@@ -114,10 +114,17 @@ public final class RecommendationEngine {
         return new ScoredGame(c, score, perPlayer, Reasons.build(players, c, perPlayer));
     }
 
-    /** Cuanto encaja el juego con lo que juega esta persona, de 0 a 1. */
+    /**
+     * Cuanto encaja el juego con lo que juega esta persona, de 0 a 1.
+     *
+     * <p>Todos los juegos de una misma persona se miden en la misma escala: si su perfil tiene tags, un juego sin
+     * tags (todavia sin cargar) suma 0 en la parte de tags en vez de medirse solo por generos. Si no, un genero
+     * amplio como "Action" le daria afinidad 1 y le ganaria a juegos que si se parecen a lo que juega.
+     * Solo cuando la persona no tiene ningun tag se usan los generos solos, para todos por igual.
+     */
     static double affinity(Player p, Candidate c) {
         double genres = c.genres().stream().mapToDouble(p.taste()::genreWeight).average().orElse(0);
-        if (c.tags().isEmpty() || p.taste().tagWeights().isEmpty()) {
+        if (p.taste().tagWeights().isEmpty()) {
             return genres;
         }
         return TAG_WEIGHT * TagVector.cosine(p.taste().tagWeights(), c.tags().weights()) + GENRE_WEIGHT * genres;

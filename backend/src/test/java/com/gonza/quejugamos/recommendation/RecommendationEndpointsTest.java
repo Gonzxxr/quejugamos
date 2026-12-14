@@ -42,7 +42,7 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
         seed.tags(brotato, "Roguelike", "Bullet Hell", "Arena Shooter").price(brotato, 499, 0);
         long manager = seed.game("Football Manager", false, "single", "Simulation", "Sports");
         seed.tags(manager, "Sports", "Management").price(manager, 5999, 0);
-        // 1.000 pesos por dolar y 53% de impuestos: US$ 4,99 son $ 7.635 y US$ 59,99 son $ 91.785.
+        // 1.000 pesos por dolar y 21% de IVA: US$ 4,99 son $ 6.038 y US$ 59,99 son $ 72.588.
         seed.usdArs("1000");
     }
 
@@ -58,11 +58,11 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.mode").value("SOLO"))
                 .andExpect(jsonPath("$.items[0].name").value("Brotato"))
                 .andExpect(jsonPath("$.items[0].price.usdCents").value(499))
-                .andExpect(jsonPath("$.items[0].price.ars").value(7635))
+                .andExpect(jsonPath("$.items[0].price.ars").value(6038))
                 .andExpect(jsonPath("$.items[0].price.free").value(false))
                 .andExpect(jsonPath("$.items[0].tags[0]").value("Roguelike"))
                 .andExpect(jsonPath("$.items[0].reasons").value(hasItem("Parecido a Vampire Survivors (47 horas)")))
-                .andExpect(jsonPath("$.items[0].reasons").value(hasItem("US$ 4,99 · ≈ $ 7.635 con impuestos")))
+                .andExpect(jsonPath("$.items[0].reasons").value(hasItem("US$ 4,99 · ≈ $ 6.038 con impuestos")))
                 .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Vampire Survivors"))));
     }
 

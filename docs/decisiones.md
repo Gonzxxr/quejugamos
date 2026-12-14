@@ -33,9 +33,8 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Confirmado por Gonza (13 dic 2026):** Steam ya maneja todo en USD en Argentina, no hay precio en ARS. El dato crudo siempre es USD.
 - **Impuestos encontrados por Gonza (13 dic 2026):** IVA 21% más la percepción de Ingresos Brutos (IIBB) de la provincia. En Buenos Aires es 2%, así que el recargo ronda el **23%**. Es el punto de partida para cargar `tax_rule`.
 - **Decisión de Gonza (13 dic 2026):** se usa **directamente el IIBB de Buenos Aires (2%)**, sin selector de provincia. La columna `jurisdiction` de `tax_rule` queda para poder sumar provincias más adelante (`AR` para IVA, `AR-B` para Buenos Aires).
-- **Cotización:** se usa el **dólar tarjeta**.
-- **Pendiente de verificar antes de mostrar el ARS:** si hay otra percepción además de IVA e IIBB (por ejemplo de Ganancias) vigente hoy. Se comprueba comparando con el precio final real de un juego en Steamcito o en el resumen de la tarjeta.
-
+- **Cotización:** se usa el **dólar oficial** (venta, de dolarapi.com). Los recargos van todos en `tax_rule`, sobre la misma base, sin componerse.
+- **Verificado por Gonza (14 dic 2026), reemplaza lo anterior:** US$ 10 en Steam se pagan **$ 20.026 con cualquier tarjeta**, con el oficial a 1.655. `10 × 1.655 × 1,21 = 20.025,5`: hoy **solo se cobra el IVA del 21%**. Ni la percepción de Ganancias (30%) ni la de IIBB Buenos Aires (2%) están en ese precio. La migración V5 las había cargado (el "dólar tarjeta" como oficial + 30%) y V6 las borra: fueron una carga equivocada, no impuestos que vencieron. Si vuelve alguno, se agrega una fila nueva con su `applies_from`. Un test fija este caso real (US$ 10 → $ 20.026).
 ## D-05: Cola de trabajos en Postgres y patrón outbox; sin Kafka por ahora
 - **Fecha:** 13 dic 2026 · **Estado:** vigente
 - **Decisión:** la cola es una tabla `sync_job` consumida con `FOR UPDATE SKIP LOCKED`. Los eventos de dominio se escriben en `outbox_event` dentro de la misma transacción que el cambio.
@@ -82,8 +81,9 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Decisión:** para recomendar en grupo hay que estar en una sala; se entra con un código de 6 caracteres que vence a las 24 h. Entrar es aceptar que el grupo vea las horas de cada uno en las razones.
 - **Motivo:** permitir recomendar con ids de cualquier usuario expondría bibliotecas ajenas sin consentimiento. Para quien no es integrante, la sala no existe (404). Los códigos incorrectos se limitan a 10 cada 10 minutos por usuario.
 
-## D-12 (pendiente de decidir): Qué es "recomendar" en modo solo
-- **Fecha:** 14 dic 2026 · **Estado:** abierta
-- **Lo que pasa hoy:** con los datos reales de Gonza, el top 3 solo son sus tres juegos más jugados (CS2, ROB RUN, FC 27). Las razones son correctas, pero no descubre nada.
-- **Por qué:** (1) el catálogo solo tiene juegos de bibliotecas cargadas, así que no hay nada nuevo que proponer; (2) el 40% de historial premia lo que ya juega mucho, que para "qué jugamos esta noche" en grupo está bien, pero para descubrir solo no.
-- **Opciones:** cargar al catálogo los juegos más populares de Steam (para tener qué descubrir); y que el modo solo tenga dos variantes: "lo de siempre" y "algo nuevo" (sin peso de historial, priorizando lo que no tiene o tiene sin jugar).
+## D-12: El modo solo propone juegos nuevos, no los que ya jugás
+- **Fecha:** 14 dic 2026 · **Estado:** implementada (commit 7441ce4); **falta que Gonza confirme** si también quiere la variante "lo de siempre"
+- **Problema:** con el nivel 1 original, el top 3 de Gonza eran sus tres juegos más jugados (CS2, ROB RUN, FC 27). Las razones eran correctas, pero no descubría nada.
+- **Lo implementado:** (1) el catálogo se amplía con los juegos más populares de Steam (SteamSpy, no oficial) y sus tags de la comunidad con votos; (2) solo entran juegos **nuevos** para todos (nadie le dedicó más de 2 horas, el mismo umbral que la métrica principal); (3) el puntaje es afinidad por tags (70%) y géneros (30%) contra el perfil de lo que juega, más calidad (Wilson sobre reseñas); un juego que nadie tiene necesita 500 reseñas y 65% de calidad; (4) filtros de presupuesto en pesos, solo gratis y modo (coop o PvP).
+- **Ajuste del 14 dic 2026:** un juego sin tags (todavía sin cargar) se medía solo por géneros y sacaba afinidad 1 con un género amplio como "Action", ganándole a juegos que sí se parecían. Ahora, si el perfil tiene tags, la parte de tags de ese juego cuenta como 0: todos los juegos de una persona se miden en la misma escala.
+- **Queda abierto:** "lo de siempre" (qué jugar esta noche entre lo que ya tengo) no existe hoy como variante.

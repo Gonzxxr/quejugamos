@@ -21,9 +21,17 @@ class PricingIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void theSeededTaxesAreGananciasIvaAndIibbBuenosAires() {
-        assertThat(jdbc.queryForObject("SELECT sum(rate) FROM tax_rule WHERE region = 'AR' AND applies_to IS NULL", BigDecimal.class))
-                .isEqualByComparingTo("0.53");
+    void onlyIvaIsInForce() {
+        // Verificado por Gonza el 14 dic 2026: US$ 10 con cualquier tarjeta = $ 20.026 con el oficial a 1.655 (x 1,21).
+        assertThat(jdbc.queryForList("SELECT name FROM tax_rule WHERE region = 'AR' AND applies_to IS NULL", String.class))
+                .containsExactly("IVA servicios digitales");
+    }
+
+    @Test
+    void tenDollarsCostWhatGonzaPaidWithHisCard() {
+        prices.recordRate("test", new BigDecimal("1655"));
+
+        assertThat(prices.converter().toArs(1000).orElseThrow().pesos()).isEqualTo(20_026);
     }
 
     @Test
@@ -34,7 +42,7 @@ class PricingIntegrationTest extends IntegrationTestBase {
         ArsConverter c = prices.converter();
 
         assertThat(c.usdArsRate()).isEqualByComparingTo("1655");
-        assertThat(c.totalTaxRate()).isEqualByComparingTo("0.53");
+        assertThat(c.totalTaxRate()).isEqualByComparingTo("0.21");
     }
 
     @Test
@@ -46,7 +54,7 @@ class PricingIntegrationTest extends IntegrationTestBase {
                 + "('AR', 'AR', 'Futuro', 0.10, DATE '2099-01-01', NULL), "
                 + "('BR', 'BR', 'Otra region', 0.10, DATE '2020-01-01', NULL)");
         try {
-            assertThat(prices.converter().totalTaxRate()).isEqualByComparingTo("0.53");
+            assertThat(prices.converter().totalTaxRate()).isEqualByComparingTo("0.21");
         } finally {
             jdbc.update("DELETE FROM tax_rule WHERE name IN ('Vencido', 'Futuro', 'Otra region')");
         }

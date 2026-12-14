@@ -118,7 +118,7 @@ Convenciones: claves `bigint` generadas, `timestamptz` siempre en UTC, borrado l
 - `fx_rate(source, pair, rate, observed_at)`  
   cotización del dólar usada para estimar el precio en pesos.
 - `tax_rule(region, jurisdiction, name, rate, applies_from, applies_to)`  
-  impuestos como datos con vigencia, porque cambian. `jurisdiction` permite el IIBB por provincia (`AR` para IVA, `AR-B` para Buenos Aires). Ejemplo de carga inicial: IVA 21% + IIBB 2% (Buenos Aires) ≈ 23%.
+  impuestos como datos con vigencia, porque cambian. `jurisdiction` permite el IIBB por provincia (`AR` para IVA, `AR-B` para Buenos Aires). Vigente (verificado el 14 dic 2026 contra un pago real): solo IVA 21%, sobre el dólar oficial (D-04).
 - El **precio final en ARS no se guarda como dato propio**: se calcula al leer con `base_usd × fx_rate × (1 + Σ tax_rule vigentes)`. Así un cambio de impuestos corrige todos los precios sin migrar nada. Si la consulta pesa, se cachea en Redis.
 - `giveaway(id, game_id, source, url, ends_at)`  
   regalos activos (GamerPower).

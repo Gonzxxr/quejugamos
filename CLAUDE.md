@@ -11,7 +11,7 @@ Proyecto principal de Gonza durante 6 meses (dic 2026 a jun 2027). Hablar en esp
 - Plan completo: ver `docs/plan.md` (exportado del doc "Plan de 6 meses: app para descubrir juegos"; todavía no está en el repo).
 - Arquitectura: `docs/arquitectura.md`. Decisiones y su motivo: `docs/decisiones.md`. Mantenerlos al día cuando algo cambie.
 - Alcance inicial: solo Steam y una sola región (Argentina); el modelo queda abierto a más plataformas.
-- Precios: Steam ya maneja todo en USD (no hay ARS). Se guarda el precio base en USD y el ARS con impuestos se calcula (`USD × dólar × (1 + impuestos vigentes)`), con impuestos como datos en `tax_rule`. Steamcito e Impuestito son extensiones de navegador: solo sirven para verificar, no como fuente (D-04). Impuestos de partida: IVA 21% + percepción IIBB de la provincia (Buenos Aires 2%, total ≈ 23%). Falta verificar qué dólar aplica y si hay otra percepción; hasta confirmarlo, el ARS se marca como estimación.
+- Precios: Steam ya maneja todo en USD (no hay ARS). Se guarda el precio base en USD y el ARS con impuestos se calcula (`USD × dólar × (1 + impuestos vigentes)`), con impuestos como datos en `tax_rule`. Steamcito e Impuestito son extensiones de navegador: solo sirven para verificar, no como fuente (D-04). Verificado con un pago real (14 dic 2026): `USD × dólar oficial × 1,21` (solo IVA 21%, sin Ganancias ni IIBB). El ARS igual se muestra como estimación.
 
 ## Stack
 
