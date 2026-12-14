@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { Channels, type QueJugamosApi } from '../shared/api'
+import { Channels, Events, type QueJugamosApi, type UpdateState } from '../shared/api'
 
 // Lista cerrada: la ventana no recibe ipcRenderer ni nada genérico, solo estas funciones.
 const api: QueJugamosApi = {
@@ -24,7 +24,15 @@ const api: QueJugamosApi = {
   myHardware: () => ipcRenderer.invoke(Channels.myHardware),
   saveHardware: (input) => ipcRenderer.invoke(Channels.saveHardware, input),
   forgetHardware: () => ipcRenderer.invoke(Channels.forgetHardware),
-  gpuCatalog: () => ipcRenderer.invoke(Channels.gpuCatalog)
+  gpuCatalog: () => ipcRenderer.invoke(Channels.gpuCatalog),
+  updateStatus: () => ipcRenderer.invoke(Channels.updateStatus),
+  installUpdate: () => ipcRenderer.invoke(Channels.installUpdate),
+  onUpdateStatus: (listener) => {
+    // Se le pasa a la ventana solo el estado, nunca el evento de IPC (que da acceso a ipcRenderer).
+    const handler = (_event: unknown, state: UpdateState) => listener(state)
+    ipcRenderer.on(Events.updateStatus, handler)
+    return () => ipcRenderer.removeListener(Events.updateStatus, handler)
+  }
 }
 
 contextBridge.exposeInMainWorld('api', api)

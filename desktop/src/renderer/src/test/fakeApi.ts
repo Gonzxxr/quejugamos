@@ -56,6 +56,9 @@ export function result(items: RecommendationItem[], message: string | null = nul
 /** `window.api` falso: cada función es un mock que el test puede reconfigurar. */
 export type FakeApi = Record<keyof QueJugamosApi, Mock>
 
+/** Para simular avisos de actualización desde el proceso principal en los tests. */
+export const updateListeners: ((s: unknown) => void)[] = []
+
 export function installApi(over: Partial<FakeApi> = {}): FakeApi {
   const api: FakeApi = {
     session: vi.fn().mockResolvedValue(ok(ME)),
@@ -79,6 +82,12 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     myHardware: vi.fn().mockResolvedValue(ok(null)),
     saveHardware: vi.fn().mockResolvedValue(ok(PC)),
     forgetHardware: vi.fn().mockResolvedValue(ok(undefined)),
+    updateStatus: vi.fn().mockResolvedValue({ kind: 'idle', currentVersion: '0.1.0', enabled: true }),
+    installUpdate: vi.fn().mockResolvedValue(undefined),
+    onUpdateStatus: vi.fn((listener: (s: unknown) => void) => {
+      updateListeners.push(listener)
+      return () => updateListeners.splice(updateListeners.indexOf(listener), 1)
+    }),
     gpuCatalog: vi.fn().mockResolvedValue(ok([
       { tier: 8, vendor: 'NVIDIA', name: 'GeForce GTX 980/1060/1650 Super/1660' },
       { tier: 9, vendor: 'AMD', name: 'Radeon RX Vega 64 / RX 5600 XT/5700 / RX 6600' }

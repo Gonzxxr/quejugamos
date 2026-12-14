@@ -163,6 +163,11 @@ export interface Room {
   latest: RoomLatest | null
 }
 
+/** Estado de la autoactualización (D-18). `enabled` es false en desarrollo. */
+export type UpdateState =
+  | { kind: 'idle'; currentVersion: string; enabled: boolean }
+  | { kind: 'downloading' | 'ready'; version: string; currentVersion: string; enabled: boolean }
+
 export interface QueJugamosApi {
   /** Al abrir la app: recupera la sesión guardada. `null` si no hay. */
   session(): Promise<Result<Me | null>>
@@ -202,7 +207,17 @@ export interface QueJugamosApi {
   saveHardware(input: HardwareInput): Promise<Result<PcHardware>>
   forgetHardware(): Promise<Result<void>>
   gpuCatalog(): Promise<Result<GpuOption[]>>
+
+  // --- Actualizaciones ---
+  updateStatus(): Promise<UpdateState>
+  /** Cierra, instala la versión bajada y vuelve a abrir. */
+  installUpdate(): Promise<void>
+  /** Avisos del proceso principal cuando cambia el estado. Devuelve cómo dejar de escuchar. */
+  onUpdateStatus(listener: (state: UpdateState) => void): () => void
 }
+
+/** Lo que implementa el proceso principal: todo menos las suscripciones a eventos, que arma el preload. */
+export type MainApi = Omit<QueJugamosApi, 'onUpdateStatus'>
 
 /** Nombres de los canales IPC. Un canal por función, nada genérico. */
 export const Channels = {
@@ -227,5 +242,12 @@ export const Channels = {
   myHardware: 'qj:my-hardware',
   saveHardware: 'qj:save-hardware',
   forgetHardware: 'qj:forget-hardware',
-  gpuCatalog: 'qj:gpu-catalog'
-} as const satisfies Record<keyof QueJugamosApi, string>
+  gpuCatalog: 'qj:gpu-catalog',
+  updateStatus: 'qj:update-status',
+  installUpdate: 'qj:install-update'
+} as const satisfies Record<keyof MainApi, string>
+
+/** Avisos del proceso principal a la ventana (no son pedidos). */
+export const Events = {
+  updateStatus: 'qj:event-update-status'
+} as const

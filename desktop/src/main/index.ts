@@ -1,11 +1,12 @@
 import { cpus, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, clipboard, ipcMain, safeStorage, session as electronSession, shell } from 'electron'
-import { Channels, type QueJugamosApi } from '../shared/api'
+import { Channels, Events, type MainApi } from '../shared/api'
 import { Session } from './api/session'
 import { AppService } from './app'
 import { TokenStore } from './auth/tokenStore'
 import { apiUrl } from './config'
+import { Updates } from './updater'
 import { installedRamMb } from './ramRound'
 
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
@@ -61,14 +62,14 @@ function lockDown() {
   electronSession.defaultSession.setPermissionCheckHandler(() => false)
 }
 
-function registerIpc(api: QueJugamosApi) {
+function registerIpc(api: MainApi) {
   // Solo se atienden pedidos de nuestra ventana principal.
-  const handle = <K extends keyof QueJugamosApi>(name: K) =>
+  const handle = <K extends keyof MainApi>(name: K) =>
     ipcMain.handle(Channels[name], (event, ...args: unknown[]) => {
       if (!win || event.sender !== win.webContents) throw new Error('Origen no permitido')
       return (api[name] as (...a: unknown[]) => unknown)(...args)
     })
-  for (const name of Object.keys(Channels) as (keyof QueJugamosApi)[]) handle(name)
+  for (const name of Object.keys(Channels) as (keyof MainApi)[]) handle(name)
 }
 
 const PCI_VENDORS: Record<number, string> = { 0x10de: 'NVIDIA', 0x1002: 'AMD', 0x8086: 'Intel' }
@@ -103,8 +104,22 @@ if (!app.requestSingleInstanceLock()) {
     win?.focus()
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     lockDown()
+    // Solo en la app instalada (no en desarrollo ni en las pruebas). QJ_DISABLE_UPDATES=1 la apaga.
+    // electron-updater es CommonJS: según cómo lo empaquete Node, llega como export con nombre o dentro de default.
+    const updaterModule = (await import('electron-updater')) as unknown as {
+      autoUpdater?: import('electron-updater').AppUpdater
+      default?: { autoUpdater: import('electron-updater').AppUpdater }
+    }
+    const autoUpdater = (updaterModule.autoUpdater ?? updaterModule.default?.autoUpdater)!
+    const updates = new Updates(
+      autoUpdater,
+      app.getVersion(),
+      app.isPackaged && process.env['QJ_DISABLE_UPDATES'] !== '1',
+      (state) => win?.webContents.send(Events.updateStatus, state),
+      (message) => console.warn(message)
+    )
     const store = new TokenStore(safeStorage, join(app.getPath('userData'), 'session.bin'))
     const service = new AppService(
       new Session(apiUrl, store),
@@ -116,10 +131,12 @@ if (!app.requestSingleInstanceLock()) {
         win?.focus()
       },
       (text) => clipboard.writeText(text),
-      readLocalSystem
+      readLocalSystem,
+      updates
     )
     registerIpc(service)
     win = createWindow()
+    updates.start()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) win = createWindow()

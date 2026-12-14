@@ -10,6 +10,13 @@ files:
   - out/**/*
   - package.json
 asar: true
+# Autoactualización (D-18): la app instalada busca versiones nuevas en este repo público (solo instaladores).
+# electron-builder genera latest.yml / latest-linux.yml; los publica scripts/publicar-version.sh.
+publish:
+  provider: github
+  owner: Gonzxxr
+  repo: quejugamos-releases
+  releaseType: release
 linux:
   target: AppImage
   category: Game

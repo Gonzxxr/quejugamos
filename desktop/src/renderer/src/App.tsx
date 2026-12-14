@@ -5,6 +5,7 @@ import type { ApiError, Me, PcHardware } from '@shared/api'
 import { AmbientBackground } from './components/AmbientBackground'
 import { Button } from './components/Button'
 import { PcSheet } from './components/PcSheet'
+import { UpdateBanner, useUpdates } from './components/UpdateBanner'
 import { Sidebar, type Route } from './components/Sidebar'
 import { Spinner } from './components/Spinner'
 import { ToastProvider } from './components/Toast'
@@ -29,6 +30,7 @@ export function App() {
   const [backdrop, setBackdrop] = useState<string | null>(null)
   const [pc, setPc] = useState<PcHardware | null | undefined>(undefined)
   const [pcSheet, setPcSheet] = useState(false)
+  const updates = useUpdates()
 
   const boot = useCallback(async () => {
     setAuth({ status: 'booting' })
@@ -96,7 +98,7 @@ export function App() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={spring.smooth}
               >
-                <Sidebar me={auth.me} route={route} onNavigate={setRoute} onLogout={() => void logout()} />
+                <Sidebar me={auth.me} route={route} onNavigate={setRoute} onLogout={() => void logout()} version={updates?.currentVersion} />
                 <main className="content">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -114,6 +116,7 @@ export function App() {
               </motion.div>
             )}
           </AnimatePresence>
+          <UpdateBanner state={updates} />
           <PcSheet
             open={pcSheet && auth.status === 'in'}
             onClose={() => setPcSheet(false)}

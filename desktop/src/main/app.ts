@@ -6,12 +6,13 @@ import type {
   LocalSystem,
   PcHardware,
   Me,
-  QueJugamosApi,
   RecommendationFilters,
   RecommendationResult,
   Result,
+  MainApi,
   Room,
-  SyncState
+  SyncState,
+  UpdateState
 } from '../shared/api'
 import type { Session } from './api/session'
 import { loginWithSteam, type LoginDeps } from './auth/login'
@@ -20,7 +21,7 @@ import { loginWithSteam, type LoginDeps } from './auth/login'
  * Implementación de `window.api` en el proceso principal, sin depender de Electron (se prueba con un backend falso).
  * Valida lo que llega de la ventana: aunque es nuestro código, se trata como entrada no confiable.
  */
-export class AppService implements QueJugamosApi {
+export class AppService implements MainApi {
   private loginAbort: AbortController | null = null
 
   constructor(
@@ -30,8 +31,16 @@ export class AppService implements QueJugamosApi {
     /** Para traer la ventana al frente cuando el usuario vuelve del navegador. */
     private readonly onLoginReturn: () => void = () => {},
     private readonly writeClipboard: (text: string) => void = () => {},
-    private readonly readSystem: () => Promise<LocalSystem> = async () => ({ cpu: null, ramMb: null, gpuVendors: [] })
+    private readonly readSystem: () => Promise<LocalSystem> = async () => ({ cpu: null, ramMb: null, gpuVendors: [] }),
+    private readonly updates: { current(): UpdateState; install(): void } = {
+      current: () => ({ kind: 'idle', currentVersion: '0.0.0', enabled: false }),
+      install: () => {}
+    }
   ) {}
+
+  updateStatus = async (): Promise<UpdateState> => this.updates.current()
+
+  installUpdate = async (): Promise<void> => this.updates.install()
 
   session = async (): Promise<Result<Me | null>> => {
     const restored = await this.http.restore()

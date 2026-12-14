@@ -39,5 +39,8 @@
     "vitest": "^5.1.2"
   },
   "author": "Gonza",
-  "desktopName": "quejugamos.desktop"
+  "desktopName": "quejugamos.desktop",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

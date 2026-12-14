@@ -37,11 +37,18 @@ jobs:
           - os: windows-latest
             target: --win nsis
             artifact: QueJugamos-Windows
-            path: desktop/dist/*.exe
+            # El instalador y lo que usa la autoactualización (latest.yml y el .blockmap para bajar solo lo que cambió).
+            path: |
+              desktop/dist/*.exe
+              desktop/dist/*.exe.blockmap
+              desktop/dist/latest.yml
           - os: ubuntu-latest
             target: --linux AppImage
             artifact: QueJugamos-Linux
-            path: desktop/dist/*.AppImage
+            path: |
+              desktop/dist/*.AppImage
+              desktop/dist/*.AppImage.blockmap
+              desktop/dist/latest-linux.yml
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -66,4 +73,5 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.path }}
+          if-no-files-found: error
           retention-days: 14

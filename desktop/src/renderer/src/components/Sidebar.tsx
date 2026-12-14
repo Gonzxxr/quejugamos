@@ -18,10 +18,12 @@ interface Props {
   route: Route
   onNavigate: (r: Route) => void
   onLogout: () => void
+  /** Versión de la app, para cuando alguien reporte un problema. */
+  version?: string
 }
 
 /** Barra lateral translúcida, como la de Música o Finder. */
-export function Sidebar({ me, route, onNavigate, onLogout }: Props) {
+export function Sidebar({ me, route, onNavigate, onLogout, version }: Props) {
   return (
     <nav className="sidebar glass" aria-label="Secciones">
       <div className="sidebar-top drag">
@@ -50,7 +52,7 @@ export function Sidebar({ me, route, onNavigate, onLogout }: Props) {
         <Avatar name={me.displayName} url={me.avatarUrl} size={34} />
         <div className="sidebar-user-text">
           <span className="t-headline sidebar-user-name">{me.displayName}</span>
-          <span className="t-footnote secondary">Steam</span>
+          <span className="t-footnote secondary">Steam{version ? ` · v${version}` : ''}</span>
         </div>
         <button type="button" className="icon-btn" onClick={onLogout} aria-label="Cerrar sesión" title="Cerrar sesión">
           <LogOut size={16} aria-hidden="true" />
