@@ -1,6 +1,6 @@
+dist/
 node_modules/
 out/
-dist/
-test-results/
 playwright-report/
+test-results/
 *.tsbuildinfo

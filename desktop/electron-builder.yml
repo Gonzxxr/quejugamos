@@ -1,0 +1,26 @@
+# Instaladores para probar con amigos (sin firma: Windows muestra un aviso la primera vez).
+# La URL del backend queda fija al compilar con MAIN_VITE_API_URL (ver src/main/config.ts).
+appId: com.gonza.quejugamos
+productName: QuéJugamos
+executableName: quejugamos
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asar: true
+linux:
+  target: AppImage
+  category: Game
+  syncDesktopName: true
+  artifactName: QueJugamos-${version}.${ext}
+  icon: build/icon.png
+win:
+  target: nsis
+  artifactName: QueJugamos-Setup-${version}.${ext}
+  icon: build/icon.png
+nsis:
+  oneClick: true
+  perMachine: false
+  shortcutName: QuéJugamos

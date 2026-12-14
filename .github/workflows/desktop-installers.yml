@@ -1,0 +1,69 @@
+# Instaladores de la app de escritorio para probar con amigos (Windows y Linux).
+# Se corre a mano (Actions > "Instaladores de escritorio" > Run workflow) o con un tag desktop-v*.
+# La URL del backend se fija al compilar desde la variable del repositorio QJ_API_URL.
+name: Instaladores de escritorio
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: desktop
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    needs: checks
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win nsis
+            artifact: QueJugamos-Windows
+            path: desktop/dist/*.exe
+          - os: ubuntu-latest
+            target: --linux AppImage
+            artifact: QueJugamos-Linux
+            path: desktop/dist/*.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Compilar con la URL del backend
+        run: npx electron-vite build
+        env:
+          MAIN_VITE_API_URL: ${{ vars.QJ_API_URL }}
+      - name: Verificar que la URL quedó adentro
+        shell: bash
+        run: |
+          test -n "${{ vars.QJ_API_URL }}" || { echo "Falta la variable QJ_API_URL del repositorio"; exit 1; }
+          grep -q "${{ vars.QJ_API_URL }}" out/main/index.js
+      - name: Empaquetar
+        run: npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          retention-days: 14
