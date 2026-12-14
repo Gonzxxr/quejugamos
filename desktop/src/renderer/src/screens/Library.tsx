@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LibraryItem } from '@shared/api'
 import { Button } from '../components/Button'
 import { Cover } from '../components/Cover'
+import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../components/Toast'
 import { api, errorMessage } from '../lib/api'
 import { formatCount, formatPlaytime, formatWait } from '../lib/format'
@@ -57,77 +58,77 @@ export function Library() {
 
   return (
     <>
-      <header className="page-header drag">
-        <div className="page-header-text">
-          <h1 className="t-large-title">Biblioteca</h1>
-          <p className="t-body secondary tabular" aria-live="polite">
-            {state.status === 'ready' && games.length > 0
-              ? `${formatCount(games.length)} ${games.length === 1 ? 'juego' : 'juegos'} · ${formatPlaytime(totalMinutes)} jugadas`
-              : 'Tus juegos de Steam'}
-          </p>
-        </div>
-        <SyncButton sync={sync} onSync={() => void requestSync()} />
-      </header>
+      <PageHeader
+        title="Biblioteca"
+        subtitle={
+          state.status === 'ready' && games.length > 0
+            ? `${formatCount(games.length)} ${games.length === 1 ? 'juego' : 'juegos'} · ${formatPlaytime(totalMinutes)} jugadas`
+            : 'Tus juegos de Steam'
+        }
+        actions={<SyncButton sync={sync} onSync={() => void requestSync()} />}
+      />
 
-      {state.status === 'loading' && <GridSkeleton />}
+      <div className="page-body">
+        {state.status === 'loading' && <GridSkeleton />}
 
-      {state.status === 'error' && state.error.kind !== 'unauthenticated' && (
-        <div className="notice glass">
-          <span className="notice-icon"><WifiOff size={26} aria-hidden="true" /></span>
-          <h2 className="t-title-3">No pudimos cargar tu biblioteca</h2>
-          <p className="secondary t-callout">{errorMessage(state.error)}</p>
-          <Button variant="primary" onClick={() => void reload()}>Reintentar</Button>
-        </div>
-      )}
+        {state.status === 'error' && state.error.kind !== 'unauthenticated' && (
+          <div className="notice glass">
+            <span className="notice-icon"><WifiOff size={26} aria-hidden="true" /></span>
+            <h2 className="t-title-3">No pudimos cargar tu biblioteca</h2>
+            <p className="secondary t-callout">{errorMessage(state.error)}</p>
+            <Button variant="primary" onClick={() => void reload()}>Reintentar</Button>
+          </div>
+        )}
 
-      {state.status === 'ready' && games.length === 0 && (
-        <div className="notice glass">
-          <span className="notice-icon">{isPrivate ? <EyeOff size={26} aria-hidden="true" /> : <Inbox size={26} aria-hidden="true" />}</span>
-          <h2 className="t-title-3">{isPrivate ? 'Tu perfil de Steam es privado' : 'Todavía no hay juegos'}</h2>
-          <p className="secondary t-callout">
-            {isPrivate
-              ? 'En Steam, andá a Perfil → Editar perfil → Privacidad y poné "Detalles del juego" en Público. Después sincronizá.'
-              : 'Sincronizá para traer tu biblioteca de Steam. Tarda unos segundos.'}
-          </p>
-        </div>
-      )}
+        {state.status === 'ready' && games.length === 0 && (
+          <div className="notice glass">
+            <span className="notice-icon">{isPrivate ? <EyeOff size={26} aria-hidden="true" /> : <Inbox size={26} aria-hidden="true" />}</span>
+            <h2 className="t-title-3">{isPrivate ? 'Tu perfil de Steam es privado' : 'Todavía no hay juegos'}</h2>
+            <p className="secondary t-callout">
+              {isPrivate
+                ? 'En Steam, andá a Perfil → Editar perfil → Privacidad y poné "Detalles del juego" en Público. Después sincronizá.'
+                : 'Sincronizá para traer tu biblioteca de Steam. Tarda unos segundos.'}
+            </p>
+          </div>
+        )}
 
-      {state.status === 'ready' && games.length > 0 && (
-        <>
-          {recent.length > 0 && (
-            <section className="shelf" aria-labelledby="recent-title">
-              <h2 id="recent-title" className="t-title-2 shelf-title">Jugado hace poco</h2>
-              <div className="recent-row">
-                {recent.map((g, i) => (
-                  <motion.article
-                    key={g.gameId}
-                    className="recent-card"
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={stagger(i, 0.06)}
-                    whileHover={{ y: -4, transition: spring.snappy }}
-                  >
-                    <Cover url={g.coverUrl} name={g.name} className="recent-cover" />
-                    <div className="recent-meta">
-                      <h3 className="t-headline">{g.name}</h3>
-                      <p className="t-subhead secondary tabular">{formatPlaytime(g.playtime2WeeksMinutes)} en las últimas dos semanas</p>
-                    </div>
-                  </motion.article>
+        {state.status === 'ready' && games.length > 0 && (
+          <>
+            {recent.length > 0 && (
+              <section className="shelf" aria-labelledby="recent-title">
+                <h2 id="recent-title" className="t-title-2 shelf-title">Jugado hace poco</h2>
+                <div className="recent-row">
+                  {recent.map((g, i) => (
+                    <motion.article
+                      key={g.gameId}
+                      className="recent-card"
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={stagger(i, 0.06)}
+                      whileHover={{ y: -4, transition: spring.snappy }}
+                    >
+                      <Cover url={g.coverUrl} name={g.name} className="recent-cover" />
+                      <div className="recent-meta">
+                        <h3 className="t-headline">{g.name}</h3>
+                        <p className="t-subhead secondary tabular">{formatPlaytime(g.playtime2WeeksMinutes)} en las últimas dos semanas</p>
+                      </div>
+                    </motion.article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="shelf" aria-labelledby="all-title">
+              <h2 id="all-title" className="t-title-2 shelf-title">Todos tus juegos</h2>
+              <ul className="game-grid">
+                {games.map((g, i) => (
+                  <GameTile key={g.gameId} game={g} index={i} />
                 ))}
-              </div>
+              </ul>
             </section>
-          )}
-
-          <section className="shelf" aria-labelledby="all-title">
-            <h2 id="all-title" className="t-title-2 shelf-title">Todos tus juegos</h2>
-            <ul className="game-grid">
-              {games.map((g, i) => (
-                <GameTile key={g.gameId} game={g} index={i} />
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </>
   )
 }

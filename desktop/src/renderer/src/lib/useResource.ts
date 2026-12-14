@@ -13,17 +13,19 @@ export function useResource<T>(load: () => Promise<Result<T>>, deps: unknown[] =
   const [state, setState] = useState<State<T>>({ status: 'loading' })
   const seq = useRef(0)
 
+  /** @returns el resultado, o null si mientras tanto se pidió otra cosa (y este quedó viejo) */
   const reload = useCallback(
-    async (silent = false) => {
+    async (silent = false): Promise<Result<T> | null> => {
       const mine = ++seq.current
       if (!silent) setState({ status: 'loading' })
       const r = await load()
-      if (mine !== seq.current) return
+      if (mine !== seq.current) return null
       if (r.ok) setState({ status: 'ready', data: r.data })
       else {
         onApiError(r.error)
         setState((prev) => (silent && prev.status === 'ready' ? prev : { status: 'error', error: r.error }))
       }
+      return r
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     deps

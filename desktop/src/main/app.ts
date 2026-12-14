@@ -61,8 +61,8 @@ export class AppService implements QueJugamosApi {
 
   syncLibrary = (): Promise<Result<SyncState>> => this.http.post<SyncState>('/api/v1/me/library/sync')
 
-  recommendations = (filters: RecommendationFilters): Promise<Result<RecommendationResult>> => {
-    const query = recommendationQuery(filters)
+  recommendations = (filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>> => {
+    const query = recommendationQuery(filters, limit)
     return this.http.get<RecommendationResult>(`/api/v1/me/recommendations${query}`)
   }
 
@@ -73,15 +73,20 @@ export class AppService implements QueJugamosApi {
 
 const MODES = new Set(['ANY', 'COOP', 'PVP'])
 const MAX_BUDGET = 100_000_000
+export const MIN_LIMIT = 3
+export const MAX_LIMIT = 48
 
 /** Arma el query string validando cada filtro; lo que no tiene sentido se ignora en vez de mandarse. */
-export function recommendationQuery(f: Partial<RecommendationFilters> | null | undefined): string {
+export function recommendationQuery(f: Partial<RecommendationFilters> | null | undefined, limit?: unknown): string {
   const params = new URLSearchParams()
   if (f && typeof f.mode === 'string' && MODES.has(f.mode) && f.mode !== 'ANY') params.set('mode', f.mode)
   if (f?.freeOnly === true) params.set('freeOnly', 'true')
   const budget = f?.maxPriceArs
   if (typeof budget === 'number' && Number.isInteger(budget) && budget >= 0 && budget <= MAX_BUDGET) {
     params.set('maxPriceArs', String(budget))
+  }
+  if (typeof limit === 'number' && Number.isInteger(limit) && limit > MIN_LIMIT && limit <= MAX_LIMIT) {
+    params.set('limit', String(limit))
   }
   const s = params.toString()
   return s ? `?${s}` : ''

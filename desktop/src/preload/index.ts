@@ -10,7 +10,7 @@ const api: QueJugamosApi = {
   sessionPersists: () => ipcRenderer.invoke(Channels.sessionPersists),
   library: () => ipcRenderer.invoke(Channels.library),
   syncLibrary: () => ipcRenderer.invoke(Channels.syncLibrary),
-  recommendations: (filters) => ipcRenderer.invoke(Channels.recommendations, filters)
+  recommendations: (filters, limit) => ipcRenderer.invoke(Channels.recommendations, filters, limit)
 }
 
 contextBridge.exposeInMainWorld('api', api)

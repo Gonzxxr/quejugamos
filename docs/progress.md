@@ -1,5 +1,18 @@
 # Progreso
 
+## 14 dic 2026: encabezado al estilo Apple y "Más para vos"
+
+**Pedido de Gonza:** el título "Para vos" quedaba flotando sin fondo sobre las tarjetas al hacer scroll, y quería más recomendaciones que las tres.
+
+**Hecho**
+- **Encabezado como en las apps de Apple** (`PageHeader`): el título grande se va con el scroll y aparece una barra translúcida con el título chico y las acciones (en la biblioteca, "Sincronizar"). Usa `IntersectionObserver`; respeta los botones de ventana de Windows y Linux.
+- **"Más para vos":** debajo de las 3 principales, una lista de 12 más (portada, mejor motivo, precio). "Ver más" suma de a 15 hasta 48; si el backend devuelve menos de lo pedido, avisa que no hay más. Al cambiar un filtro vuelve a la primera tanda. Las filas se abren con la misma transición que las tarjetas.
+- **Backend:** `GET /api/v1/me/recommendations?limit=` (3 a 48, por defecto 3). Las salas siguen con 3. Cada juego mostrado queda registrado con su posición.
+
+**Verificación**
+- Backend 393 tests; escritorio 68 tests y 3 de punta a punta.
+- Con las 48 recomendaciones reales de Gonza: la lista se ve bien, y se nota más el problema de los tags genéricos: muchas filas dicen "Tiene lo que más jugás: Multiplayer, Shooter, Action".
+
 ## 14 dic 2026: app de escritorio (Mes 1, hito 6)
 
 **Hecho**

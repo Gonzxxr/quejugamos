@@ -5,6 +5,10 @@ import { SessionContext } from '../lib/session'
 import { installApi, ME, ok, rec, result } from '../test/fakeApi'
 import { Recommendations } from './Recommendations'
 
+function many(n: number) {
+  return Array.from({ length: n }, (_, i) => rec(100 + i, `Juego ${i + 1}`))
+}
+
 function renderRecs(onApiError = vi.fn()) {
   return render(
     <SessionContext.Provider value={{ me: ME, onApiError, setBackdrop: vi.fn() }}>
@@ -45,13 +49,59 @@ describe('Para vos', () => {
     await screen.findByText('Brotato')
 
     await userEvent.click(screen.getByRole('radio', { name: 'Cooperativo' }))
-    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'COOP', freeOnly: false, maxPriceArs: null }))
+    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'COOP', freeOnly: false, maxPriceArs: null }, 15))
 
     await userEvent.click(screen.getByRole('radio', { name: '$ 25.000' }))
-    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'COOP', freeOnly: false, maxPriceArs: 25000 }))
+    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'COOP', freeOnly: false, maxPriceArs: 25000 }, 15))
 
     await userEvent.click(screen.getByRole('switch', { name: 'Solo gratis' }))
-    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'COOP', freeOnly: true, maxPriceArs: 25000 }))
+    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'COOP', freeOnly: true, maxPriceArs: 25000 }, 15))
+  })
+
+  it('las 3 primeras van destacadas y el resto en la lista "Más para vos"', async () => {
+    installApi({ recommendations: vi.fn().mockResolvedValue(ok(result(many(15)))) })
+    renderRecs()
+
+    const featured = await screen.findByRole('list', { name: 'Recomendaciones' })
+    expect(within(featured).getAllByRole('button')).toHaveLength(3)
+    const more = screen.getByRole('list', { name: 'Más recomendaciones' })
+    expect(within(more).getAllByRole('button')).toHaveLength(12)
+    expect(within(more).getAllByRole('button')[0]).toHaveTextContent('Juego 4')
+    expect(screen.getByText('12 juegos')).toBeInTheDocument()
+  })
+
+  it('"Ver más" pide la tanda siguiente sin perder lo que ya se ve', async () => {
+    const api = installApi({
+      recommendations: vi.fn().mockResolvedValueOnce(ok(result(many(15)))).mockResolvedValue(ok(result(many(30))))
+    })
+    renderRecs()
+    await screen.findByText('Juego 15')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver más' }))
+
+    expect(await screen.findByText('Juego 30')).toBeInTheDocument()
+    expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'ANY', freeOnly: false, maxPriceArs: null }, 30)
+    expect(api.recommendations).toHaveBeenCalledTimes(2)
+  })
+
+  it('si el backend devuelve menos de lo pedido, no ofrece más', async () => {
+    installApi({ recommendations: vi.fn().mockResolvedValue(ok(result(many(9)))) })
+    renderRecs()
+
+    expect(await screen.findByText('No hay más juegos nuevos con estos filtros.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument()
+  })
+
+  it('al cambiar un filtro vuelve a la primera tanda', async () => {
+    const api = installApi({ recommendations: vi.fn().mockResolvedValue(ok(result(many(15)))) })
+    renderRecs()
+    await screen.findByText('Juego 15')
+    await userEvent.click(screen.getByRole('button', { name: 'Ver más' }))
+    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith(expect.anything(), 30))
+
+    await userEvent.click(screen.getByRole('radio', { name: 'PvP' }))
+
+    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'PVP', freeOnly: false, maxPriceArs: null }, 15))
   })
 
   it('sin resultados muestra la explicación del backend', async () => {

@@ -19,10 +19,10 @@ public class RecommendationController {
 
     /**
      * Juegos nuevos para probar. Filtros opcionales: {@code mode=ANY|COOP|PVP}, {@code freeOnly=true},
-     * {@code maxPriceArs=15000}.
+     * {@code maxPriceArs=15000}, {@code limit=15} (de 3 a 48; por defecto 3).
      */
     @GetMapping("/api/v1/me/recommendations")
     public RecommendationResult solo(@AuthenticationPrincipal Jwt jwt, @Valid RecommendationRequest request) {
-        return recommendations.solo(Long.parseLong(jwt.getSubject()), request.toFilters());
+        return recommendations.solo(Long.parseLong(jwt.getSubject()), request.toFilters(), request.limitOrDefault());
     }
 }

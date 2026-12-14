@@ -51,6 +51,7 @@ export async function startFakeBackend(fixturesDir = join(import.meta.dirname, '
         const data = load(name)
         const max = url.searchParams.get('maxPriceArs')
         if (max) data.items = data.items.filter((i: { price: { free: boolean; ars: number | null } }) => i.price.free || (i.price.ars ?? Infinity) <= Number(max))
+        data.items = data.items.slice(0, Number(url.searchParams.get('limit') ?? 3))
         return send(200, data)
       }
     }

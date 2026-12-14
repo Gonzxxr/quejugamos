@@ -90,7 +90,8 @@ export interface QueJugamosApi {
   sessionPersists(): Promise<boolean>
   library(): Promise<Result<LibraryItem[]>>
   syncLibrary(): Promise<Result<SyncState>>
-  recommendations(filters: RecommendationFilters): Promise<Result<RecommendationResult>>
+  /** `limit`: cuántos juegos (3 a 48). Los 3 primeros son los principales; el resto, la lista larga. */
+  recommendations(filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>>
 }
 
 /** Nombres de los canales IPC. Un canal por función, nada genérico. */

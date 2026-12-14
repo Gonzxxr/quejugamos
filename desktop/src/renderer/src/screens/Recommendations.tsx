@@ -1,11 +1,14 @@
 import { AnimatePresence, LayoutGroup, motion, useIsPresent } from 'motion/react'
-import { Check, Compass, Tag, Users, WifiOff, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Compass, Tag, Users, WifiOff, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type { Mode, RecommendationFilters, RecommendationItem } from '@shared/api'
 import { Button } from '../components/Button'
 import { Cover } from '../components/Cover'
+import { PageHeader } from '../components/PageHeader'
 import { SegmentedControl } from '../components/SegmentedControl'
+import { Spinner } from '../components/Spinner'
 import { Switch } from '../components/Switch'
+import { useToast } from '../components/Toast'
 import { api, errorMessage } from '../lib/api'
 import { formatArs, formatUsd } from '../lib/format'
 import { spring, stagger } from '../lib/motion'
@@ -26,21 +29,42 @@ const BUDGETS = [
 ] as const
 type Budget = (typeof BUDGETS)[number]['value']
 
+/** Primera tanda: las 3 principales y 12 más en la lista. "Ver más" suma de a 15 hasta el tope del backend. */
+const FIRST_BATCH = 15
+const BATCH = 15
+const MAX_LIMIT = 48
+const FEATURED = 3
+
 export function Recommendations() {
   const { setBackdrop } = useSession()
+  const toast = useToast()
   const [mode, setMode] = useState<Mode>('ANY')
   const [freeOnly, setFreeOnly] = useState(false)
   const [budget, setBudget] = useState<Budget>('none')
   const [open, setOpen] = useState<RecommendationItem | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const limit = useRef(FIRST_BATCH)
 
   const filters: RecommendationFilters = {
     mode,
     freeOnly,
     maxPriceArs: BUDGETS.find((b) => b.value === budget)!.pesos
   }
-  const { state, reload } = useResource(() => api().recommendations(filters), [mode, freeOnly, budget])
+  // Al cambiar un filtro se vuelve a la primera tanda (antes del render que dispara el pedido nuevo).
+  const withReset =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      limit.current = FIRST_BATCH
+      set(v)
+    }
+  const { state, reload } = useResource(() => api().recommendations(filters, limit.current), [mode, freeOnly, budget])
 
   const items = state.status === 'ready' ? state.data.items : []
+  const featured = items.slice(0, FEATURED)
+  const more = items.slice(FEATURED)
+  // Si el backend devolvió menos de lo pedido, no hay más con estos filtros.
+  const exhausted = items.length < limit.current || limit.current >= MAX_LIMIT
+
   useEffect(() => {
     if (state.status === 'ready') setBackdrop(items[0]?.coverUrl ?? null)
   }, [state, items, setBackdrop])
@@ -52,67 +76,148 @@ export function Recommendations() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  async function loadMore() {
+    setLoadingMore(true)
+    const previous = limit.current
+    limit.current = Math.min(previous + BATCH, MAX_LIMIT)
+    const r = await reload(true)
+    setLoadingMore(false)
+    if (r && !r.ok) {
+      limit.current = previous
+      if (r.error.kind !== 'unauthenticated') toast(errorMessage(r.error))
+    }
+  }
+
   return (
     <LayoutGroup>
-      <header className="page-header drag">
-        <div className="page-header-text">
-          <h1 className="t-large-title">Para vos</h1>
-          <p className="t-body secondary">Tres juegos nuevos que encajan con lo que jugás.</p>
-        </div>
-      </header>
+      <PageHeader title="Para vos" subtitle="Tres juegos nuevos que encajan con lo que jugás, y más abajo, otros para explorar." />
 
-      <div className="filter-bar glass" role="group" aria-label="Filtros">
-        <SegmentedControl label="Modo de juego" options={MODES} value={mode} onChange={setMode} />
-        <span className="filter-divider" aria-hidden="true" />
-        <Switch label="Solo gratis" checked={freeOnly} onChange={setFreeOnly} />
-        <div className={`filter-budget ${freeOnly ? 'is-muted' : ''}`} aria-disabled={freeOnly}>
-          <span className="t-callout secondary">Hasta</span>
-          <SegmentedControl
-            label="Presupuesto máximo"
-            options={BUDGETS.map(({ value, label }) => ({ value, label }))}
-            value={budget}
-            onChange={setBudget}
-          />
+      <div className="page-body">
+        <div className="filter-bar glass" role="group" aria-label="Filtros">
+          <SegmentedControl label="Modo de juego" options={MODES} value={mode} onChange={withReset(setMode)} />
+          <span className="filter-divider" aria-hidden="true" />
+          <Switch label="Solo gratis" checked={freeOnly} onChange={withReset(setFreeOnly)} />
+          <div className={`filter-budget ${freeOnly ? 'is-muted' : ''}`} aria-disabled={freeOnly}>
+            <span className="t-callout secondary">Hasta</span>
+            <SegmentedControl
+              label="Presupuesto máximo"
+              options={BUDGETS.map(({ value, label }) => ({ value, label }))}
+              value={budget}
+              onChange={withReset(setBudget)}
+            />
+          </div>
         </div>
+
+        {state.status === 'loading' && <CardsSkeleton />}
+
+        {state.status === 'error' && state.error.kind !== 'unauthenticated' && (
+          <div className="notice glass">
+            <span className="notice-icon"><WifiOff size={26} aria-hidden="true" /></span>
+            <h2 className="t-title-3">No pudimos traer recomendaciones</h2>
+            <p className="secondary t-callout">{errorMessage(state.error)}</p>
+            <Button variant="primary" onClick={() => void reload()}>Reintentar</Button>
+          </div>
+        )}
+
+        {state.status === 'ready' && items.length === 0 && (
+          <div className="notice glass">
+            <span className="notice-icon"><Compass size={26} aria-hidden="true" /></span>
+            <h2 className="t-title-3">Nada con estos filtros</h2>
+            <p className="secondary t-callout">
+              {state.data.message ?? 'Probá con otro modo o un presupuesto más alto.'}
+            </p>
+          </div>
+        )}
+
+        {state.status === 'ready' && items.length > 0 && (
+          <>
+            <ol className="rec-grid" aria-label="Recomendaciones">
+              {featured.map((item, i) => (
+                <RecommendationCard key={item.gameId} item={item} rank={i + 1} index={i} onOpen={() => setOpen(item)} />
+              ))}
+            </ol>
+            {state.data.message && <p className="rec-message t-callout secondary">{state.data.message}</p>}
+
+            {more.length > 0 && (
+              <section className="more" aria-labelledby="more-title">
+                <div className="more-header">
+                  <h2 id="more-title" className="t-title-2">Más para vos</h2>
+                  <span className="t-callout secondary tabular">{more.length} juegos</span>
+                </div>
+                <ol className="more-list glass" aria-label="Más recomendaciones">
+                  {more.map((item, i) => (
+                    <MoreRow
+                      key={item.gameId}
+                      item={item}
+                      rank={FEATURED + i + 1}
+                      index={i}
+                      onOpen={() => setOpen(item)}
+                    />
+                  ))}
+                </ol>
+                <div className="more-footer">
+                  {exhausted ? (
+                    <p className="t-callout secondary">No hay más juegos nuevos con estos filtros.</p>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      size="lg"
+                      onClick={() => void loadMore()}
+                      disabled={loadingMore}
+                      icon={loadingMore ? <Spinner size={16} /> : <ChevronDown />}
+                    >
+                      {loadingMore ? 'Buscando…' : 'Ver más'}
+                    </Button>
+                  )}
+                </div>
+              </section>
+            )}
+
+            <p className="rec-fineprint t-footnote secondary">
+              Precios en pesos estimados: dólar oficial más IVA (21%). Steam cobra en dólares.
+            </p>
+          </>
+        )}
       </div>
-
-      {state.status === 'loading' && <CardsSkeleton />}
-
-      {state.status === 'error' && state.error.kind !== 'unauthenticated' && (
-        <div className="notice glass">
-          <span className="notice-icon"><WifiOff size={26} aria-hidden="true" /></span>
-          <h2 className="t-title-3">No pudimos traer recomendaciones</h2>
-          <p className="secondary t-callout">{errorMessage(state.error)}</p>
-          <Button variant="primary" onClick={() => void reload()}>Reintentar</Button>
-        </div>
-      )}
-
-      {state.status === 'ready' && items.length === 0 && (
-        <div className="notice glass">
-          <span className="notice-icon"><Compass size={26} aria-hidden="true" /></span>
-          <h2 className="t-title-3">Nada con estos filtros</h2>
-          <p className="secondary t-callout">
-            {state.data.message ?? 'Probá con otro modo o un presupuesto más alto.'}
-          </p>
-        </div>
-      )}
-
-      {state.status === 'ready' && items.length > 0 && (
-        <>
-          <ol className="rec-grid" aria-label="Recomendaciones">
-            {items.map((item, i) => (
-              <RecommendationCard key={item.gameId} item={item} rank={i + 1} index={i} onOpen={() => setOpen(item)} />
-            ))}
-          </ol>
-          {state.data.message && <p className="rec-message t-callout secondary">{state.data.message}</p>}
-          <p className="rec-fineprint t-footnote secondary">
-            Precios en pesos estimados: dólar oficial más IVA (21%). Steam cobra en dólares.
-          </p>
-        </>
-      )}
 
       <AnimatePresence>{open && <Detail item={open} onClose={() => setOpen(null)} />}</AnimatePresence>
     </LayoutGroup>
+  )
+}
+
+/** Fila de la lista larga: portada chica, nombre, el mejor motivo y el precio. Se abre igual que una tarjeta. */
+function MoreRow({ item, rank, index, onOpen }: { item: RecommendationItem; rank: number; index: number; onOpen: () => void }) {
+  const reason = visibleReasons(item)[0]
+  return (
+    <motion.li
+      className="more-item"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={stagger(index % BATCH, 0.03, 0.35)}
+    >
+      <motion.button
+        type="button"
+        layoutId={`rec-${item.gameId}`}
+        className="more-row"
+        onClick={onOpen}
+        whileTap={{ scale: 0.99 }}
+        transition={spring.smooth}
+        aria-label={`${item.name}: ver por qué`}
+      >
+        <span className="more-rank t-callout secondary tabular" aria-hidden="true">{rank}</span>
+        <motion.div layoutId={`rec-cover-${item.gameId}`} className="more-cover-wrap" transition={spring.smooth}>
+          <Cover url={item.coverUrl} name={item.name} className="more-cover" />
+        </motion.div>
+        <span className="more-text">
+          <motion.span layoutId={`rec-title-${item.gameId}`} className="t-headline more-name" transition={spring.smooth}>
+            {item.name}
+          </motion.span>
+          <span className="t-subhead secondary more-reason">{reason ?? item.genres.slice(0, 3).join(' · ')}</span>
+        </span>
+        <PricePill item={item} />
+        <ChevronRight size={18} className="more-chevron" aria-hidden="true" />
+      </motion.button>
+    </motion.li>
   )
 }
 

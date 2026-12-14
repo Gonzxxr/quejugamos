@@ -47,6 +47,32 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void byDefaultThereAreThreeAndWithALimitThereAreMoreInRankOrder() throws Exception {
+        for (int i = 1; i <= 6; i++) {
+            long g = seed.game("Roguelike " + i, false, "coop", "Action", "Indie");
+            seed.tags(g, "Roguelike", "Bullet Hell").price(g, 299 + i, 0);
+        }
+
+        mvc.perform(get("/api/v1/me/recommendations").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items.length()").value(3));
+        mvc.perform(get("/api/v1/me/recommendations").param("limit", "6").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items.length()").value(6))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.nullValue()));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT max(rank) FROM recommendation_item WHERE recommendation_id = (SELECT max(id) FROM recommendation)",
+                Integer.class)).isEqualTo(6);
+    }
+
+    @Test
+    void theLimitHasBounds() throws Exception {
+        mvc.perform(get("/api/v1/me/recommendations").param("limit", "2").header("Authorization", bearer))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/me/recommendations").param("limit", "49").header("Authorization", bearer))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void requiresAToken() throws Exception {
         mvc.perform(get("/api/v1/me/recommendations")).andExpect(status().isUnauthorized());
     }

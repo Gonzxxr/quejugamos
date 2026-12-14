@@ -138,35 +138,77 @@
   scroll-behavior: smooth;
 }
 .page {
+  min-height: 100%;
+  padding-bottom: var(--s-16);
+}
+/* Mismo ancho para la barra, el encabezado y el contenido */
+.nav-bar-inner,
+.page-header,
+.page-body {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 0 var(--s-10) var(--s-16);
+  padding-left: var(--s-10);
+  padding-right: var(--s-10);
 }
-.page-header {
+
+/* Barra superior: invisible arriba de todo; translúcida con el título chico cuando se scrollea */
+.nav-bar {
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 20;
+  height: var(--titlebar);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color var(--t-base) var(--ease-out),
+    border-color var(--t-base) var(--ease-out),
+    backdrop-filter var(--t-base) var(--ease-out);
+}
+.nav-bar.is-compact {
+  background: rgba(22, 22, 24, 0.72);
+  backdrop-filter: var(--blur);
+  border-bottom-color: var(--hairline);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.nav-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  /* En Windows/Linux, los botones de la ventana se dibujan arriba a la derecha: no taparlos */
+  padding-right: max(var(--s-10), calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + var(--s-4)));
+}
+.nav-title {
+  font-size: 15px;
+}
+.nav-actions {
+  margin-left: auto;
+}
+
+.page-header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--s-6);
-  padding: calc(var(--titlebar) + var(--s-4)) 0 var(--s-6);
+  padding-top: var(--s-2);
+  padding-bottom: var(--s-6);
 }
 .page-header-text {
   display: flex;
   flex-direction: column;
   gap: var(--s-1);
 }
+.page-header-actions {
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+.page-header-actions.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
 .page-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--s-4);
-}
-/* Los botones del sistema (Windows/Linux) quedan arriba a la derecha: el encabezado les deja lugar */
-[data-platform='win32'] .page-header,
-[data-platform='linux'] .page-header {
-  padding-right: 0;
 }
 
 /* ---------- Login ---------- */
@@ -679,4 +721,79 @@
   background: var(--fill-4);
   border: 1px solid var(--hairline);
   color: var(--label);
+}
+
+/* ---------- Para vos: lista larga ---------- */
+.more {
+  margin-top: var(--s-12);
+}
+.more-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--s-4);
+}
+.more-list {
+  list-style: none;
+  padding: var(--s-2);
+  border-radius: var(--r-lg);
+  background: rgba(28, 28, 30, 0.55);
+}
+.more-item + .more-item {
+  position: relative;
+}
+/* Separador fino que arranca después de la portada, como en las listas de iOS */
+.more-item + .more-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 168px;
+  right: var(--s-4);
+  height: 1px;
+  background: var(--hairline);
+}
+.more-row {
+  display: grid;
+  grid-template-columns: 28px 120px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: var(--s-4);
+  width: 100%;
+  padding: var(--s-3) var(--s-4) var(--s-3) var(--s-2);
+  border-radius: var(--r-md);
+  text-align: left;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+.more-row:hover {
+  background: var(--fill-4);
+}
+.more-rank {
+  text-align: right;
+}
+.more-cover {
+  border-radius: 8px;
+}
+.more-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.more-name,
+.more-reason {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more-chevron {
+  color: var(--label-3);
+  transition: transform var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+.more-row:hover .more-chevron {
+  color: var(--label-2);
+  transform: translateX(2px);
+}
+.more-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--s-6);
 }

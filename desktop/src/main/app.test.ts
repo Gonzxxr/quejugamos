@@ -10,6 +10,15 @@ describe('recommendationQuery', () => {
     expect(recommendationQuery({ mode: 'COOP', freeOnly: true, maxPriceArs: 20000 })).toBe('?mode=COOP&freeOnly=true&maxPriceArs=20000')
   })
 
+  it('pide más juegos solo dentro del rango que acepta el backend', () => {
+    const none = { mode: 'ANY' as const, freeOnly: false, maxPriceArs: null }
+    expect(recommendationQuery(none, 15)).toBe('?limit=15')
+    expect(recommendationQuery(none, 3)).toBe('')
+    expect(recommendationQuery(none, 49)).toBe('')
+    expect(recommendationQuery(none, 7.5)).toBe('')
+    expect(recommendationQuery(none, '15')).toBe('')
+  })
+
   it('ignora lo que no tiene sentido en vez de mandarlo', () => {
     const weird = { mode: 'DROP TABLE' as never, freeOnly: 'si' as never, maxPriceArs: -5 }
     expect(recommendationQuery(weird)).toBe('')

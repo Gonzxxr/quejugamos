@@ -1,15 +1,24 @@
 package com.gonza.quejugamos.recommendation;
 
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.PositiveOrZero;
 
 /**
  * Filtros que manda la app (query params en modo solo, cuerpo JSON en una sala).
  *
  * @param maxPriceArs presupuesto por persona, en pesos con impuestos; vacio = sin limite
+ * @param limit       cuantos juegos (modo solo): los 3 principales y, si se piden mas, la lista larga; vacio = 3
  */
 public record RecommendationRequest(
-        RecommendationFilters.Mode mode, Boolean freeOnly, @PositiveOrZero @Max(100_000_000) Long maxPriceArs) {
+        RecommendationFilters.Mode mode,
+        Boolean freeOnly,
+        @PositiveOrZero @Max(100_000_000) Long maxPriceArs,
+        @Min(RecommendationService.COUNT) @Max(RecommendationService.MAX_COUNT) Integer limit) {
+
+    public int limitOrDefault() {
+        return limit == null ? RecommendationService.COUNT : limit;
+    }
 
     public RecommendationFilters toFilters() {
         return new RecommendationFilters(mode, Boolean.TRUE.equals(freeOnly), maxPriceArs);

@@ -20,7 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RecommendationService {
 
+    /** Los principales: lo que se muestra destacado y lo que se recomienda en una sala. */
     static final int COUNT = 3;
+    /** Tope de la lista larga del modo solo. */
+    static final int MAX_COUNT = 48;
 
     private final RecommendationData data;
     private final PriceService prices;
@@ -39,16 +42,26 @@ public class RecommendationService {
 
     @Transactional
     public RecommendationResult solo(long userId, RecommendationFilters filters) {
-        return recommend(userId, null, List.of(userId), filters);
+        return solo(userId, filters, COUNT);
+    }
+
+    /** @param count cuantos juegos, de {@value #COUNT} a {@value #MAX_COUNT}: los principales y despues la lista larga */
+    @Transactional
+    public RecommendationResult solo(long userId, RecommendationFilters filters, int count) {
+        if (count < COUNT || count > MAX_COUNT) {
+            throw new IllegalArgumentException("count fuera de rango: " + count);
+        }
+        return recommend(userId, null, List.of(userId), filters, count);
     }
 
     /** @param memberIds integrantes de la sala; que el que pide sea integrante lo valida la sala */
     @Transactional
     public RecommendationResult forRoom(long roomId, long requestedBy, List<Long> memberIds, RecommendationFilters filters) {
-        return recommend(requestedBy, roomId, memberIds, filters);
+        return recommend(requestedBy, roomId, memberIds, filters, COUNT);
     }
 
-    private RecommendationResult recommend(long requestedBy, Long roomId, List<Long> memberIds, RecommendationFilters filters) {
+    private RecommendationResult recommend(
+            long requestedBy, Long roomId, List<Long> memberIds, RecommendationFilters filters, int count) {
         List<Player> players = data.loadPlayers(memberIds);
         if (players.size() != memberIds.size()) {
             throw new NotFoundException("Usuario", memberIds);
@@ -58,7 +71,7 @@ public class RecommendationService {
                 .map(c -> c.priceUsdCents() == null ? c
                         : c.withPriceArs(converter.toArs(c.priceUsdCents()).map(ArsPrice::pesos).orElse(null)))
                 .toList();
-        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, COUNT);
+        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count);
         boolean group = players.size() > 1;
         long id = save(requestedBy, roomId, group, memberIds, picks);
 
