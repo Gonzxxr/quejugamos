@@ -52,6 +52,16 @@ public final class CatalogSeeder {
         return this;
     }
 
+    /** Requisitos minimos como los trae la tienda (texto); los niveles los calcula RequirementTiers. */
+    public CatalogSeeder requirements(long gameId, String gpuText, String cpuText, Integer ramMb) {
+        jdbc.update("""
+                INSERT INTO game_requirements (game_id, min_gpu_text, min_cpu_text, min_ram_mb) VALUES (?, ?, ?, ?)
+                ON CONFLICT (game_id) DO UPDATE SET min_gpu_text = EXCLUDED.min_gpu_text,
+                    min_cpu_text = EXCLUDED.min_cpu_text, min_ram_mb = EXCLUDED.min_ram_mb, tiers_version = NULL
+                """, gameId, gpuText, cpuText, ramMb);
+        return this;
+    }
+
     public CatalogSeeder reviews(long gameId, int positive, int negative) {
         jdbc.update("UPDATE game SET positive_reviews = ?, negative_reviews = ? WHERE id = ?", positive, negative, gameId);
         return this;

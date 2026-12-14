@@ -80,6 +80,18 @@ class CatalogEnrichmentServiceTest extends IntegrationTestBase {
     }
 
     @Test
+    void theHardwareLevelsAreComputedWhenTheFichaArrives() {
+        long id = game("g");
+
+        service.apply(id, Optional.of(withRequirements(entry(),
+                new Requirements(8192, 1024, "Intel Core i5-4460", "NVIDIA GeForce GTX 960", "Windows 10", "Minimum", null))));
+
+        var req = jdbc.queryForMap("SELECT * FROM game_requirements WHERE game_id = ?", id);
+        assertThat(req).containsEntry("min_gpu_tier", 6).containsEntry("min_gpu_name", "GTX 960").containsEntry("min_cpu_tier", 4);
+        assertThat(req.get("tiers_version")).isEqualTo(com.gonza.quejugamos.hardware.GpuMatcher.standard().version());
+    }
+
+    @Test
     void applyingTheSameFichaTwiceChangesNothing() {
         long id = game("g");
         service.apply(id, Optional.of(entry()));

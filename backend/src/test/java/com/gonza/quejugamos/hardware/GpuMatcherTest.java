@@ -39,6 +39,7 @@ class GpuMatcherTest {
             DirectX 10.1, Shader Model 4 GPU with 1024MB VRAM                              | 2
             DirectX 11 compatible GPU                                                      | 3
             256 MB                                                                         | 1
+            DirectX 8.1 level Graphics Card (requires support for SSE)                     | 1
             1024x768 High Color +                                                          | -1
             NVIDIA® GeForce® GTX 1650 SUPER™                                               | 8
             NVIDIA GeForce RTX 2060 / AMD Radeon RX 5600 XT                                | 9
@@ -55,6 +56,13 @@ class GpuMatcherTest {
             assertThat(m.name()).isEqualTo("Placa con 2 GB");
         });
         assertThat(gpus.requirement("NVIDIA GeForce GTX 960")).hasValueSatisfying(m -> assertThat(m.vendor()).isEqualTo("NVIDIA"));
+    }
+
+    @Test
+    void theLabelLooksLikeTheProductName() {
+        assertThat(gpus.requirement("NVIDIA GTX 1060 6 GB or better")).hasValueSatisfying(m -> assertThat(m.label()).isEqualTo("GTX 1060 6 GB"));
+        assertThat(gpus.requirement("Intel HD Graphics 4400")).hasValueSatisfying(m -> assertThat(m.label()).isEqualTo("HD Graphics 4400"));
+        assertThat(gpus.requirement("GeForce GTX 1650 SUPER")).hasValueSatisfying(m -> assertThat(m.label()).isEqualTo("GTX 1650 Super"));
     }
 
     @Test

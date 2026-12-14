@@ -16,6 +16,11 @@ import java.util.regex.Pattern;
  */
 public final class CpuRating {
 
+    /** Subir al cambiar las reglas: los niveles guardados se recalculan (ver GpuMatcher#version). */
+    static final int RULES_VERSION = 2;
+    static final int MIN_TIER = 1;
+    static final int MAX_TIER = 12;
+
     private static final Pattern CORE_ULTRA = Pattern.compile("core ultra ([579])(?: ?(\\d)\\d{2}[a-z]*)?");
     private static final Pattern INTEL_CORE = Pattern.compile("(?<![a-z0-9])(?:core )?i([3579])(?: ?(\\d{3,5})([a-z]*))?(?![0-9])");
     private static final Pattern RYZEN = Pattern.compile("ryzen ?(?:threadripper )?([3579])(?: (?:pro )?(\\d)\\d{3}([a-z0-9]*))?");
@@ -32,13 +37,18 @@ public final class CpuRating {
     /** El nivel minimo que pide un requisito; si nombra alternativas, alcanza con la mas baja. */
     public static OptionalInt requirement(String raw) {
         List<Integer> all = rateAll(raw);
-        return all.isEmpty() ? genericOrEmpty(raw) : OptionalInt.of(all.stream().mapToInt(Integer::intValue).min().orElseThrow());
+        return all.isEmpty() ? genericOrEmpty(raw) : OptionalInt.of(clamp(all.stream().mapToInt(Integer::intValue).min().orElseThrow()));
+    }
+
+    /** Las reglas suman y restan (generacion + gama - bajo consumo): el resultado siempre queda dentro de la escala. */
+    static int clamp(int tier) {
+        return Math.max(MIN_TIER, Math.min(MAX_TIER, tier));
     }
 
     /** El nivel del procesador de la PC (por ejemplo "12th Gen Intel(R) Core(TM) i5-12400F"). */
     public static OptionalInt ofDetected(String raw) {
         List<Integer> all = rateAll(raw);
-        return all.isEmpty() ? genericOrEmpty(raw) : OptionalInt.of(all.stream().mapToInt(Integer::intValue).max().orElseThrow());
+        return all.isEmpty() ? genericOrEmpty(raw) : OptionalInt.of(clamp(all.stream().mapToInt(Integer::intValue).max().orElseThrow()));
     }
 
     static List<Integer> rateAll(String raw) {

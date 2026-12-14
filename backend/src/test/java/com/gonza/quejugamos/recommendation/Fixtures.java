@@ -46,6 +46,11 @@ final class Fixtures {
                 c.modes(), c.priceUsdCents(), c.discountPercent(), c.priceArs(), positive, negative);
     }
 
+    /** El mismo juego con estos requisitos minimos. */
+    static Candidate needs(Candidate c, MinSpecs specs) {
+        return c.withSpecs(specs);
+    }
+
     static OwnedGameStats played(Candidate c, int hours) {
         return new OwnedGameStats(c.gameId(), c.name(), c.genres(), c.tags(), hours * 60, 0);
     }

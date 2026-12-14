@@ -1,6 +1,7 @@
 package com.gonza.quejugamos.catalog;
 
 import com.gonza.quejugamos.common.NotFoundException;
+import com.gonza.quejugamos.hardware.RequirementTiers;
 import com.gonza.quejugamos.pricing.PriceLookup;
 import com.gonza.quejugamos.pricing.PriceStore;
 import com.gonza.quejugamos.pricing.PricingProperties;
@@ -16,11 +17,13 @@ public class CatalogEnrichmentService {
     private final JdbcClient jdbc;
     private final PriceStore prices;
     private final PricingProperties pricing;
+    private final RequirementTiers tiers;
 
-    public CatalogEnrichmentService(JdbcClient jdbc, PriceStore prices, PricingProperties pricing) {
+    public CatalogEnrichmentService(JdbcClient jdbc, PriceStore prices, PricingProperties pricing, RequirementTiers tiers) {
         this.jdbc = jdbc;
         this.prices = prices;
         this.pricing = pricing;
+        this.tiers = tiers;
     }
 
     /**
@@ -129,6 +132,7 @@ public class CatalogEnrichmentService {
                 .param("cpu", r.cpuText()).param("gpu", r.gpuText()).param("os", r.osText())
                 .param("rawMin", r.rawMinimum()).param("rawRec", r.rawRecommended())
                 .update();
+        tiers.update(gameId, r.gpuText(), r.cpuText());
     }
 
     private static String blankToNull(String s) {

@@ -9,6 +9,7 @@ import java.util.Set;
  * @param priceUsdCents   precio actual en la region; null si es gratis, no se vende o todavia no se conoce
  * @param priceArs        el mismo precio en pesos con impuestos; null si no hay precio o cotizacion
  * @param positiveReviews null si no se conocen las resenas
+ * @param specs           requisitos minimos en niveles; null si no se conocen (D-17)
  */
 public record Candidate(
         long gameId,
@@ -23,16 +24,30 @@ public record Candidate(
         Integer discountPercent,
         Long priceArs,
         Integer positiveReviews,
-        Integer negativeReviews) {
+        Integer negativeReviews,
+        MinSpecs specs) {
 
     public Candidate {
         genres = Set.copyOf(genres);
         tags = tags == null ? TagVector.EMPTY : tags;
     }
 
+    /** Sin requisitos conocidos. */
+    public Candidate(long gameId, String name, boolean free, String coverUrl, Integer metacriticScore, Set<String> genres,
+            TagVector tags, GameModes modes, Integer priceUsdCents, Integer discountPercent, Long priceArs,
+            Integer positiveReviews, Integer negativeReviews) {
+        this(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents, discountPercent, priceArs,
+                positiveReviews, negativeReviews, null);
+    }
+
     public Candidate withPriceArs(Long ars) {
         return new Candidate(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents,
-                discountPercent, ars, positiveReviews, negativeReviews);
+                discountPercent, ars, positiveReviews, negativeReviews, specs);
+    }
+
+    public Candidate withSpecs(MinSpecs minSpecs) {
+        return new Candidate(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents,
+                discountPercent, priceArs, positiveReviews, negativeReviews, minSpecs);
     }
 
     public int totalReviews() {

@@ -22,7 +22,16 @@ public record RecommendationResult(long id, String mode, List<Item> items, Strin
             List<String> ownedBy,
             double score,
             List<String> reasons,
-            List<PlayerScore> players) {
+            List<PlayerScore> players,
+            List<PlayerFit> hardware) {
+    }
+
+    /**
+     * Si corre en la PC de un integrante (D-17). Solo aparecen los que tienen la PC cargada y si se conocen los requisitos.
+     *
+     * @param fit RUNS (corre), TIGHT (puede andar justo) o NO (no llega)
+     */
+    public record PlayerFit(long userId, String fit) {
     }
 
     /**

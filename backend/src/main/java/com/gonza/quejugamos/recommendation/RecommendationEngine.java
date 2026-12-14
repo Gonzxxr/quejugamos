@@ -67,6 +67,9 @@ public final class RecommendationEngine {
         if (!CandidateFilter.isPlayable(c, group) || !matchesMode(c, filters.mode())) {
             return false;
         }
+        if (filters.runsOnly() && players.stream().anyMatch(p -> HardwareFit.check(p.hardware(), c.specs()).fit() == HardwareFit.Fit.NO)) {
+            return false;
+        }
         boolean someoneOwnsIt = false;
         for (Player p : players) {
             OwnedGameStats own = p.library().get(c.gameId());
@@ -111,7 +114,11 @@ public final class RecommendationEngine {
         double min = perPlayer.values().stream().mapToDouble(Double::doubleValue).min().orElse(0);
         double groupAffinity = players.size() == 1 ? mean : 0.5 * mean + 0.5 * min;
         double score = AFFINITY_SHARE * groupAffinity + QUALITY_SHARE * c.quality();
-        return new ScoredGame(c, score, perPlayer, Reasons.build(players, c, perPlayer));
+        Map<Long, HardwareFit> fits = new LinkedHashMap<>();
+        for (Player p : players) {
+            fits.put(p.userId(), HardwareFit.check(p.hardware(), c.specs()));
+        }
+        return new ScoredGame(c, score, perPlayer, Reasons.build(players, c, perPlayer, fits), fits);
     }
 
     /**

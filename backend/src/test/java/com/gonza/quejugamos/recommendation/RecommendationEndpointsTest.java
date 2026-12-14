@@ -64,6 +64,51 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
                 Integer.class)).isEqualTo(6);
     }
 
+    @Autowired
+    com.gonza.quejugamos.hardware.RequirementTiers requirementTiers;
+
+    private void myPc(String gpu, String cpu, int ramMb) throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/hardware")
+                .header("Authorization", bearer).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"gpus\":[\"" + gpu + "\"],\"cpu\":\"" + cpu + "\",\"ramMb\":" + ramMb + "}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void withThePcLoadedEachGameSaysWhetherItRunsAndRunsOnlyHidesWhatDoesNot() throws Exception {
+        seed.requirements(brotato, "Intel HD Graphics 4000", "Intel Core 2 Duo", 2048);
+        long heavy = seed.game("Pesado", false, "coop", "Action", "Indie");
+        seed.tags(heavy, "Roguelike", "Bullet Hell").price(heavy, 999, 0).requirements(heavy, "NVIDIA GeForce RTX 3070", "Intel Core i7-12700", 16384);
+        requirementTiers.refreshOutdated();
+        myPc("NVIDIA GeForce GTX 960/PCIe/SSE2", "Intel(R) Core(TM) i5-4460 CPU @ 3.20GHz", 8192);
+
+        String body = mvc.perform(get("/api/v1/me/recommendations").param("limit", "10").header("Authorization", bearer))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        com.fasterxml.jackson.databind.JsonNode items = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).get("items");
+        com.fasterxml.jackson.databind.JsonNode brotatoItem = null, heavyItem = null;
+        for (com.fasterxml.jackson.databind.JsonNode it : items) {
+            if (it.get("name").asText().equals("Brotato")) brotatoItem = it;
+            if (it.get("name").asText().equals("Pesado")) heavyItem = it;
+        }
+        assertThat(brotatoItem.get("hardware").get(0).get("fit").asText()).isEqualTo("RUNS");
+        assertThat(heavyItem).as("lo que no corre se muestra con aviso").isNotNull();
+        assertThat(heavyItem.get("hardware").get(0).get("fit").asText()).isEqualTo("NO");
+        assertThat(heavyItem.get("reasons").toString()).contains("Tu PC no llega: pide RTX 3070 y tenés GTX 960");
+
+        mvc.perform(get("/api/v1/me/recommendations").param("limit", "10").param("runsOnly", "true").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Pesado"))))
+                .andExpect(jsonPath("$.items[*].name").value(hasItem("Brotato")));
+    }
+
+    @Test
+    void withoutThePcThereIsNoVerdict() throws Exception {
+        seed.requirements(brotato, "GTX 1060", null, null);
+        requirementTiers.refreshOutdated();
+
+        mvc.perform(get("/api/v1/me/recommendations").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[0].hardware.length()").value(0));
+    }
+
     @Test
     void vrOnlyGamesAreNeverRecommended() throws Exception {
         long vr = seed.game("Roguelike VR", false, "single", "Action");

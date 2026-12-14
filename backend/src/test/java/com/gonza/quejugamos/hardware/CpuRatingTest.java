@@ -28,6 +28,7 @@ class CpuRatingTest {
             Intel Core i5-8250U                                   | 5
             AMD Phenom II X4 965                                  | 2
             Recent processor                                      | -1
+            Core i3-380UM 1.33GHz                                 | 1
             """)
     void readsRealStoreRequirements(String text, int tier) {
         assertThat(CpuRating.requirement(text).orElse(-1)).as(text).isEqualTo(tier);
@@ -45,6 +46,15 @@ class CpuRatingTest {
             """)
     void readsWhatThePcReports(String detected, int tier) {
         assertThat(CpuRating.ofDetected(detected).orElse(-1)).as(detected).isEqualTo(tier);
+    }
+
+    @Test
+    void theLevelAlwaysStaysInsideTheScale() {
+        // Caso real que rompio el recalculo: 1.a generacion + i3 + bajo consumo daba 0.
+        for (String cpu : new String[] {"Core i3-380UM", "Core i3-330UM", "Ryzen 3 2200U", "Core i9-14900KS", "Core Ultra 9 285K"}) {
+            assertThat(CpuRating.ofDetected(cpu).orElseThrow()).as(cpu).isBetween(1, 12);
+            assertThat(CpuRating.requirement(cpu).orElseThrow()).as(cpu).isBetween(1, 12);
+        }
     }
 
     @Test

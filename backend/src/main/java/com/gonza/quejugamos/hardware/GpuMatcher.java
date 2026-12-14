@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.CRC32;
 
 /**
  * Reconoce placas de video en texto libre con la tabla curada {@code hardware/gpus.csv} (D-17).
@@ -20,6 +21,12 @@ import java.util.regex.Pattern;
  * la PC del usuario ("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 ...)").
  */
 public final class GpuMatcher {
+
+    /**
+     * Subir al cambiar las reglas de reconocimiento (no la tabla, que ya cuenta sola): junto con la tabla y las reglas
+     * de procesadores forma la version con la que se guardan los niveles, y si cambia se recalculan (ver RequirementTiers).
+     */
+    static final int RULES_VERSION = 2;
 
     /** "GTX 1060/970" quiere decir "GTX 1060 o GTX 970": se repite el prefijo antes de buscar. */
     private static final Pattern SHORTHAND = Pattern.compile(
@@ -30,7 +37,7 @@ public final class GpuMatcher {
     private static final Pattern INTEL_GENERIC = Pattern.compile("intel (hd |uhd )?graphics");
     private static final Pattern VRAM = Pattern.compile(
             "(\\d+(?:[.,]\\d+)?) ?(gb|mb)(?! ?(?:of )?(?:system )?ram(?! ?\\)))(?! (?:hd|disk|storage|available))");
-    private static final Pattern DIRECTX = Pattern.compile("(?:directx|direct3d|dx) ?(9|10|11|12)");
+    private static final Pattern DIRECTX = Pattern.compile("(?:directx|direct3d|dx) ?(12|11|10|9|8|7)");
     private static final Pattern OPENGL = Pattern.compile("open ?gl ?(\\d)");
     private static final Pattern VULKAN = Pattern.compile("vulkan");
     /** Los niveles de los requisitos sin modelo son aproximados: el fabricante "?" lo indica. */
@@ -38,13 +45,37 @@ public final class GpuMatcher {
     static final GpuModel GENERIC_INTEGRATED = new GpuModel(2, GENERIC, "Integrada (sin modelo)");
     static final GpuModel ANY_CARD = new GpuModel(1, GENERIC, "Cualquier placa");
 
-    private record Alias(Pattern pattern, int length, GpuModel model) {
+    private record Alias(Pattern pattern, String text, GpuModel model) {
+        int length() {
+            return text.length();
+        }
     }
 
     private final List<Alias> aliases;
+    private final List<GpuModel> catalog;
+    private final int version;
 
-    private GpuMatcher(List<Alias> aliases) {
+    private GpuMatcher(List<Alias> aliases, int version) {
         this.aliases = aliases;
+        this.catalog = aliases.stream().map(Alias::model).distinct()
+                .sorted(Comparator.comparingInt(GpuModel::tier).thenComparing(GpuModel::vendor).thenComparing(GpuModel::name))
+                .toList();
+        this.version = version;
+    }
+
+    /** Cambia cuando cambia la tabla: los niveles guardados con otra version se recalculan. */
+    public int version() {
+        return version;
+    }
+
+    /** Todas las placas de la tabla, para elegir a mano si la deteccion se equivoca. */
+    public List<GpuModel> catalog() {
+        return catalog;
+    }
+
+    /** Una placa de la tabla por su nombre exacto (para la eleccion manual). */
+    public Optional<GpuModel> byName(String name) {
+        return catalog.stream().filter(m -> m.name().equals(name)).findFirst();
     }
 
     /** La tabla del proyecto. */
@@ -61,8 +92,13 @@ public final class GpuMatcher {
             if (in == null) {
                 throw new IllegalStateException("Falta hardware/gpus.csv");
             }
+            byte[] bytes = in.readAllBytes();
+            CRC32 crc = new CRC32();
+            crc.update(bytes);
+            crc.update(RULES_VERSION);
+            crc.update(CpuRating.RULES_VERSION);
             List<Alias> list = new ArrayList<>();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            BufferedReader reader = new BufferedReader(new InputStreamReader(new java.io.ByteArrayInputStream(bytes), StandardCharsets.UTF_8));
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.isBlank() || line.startsWith("#")) {
@@ -72,12 +108,12 @@ public final class GpuMatcher {
                 GpuModel model = new GpuModel(Integer.parseInt(cols[0].strip()), cols[1].strip(), cols[2].strip());
                 for (String alias : cols[3].split("\\|")) {
                     String a = Text.normalize(alias);
-                    list.add(new Alias(compile(a), a.length(), model));
+                    list.add(new Alias(compile(a), a, model));
                 }
             }
             // Primero las formas mas largas: "gtx 1060 3gb" antes que "gtx 1060", "rx 5700 xt" antes que "rx 5700".
             list.sort(Comparator.comparingInt(Alias::length).reversed());
-            return new GpuMatcher(List.copyOf(list));
+            return new GpuMatcher(List.copyOf(list), (int) crc.getValue());
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -99,7 +135,8 @@ public final class GpuMatcher {
         for (Alias alias : aliases) {
             Matcher m = alias.pattern().matcher(text);
             while (m.find()) {
-                found.add(new Found(m.start(), laptop ? laptopVersion(alias.model()) : alias.model()));
+                GpuModel model = alias.model().as(alias.text());
+                found.add(new Found(m.start(), laptop ? laptopVersion(model) : model));
                 // Se tapa lo encontrado para que una forma mas corta no lo vuelva a contar.
                 for (int i = m.start(); i < m.end(); i++) {
                     text.setCharAt(i, ' ');
@@ -113,7 +150,7 @@ public final class GpuMatcher {
 
     /** Una placa moderna "Laptop GPU" rinde aproximadamente un nivel menos que la de escritorio. */
     private static GpuModel laptopVersion(GpuModel m) {
-        return m.tier() >= 7 ? new GpuModel(m.tier() - 1, m.vendor(), m.name() + " (notebook)") : m;
+        return m.tier() >= 7 ? new GpuModel(m.tier() - 1, m.vendor(), m.name() + " (notebook)", m.label() + " Laptop") : m;
     }
 
     /**
@@ -150,7 +187,7 @@ public final class GpuMatcher {
         if (dx.find()) {
             int v = Integer.parseInt(dx.group(1));
             return Optional.of(new GpuModel(switch (v) {
-                case 9 -> 1;
+                case 7, 8, 9 -> 1;
                 case 10 -> 2;
                 case 11 -> 3;
                 default -> 4;

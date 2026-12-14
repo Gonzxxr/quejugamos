@@ -1,6 +1,9 @@
 package com.gonza.quejugamos.recommendation;
 
 import com.gonza.quejugamos.catalog.GameModes;
+import com.gonza.quejugamos.hardware.GpuMatcher;
+import com.gonza.quejugamos.hardware.GpuModel;
+import com.gonza.quejugamos.hardware.UserHardware;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -41,6 +44,7 @@ public class RecommendationData {
     /** Los jugadores con su biblioteca (generos, tags y horas de cada juego), en el orden pedido. */
     public List<Player> loadPlayers(List<Long> userIds) {
         TagRarity rarity = rarity();
+        Map<Long, Hardware> hardware = loadHardware(userIds);
         Map<Long, String> names = new LinkedHashMap<>();
         Map<Long, Map<Long, OwnedGameStats>> libraries = new HashMap<>();
         jdbc.sql("""
@@ -67,8 +71,26 @@ public class RecommendationData {
                 });
         return userIds.stream()
                 .filter(names::containsKey)
-                .map(id -> Player.of(id, names.get(id), libraries.getOrDefault(id, Map.of())))
+                .map(id -> Player.of(id, names.get(id), libraries.getOrDefault(id, Map.of())).withHardware(hardware.get(id)))
                 .toList();
+    }
+
+    /** La PC de cada jugador que dio permiso, en niveles calculados con la tabla actual (D-17). */
+    Map<Long, Hardware> loadHardware(List<Long> userIds) {
+        GpuMatcher gpus = GpuMatcher.standard();
+        Map<Long, Hardware> out = new HashMap<>();
+        jdbc.sql("SELECT user_id, gpu_raw, gpu_manual_name, cpu_raw, ram_mb FROM user_hardware WHERE user_id IN (:ids)")
+                .param("ids", userIds)
+                .query(rs -> {
+                    Array raw = rs.getArray("gpu_raw");
+                    UserHardware hw = new UserHardware(raw == null ? List.of() : List.of((String[]) raw.getArray()),
+                            rs.getString("gpu_manual_name"), rs.getString("cpu_raw"), rs.getObject("ram_mb", Integer.class));
+                    var gpu = hw.gpu(gpus);
+                    var cpu = hw.cpuTier();
+                    out.put(rs.getLong("user_id"), new Hardware(gpu.map(GpuModel::tier).orElse(null),
+                            gpu.map(GpuModel::label).orElse(null), cpu.isPresent() ? cpu.getAsInt() : null, hw.ramMb()));
+                });
+        return out;
     }
 
     /**
@@ -92,12 +114,14 @@ public class RecommendationData {
                 SELECT g.id, g.name, g.is_free, g.cover_url, g.metacritic_score, g.positive_reviews, g.negative_reviews,
                        m.singleplayer, m.multiplayer, m.coop, m.coop_online, m.coop_local, m.pvp, m.pvp_online, m.pvp_local, m.vr_only,
                        p.final_usd_cents, p.discount_percent,
+                       r.min_gpu_tier, r.min_gpu_name, r.min_gpu_estimated, r.min_cpu_tier, r.min_ram_mb,
                        COALESCE((SELECT array_agg(ge.name) FROM game_genre gg JOIN genre ge ON ge.id = gg.genre_id
                                  WHERE gg.game_id = g.id), '{}') AS genres,
                        %s
                 FROM game g
                 JOIN game_mode m ON m.game_id = g.id
                 LEFT JOIN price_current p ON p.game_id = g.id AND p.region = :region
+                LEFT JOIN game_requirements r ON r.game_id = g.id
                 WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED'
                   AND g.id NOT IN (SELECT game_id FROM played)
                   AND (g.id IN (SELECT game_id FROM popular) OR g.id IN (SELECT game_id FROM owned))
@@ -121,8 +145,16 @@ public class RecommendationData {
                         rs.getObject("discount_percent", Integer.class),
                         null,
                         rs.getObject("positive_reviews", Integer.class),
-                        rs.getObject("negative_reviews", Integer.class)))
+                        rs.getObject("negative_reviews", Integer.class),
+                        specs(rs)))
                 .list();
+    }
+
+    private static MinSpecs specs(ResultSet rs) throws SQLException {
+        MinSpecs specs = new MinSpecs(rs.getObject("min_gpu_tier", Integer.class), rs.getString("min_gpu_name"),
+                rs.getBoolean("min_gpu_estimated"), rs.getObject("min_cpu_tier", Integer.class),
+                rs.getObject("min_ram_mb", Integer.class));
+        return specs.isEmpty() ? null : specs;
     }
 
     /** En cuantos juegos aparece cada tag. Son unos cientos de filas: se calcula en cada pedido. */

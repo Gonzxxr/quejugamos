@@ -20,10 +20,15 @@ final class Reasons {
     }
 
     static List<String> build(List<Player> players, Candidate c, Map<Long, Double> perPlayer) {
+        return build(players, c, perPlayer, Map.of());
+    }
+
+    static List<String> build(List<Player> players, Candidate c, Map<Long, Double> perPlayer, Map<Long, HardwareFit> fits) {
         boolean group = players.size() > 1;
         List<String> out = new ArrayList<>();
         similarGame(players, c, group).ifPresent(out::add);
         favouriteTags(players, c, group).ifPresent(out::add);
+        hardware(players, fits, group).ifPresent(out::add);
         cost(players, c, group, out);
         modes(c, out);
         praise(c).ifPresent(out::add);
@@ -80,6 +85,51 @@ final class Reasons {
             return Optional.empty();
         }
         return Optional.of((group ? "Tiene lo que más juegan: " : "Tiene lo que más jugás: ") + String.join(", ", tags));
+    }
+
+    /** Si corre en la PC de cada uno (D-17). Sin PC conocida o sin requisitos, no dice nada. */
+    private static Optional<String> hardware(List<Player> players, Map<Long, HardwareFit> fits, boolean group) {
+        List<Player> known = players.stream()
+                .filter(p -> fits.containsKey(p.userId()) && fits.get(p.userId()).fit() != HardwareFit.Fit.UNKNOWN)
+                .toList();
+        if (known.isEmpty()) {
+            return Optional.empty();
+        }
+        if (!group) {
+            HardwareFit f = fits.get(known.get(0).userId());
+            return Optional.of(switch (f.fit()) {
+                case RUNS -> f.needs().gpuLabel() != null && f.hardware().gpuLabel() != null
+                        ? "Corre en tu PC (pide " + f.needs().gpuLabel() + " y tenés " + f.hardware().gpuLabel() + ")"
+                        : "Corre en tu PC";
+                case TIGHT -> "Puede andar justo en tu PC: " + shortfall(f);
+                default -> "Tu PC no llega: " + shortfall(f);
+            });
+        }
+        List<Player> no = known.stream().filter(p -> fits.get(p.userId()).fit() == HardwareFit.Fit.NO).toList();
+        if (!no.isEmpty()) {
+            HardwareFit first = fits.get(no.get(0).userId());
+            String what = first.limiting() == HardwareFit.Part.GPU && first.needs().gpuLabel() != null
+                    ? " (pide " + first.needs().gpuLabel() + ")" : "";
+            return Optional.of((no.size() == 1 ? "La PC de " + names(no) + " no llega" : "Las PCs de " + names(no) + " no llegan") + what);
+        }
+        List<Player> tight = known.stream().filter(p -> fits.get(p.userId()).fit() == HardwareFit.Fit.TIGHT).toList();
+        if (!tight.isEmpty()) {
+            return Optional.of((tight.size() == 1 ? "En la PC de " : "En las PCs de ") + names(tight) + " puede andar justo");
+        }
+        return Optional.of(known.size() == players.size() ? "Corre en las PCs de todos" : "Corre en las PCs de " + names(known));
+    }
+
+    /** Que le falta a la PC, en palabras. */
+    private static String shortfall(HardwareFit f) {
+        return switch (f.limiting()) {
+            case GPU -> "pide " + f.needs().gpuLabel() + " y tenés " + f.hardware().gpuLabel();
+            case CPU -> "el procesador está por debajo de lo que pide";
+            case RAM -> "pide " + gigabytes(f.needs().ramMb()) + " de RAM y tenés " + gigabytes(f.hardware().ramMb());
+        };
+    }
+
+    private static String gigabytes(int mb) {
+        return mb % 1024 == 0 ? (mb / 1024) + " GB" : String.format(Locale.ROOT, "%.1f GB", mb / 1024.0).replace('.', ',');
     }
 
     private static void cost(List<Player> players, Candidate c, boolean group, List<String> out) {

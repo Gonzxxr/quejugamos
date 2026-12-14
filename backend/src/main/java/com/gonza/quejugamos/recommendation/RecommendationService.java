@@ -105,6 +105,10 @@ public class RecommendationService {
                     p.reasons(),
                     p.playerScores().entrySet().stream()
                             .map(e -> new RecommendationResult.PlayerScore(e.getKey(), names.get(e.getKey()), round(e.getValue())))
+                            .toList(),
+                    p.fits().entrySet().stream()
+                            .filter(e -> e.getValue().fit() != HardwareFit.Fit.UNKNOWN)
+                            .map(e -> new RecommendationResult.PlayerFit(e.getKey(), e.getValue().fit().name()))
                             .toList());
         }).toList();
         RecommendationResult result = new RecommendationResult(id, group ? "GROUP" : "SOLO", items,
