@@ -141,6 +141,25 @@ describe('Para vos', () => {
     await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'ANY', freeOnly: false, maxPriceArs: null }, 15))
   })
 
+  it('la ficha de un juego de la lista se abre con todo y se cierra aunque no corra ninguna animación', async () => {
+    installApi({ recommendations: vi.fn().mockResolvedValue(ok(result(many(15)))) })
+    renderRecs()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Juego 9: ver por qué' }))
+    const sheet = screen.getByRole('dialog')
+    expect(within(sheet).getByRole('heading', { name: 'Juego 9' })).toBeVisible()
+    expect(within(sheet).getByText(/Por qué te lo recomendamos/)).toBeVisible()
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Sin animationend (como con la ventana tapada) la capa se va igual por el plazo de respaldo.
+    await waitFor(() => expect(document.querySelector('.detail-layer')).toBeNull())
+
+    // Y se puede abrir otro enseguida.
+    await userEvent.click(screen.getByRole('button', { name: 'Juego 12: ver por qué' }))
+    expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Juego 12' })).toBeVisible()
+  })
+
   it('sin resultados muestra la explicación del backend', async () => {
     installApi({ recommendations: vi.fn().mockResolvedValue(ok(result([], 'No hay juegos nuevos que entren en ese presupuesto.'))) })
     renderRecs()

@@ -1,6 +1,6 @@
-import { AnimatePresence, LayoutGroup, motion, useIsPresent } from 'motion/react'
+import { motion } from 'motion/react'
 import { Check, ChevronDown, ChevronRight, Tag, Users, X } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { RecommendationItem, RecommendationResult } from '@shared/api'
 import { formatArs, formatUsd } from '../../lib/format'
 import { spring, stagger } from '../../lib/motion'
@@ -38,20 +38,40 @@ interface Props {
 /** Las 3 principales, la lista larga con "Ver más" y el detalle al abrir un juego. Lo usan "Para vos" y la sala. */
 export function RecResults({ result, audience, exhausted, loadingMore, onLoadMore, members, chosenGameId, detailAction }: Props) {
   const [open, setOpen] = useState<RecommendationItem | null>(null)
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const items = result.items
   const featured = items.slice(0, FEATURED)
   const more = items.slice(FEATURED)
   const group = audience === 'group'
 
+  const finishClose = useCallback(() => {
+    clearTimeout(closeTimer.current)
+    setOpen(null)
+    setClosing(false)
+  }, [])
+  // La salida es una animación CSS; si no llega a terminar (ventana tapada, sin cuadros), igual se cierra.
+  const close = useCallback(() => {
+    setClosing(true)
+    clearTimeout(closeTimer.current)
+    closeTimer.current = setTimeout(finishClose, 320)
+  }, [finishClose])
+  const show = (item: RecommendationItem) => {
+    clearTimeout(closeTimer.current)
+    setClosing(false)
+    setOpen(item)
+  }
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
+
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, close])
 
   return (
-    <LayoutGroup>
+    <>
       <ol className="rec-grid" aria-label="Recomendaciones">
         {featured.map((item, i) => (
           <RecommendationCard
@@ -61,7 +81,7 @@ export function RecResults({ result, audience, exhausted, loadingMore, onLoadMor
             index={i}
             members={members}
             chosen={item.gameId === chosenGameId}
-            onOpen={() => setOpen(item)}
+            onOpen={() => show(item)}
           />
         ))}
       </ol>
@@ -82,7 +102,7 @@ export function RecResults({ result, audience, exhausted, loadingMore, onLoadMor
                 index={i}
                 chosen={item.gameId === chosenGameId}
                 audience={audience}
-                onOpen={() => setOpen(item)}
+                onOpen={() => show(item)}
               />
             ))}
           </ol>
@@ -108,19 +128,20 @@ export function RecResults({ result, audience, exhausted, loadingMore, onLoadMor
         Precios en pesos estimados: dólar oficial más IVA (21%). Steam cobra en dólares.
       </p>
 
-      <AnimatePresence>
-        {open && (
-          <Detail
-            item={open}
-            group={group}
-            members={members}
-            chosen={open.gameId === chosenGameId}
-            action={detailAction?.(open)}
-            onClose={() => setOpen(null)}
-          />
-        )}
-      </AnimatePresence>
-    </LayoutGroup>
+      {open && (
+        <Detail
+          key={open.gameId}
+          item={open}
+          group={group}
+          members={members}
+          chosen={open.gameId === chosenGameId}
+          action={detailAction?.(open)}
+          closing={closing}
+          onClose={close}
+          onClosed={finishClose}
+        />
+      )}
+    </>
   )
 }
 
@@ -213,22 +234,19 @@ function RecommendationCard({
     >
       <motion.button
         type="button"
-        layoutId={`rec-${item.gameId}`}
         className={`rec-card ${chosen ? 'is-chosen' : ''}`}
         onClick={onOpen}
         whileTap={{ scale: 0.99 }}
         transition={spring.smooth}
         aria-label={`${item.name}: ver por qué`}
       >
-        <motion.div layoutId={`rec-cover-${item.gameId}`} className="rec-cover-wrap" transition={spring.smooth}>
+        <div className="rec-cover-wrap">
           <Cover url={item.coverUrl} name={item.name} className="rec-cover" />
           {chosen && <ChosenBadge />}
-        </motion.div>
+        </div>
         <div className="rec-body">
           <span className="t-numeral rec-numeral" aria-hidden="true">{numeral(rank)}</span>
-          <motion.h2 layoutId={`rec-title-${item.gameId}`} className="rec-title" transition={spring.smooth}>
-            {item.name}
-          </motion.h2>
+          <h2 className="rec-title">{item.name}</h2>
           {feature ? (
             <p className="rec-prose">
               {reasons.slice(0, 3).map((r, i) => (
@@ -283,7 +301,6 @@ function MoreRow({
     >
       <motion.button
         type="button"
-        layoutId={`rec-${item.gameId}`}
         className={`more-row ${chosen ? 'is-chosen' : ''}`}
         onClick={onOpen}
         whileTap={{ scale: 0.99 }}
@@ -291,13 +308,11 @@ function MoreRow({
         aria-label={`${item.name}: ver por qué`}
       >
         <span className="more-rank t-numeral" aria-hidden="true">{numeral(rank)}</span>
-        <motion.div layoutId={`rec-cover-${item.gameId}`} className="more-cover-wrap" transition={spring.smooth}>
+        <div className="more-cover-wrap">
           <Cover url={item.coverUrl} name={item.name} className="more-cover" />
-        </motion.div>
+        </div>
         <span className="more-text">
-          <motion.span layoutId={`rec-title-${item.gameId}`} className="more-name" transition={spring.smooth}>
-            {item.name}
-          </motion.span>
+          <span className="more-name">{item.name}</span>
           <span className="t-subhead secondary more-reason">{reason ?? item.genres.slice(0, 3).join(' · ')}</span>
         </span>
         <span className="more-end">
@@ -317,53 +332,44 @@ function Detail({
   members,
   chosen,
   action,
-  onClose
+  closing,
+  onClose,
+  onClosed
 }: {
   item: RecommendationItem
   group: boolean
   members?: GroupMember[]
   chosen: boolean
   action?: ReactNode
+  closing: boolean
   onClose: () => void
+  onClosed: () => void
 }) {
   const reasons = visibleReasons(item)
-  // Mientras se cierra (la tarjeta vuelve a su lugar con un resorte), la capa ya no bloquea clics ni es un diálogo.
-  const present = useIsPresent()
+  // Mientras se cierra, la capa ya no bloquea clics ni es un diálogo.
+  const present = !closing
   const byId = new Map((members ?? []).map((m) => [m.userId, m]))
   return (
-    <div className="detail-layer" style={present ? undefined : { pointerEvents: 'none' }}>
-      <motion.div
-        className="detail-scrim"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25 }}
-        onClick={onClose}
-      />
-      <motion.section
-        layoutId={`rec-${item.gameId}`}
+    <div className={`detail-layer ${closing ? 'is-closing' : ''}`} style={present ? undefined : { pointerEvents: 'none' }}>
+      <div className="detail-scrim" onClick={onClose} />
+      <section
         className="detail-sheet"
+        onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClosed()}
         role={present ? 'dialog' : undefined}
         aria-modal={present ? 'true' : undefined}
         aria-labelledby="detail-title"
-        transition={spring.smooth}
       >
-        <motion.div layoutId={`rec-cover-${item.gameId}`} className="detail-cover-wrap" transition={spring.smooth}>
+        <div className="detail-cover-wrap">
           <Cover url={item.coverUrl} name={item.name} className="detail-cover" />
           {chosen && <ChosenBadge />}
-        </motion.div>
+        </div>
         <button type="button" className="detail-close" onClick={onClose} aria-label="Cerrar" autoFocus>
           <X size={16} aria-hidden="true" />
         </button>
-        <motion.div
-          className="detail-body"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0, transition: { ...spring.smooth, delay: 0.08 } }}
-          exit={{ opacity: 0, transition: { duration: 0.1 } }}
-        >
-          <motion.h2 layoutId={`rec-title-${item.gameId}`} id="detail-title" className="t-title-1 detail-title" transition={spring.smooth}>
+        <div className="detail-body">
+          <h2 id="detail-title" className="t-title-1 detail-title">
             {item.name}
-          </motion.h2>
+          </h2>
           <div className="rec-meta">
             <PricePill item={item} />
             <FitBadge fits={item.hardware} audience={group ? 'group' : 'solo'} />
@@ -395,11 +401,7 @@ function Detail({
                       <Avatar name={p.displayName} url={byId.get(p.userId)?.avatarUrl ?? null} size={28} />
                       <span className="t-body fit-name">{p.displayName}</span>
                       <span className="fit-meter" aria-hidden="true">
-                        <motion.span
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: Math.max(0.04, Math.min(1, p.score)) }}
-                          transition={{ ...spring.smooth, delay: 0.15 }}
-                        />
+                        <span style={{ '--fit': Math.max(0.04, Math.min(1, p.score)) } as React.CSSProperties} />
                       </span>
                       <span className="t-subhead secondary fit-label">{fitLabel(p.score)}</span>
                     </li>
@@ -420,8 +422,8 @@ function Detail({
               </ul>
             </>
           )}
-        </motion.div>
-      </motion.section>
+        </div>
+      </section>
     </div>
   )
 }
