@@ -136,3 +136,13 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Niveles de cada juego guardados** con la versión de la tabla y de las reglas (V10); si cambian, el mantenimiento los recalcula. El de la PC del usuario se calcula al leer, así nunca queda viejo.
 - **Detección en la app:** la placa por WebGL (Electron en Linux solo da identificadores PCI), procesador y RAM desde el proceso principal. La RAM se redondea hacia arriba al GB instalado: el sistema informa menos (15,5 de 16) y si no, un juego que pide 16 GB daría "justo". Si el sistema ve otra placa que la activa (notebook con dos placas), se avisa para elegirla a mano. La hoja de permiso muestra exactamente lo que se manda; "Mi PC" deja corregir la placa a mano o borrar todo.
 
+## D-18: Autoactualización desde un repo público solo de instaladores
+- **Fecha:** 14 dic 2026 · **Estado:** vigente
+- **Decisión de Gonza:** las versiones se publican en **`Gonzxxr/quejugamos-releases`**, un repo **público** que solo tiene los instaladores; el código sigue privado. Una app instalada no puede bajar de un repo privado sin una clave, y una clave no se puede meter en el instalador.
+- **Cómo funciona:** `electron-updater` busca una versión nueva al abrir y cada 4 horas, la baja en segundo plano y avisa ("Hay una versión nueva · Reiniciar"). Si no se reinicia, se instala al cerrar la app. Verifica el sha512 publicado en `latest.yml` / `latest-linux.yml`. Solo en la app instalada: en desarrollo y en las pruebas está apagado (`QJ_DISABLE_UPDATES=1` también lo apaga).
+- **Publicar:** `./scripts/publicar-version.sh X.Y.Z "notas"`: sube la versión, hace el tag `desktop-vX.Y.Z`, espera que GitHub Actions arme y pruebe los instaladores, y los publica con la sesión de `gh` de Gonza. No hay tokens guardados en GitHub.
+- **Avisos del proceso principal a la ventana:** canal de eventos aparte (`onUpdateStatus`); la ventana recibe solo el estado, nunca el evento de IPC.
+- **Sin firma de código:** Windows muestra un aviso al instalar la primera vez. La integridad de las actualizaciones la da el sha512 de GitHub, no una firma; firmar cuesta plata y queda para cuando haya más usuarios.
+- **Verificado de punta a punta (14 dic 2026):** una 0.1.0 empaquetada vio la 0.1.1 publicada, la bajó, mostró el aviso y al reiniciar quedó instalada (mismo sha512 que el publicado) y se volvió a abrir sola.
+- **AppImage y FUSE:** los AppImage necesitan FUSE 2. La PC de Gonza (CachyOS) no lo tiene; la guía para amigos explica cómo instalarlo según la distro.
+

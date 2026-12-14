@@ -1,5 +1,21 @@
 # Progreso
 
+## 14 dic 2026: CI y autoactualización (Mes 1, hito 10)
+
+**Hecho**
+- **CI** (`.github/workflows/ci.yml`): en cada push a `main` y en cada pull request corren los tests del backend (Testcontainers) y de la app (tipos, unitarios y pruebas de punta a punta con Electron sin pantalla). Un minuto por parte.
+- **Autoactualización (D-18):** la app instalada busca versiones nuevas en el repo público `Gonzxxr/quejugamos-releases`, las baja sola y avisa "Hay una versión nueva · Reiniciar". La barra lateral muestra la versión.
+- **`./scripts/publicar-version.sh`** publica una versión con un comando.
+- **Primera versión pública: v0.1.1** (https://github.com/Gonzxxr/quejugamos-releases/releases/tag/v0.1.1).
+
+**Verificación**
+- Escritorio: **115 tests** y **7 pruebas de punta a punta**; CI en verde.
+- **Actualización real:** una 0.1.0 empaquetada se actualizó sola a la 0.1.1 publicada (aviso, reinicio, archivo reemplazado con el mismo sha512 que el publicado, se volvió a abrir).
+- Se encontró que los AppImage no abren sin FUSE 2 en CachyOS; la guía ahora lo explica.
+
+**Qué NO se verificó**
+- La actualización en Windows (NSIS): se arma y se publica igual que la de Linux, pero falta verla en un Windows real.
+
 ## 14 dic 2026: filtro de hardware (Mes 1, hito 9)
 
 **Hecho (D-17)**
