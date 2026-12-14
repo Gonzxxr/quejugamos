@@ -1,5 +1,6 @@
 package com.gonza.quejugamos.ingestion;
 
+import com.gonza.quejugamos.common.NotFoundException;
 import java.lang.management.ManagementFactory;
 import java.util.EnumMap;
 import java.util.List;
@@ -64,6 +65,9 @@ public class SyncWorker {
             }
             handler.handle(job);
             queue.complete(job.id());
+        } catch (NotFoundException e) {
+            // La cuenta o el juego ya no existen: reintentar no lo va a arreglar.
+            queue.failPermanently(job.id(), e.getMessage());
         } catch (RateLimitedException e) {
             queue.reschedule(job, e.retryAfter());
         } catch (ExternalApiException e) {

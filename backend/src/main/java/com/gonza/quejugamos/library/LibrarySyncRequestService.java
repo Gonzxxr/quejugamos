@@ -1,6 +1,5 @@
 package com.gonza.quejugamos.library;
 
-import com.gonza.quejugamos.auth.AuthProperties;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.identity.LinkedAccount;
 import com.gonza.quejugamos.identity.LinkedAccountRepository;
@@ -22,11 +21,11 @@ public class LibrarySyncRequestService {
 
     private final LinkedAccountRepository accounts;
     private final SyncJobQueue queue;
-    private final AuthProperties properties;
+    private final LibraryProperties properties;
     private final Clock clock;
 
     public LibrarySyncRequestService(
-            LinkedAccountRepository accounts, SyncJobQueue queue, AuthProperties properties, Clock clock) {
+            LinkedAccountRepository accounts, SyncJobQueue queue, LibraryProperties properties, Clock clock) {
         this.accounts = accounts;
         this.queue = queue;
         this.properties = properties;

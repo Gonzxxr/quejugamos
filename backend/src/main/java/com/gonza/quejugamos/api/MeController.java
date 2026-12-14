@@ -8,6 +8,7 @@ import com.gonza.quejugamos.library.LibraryItem;
 import com.gonza.quejugamos.library.LibraryQueryService;
 import com.gonza.quejugamos.library.LibrarySyncRequestService;
 import com.gonza.quejugamos.library.SyncRequestResult;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -32,16 +33,19 @@ public class MeController {
     private final LinkedAccountRepository linkedAccounts;
     private final LibraryQueryService library;
     private final LibrarySyncRequestService syncRequests;
+    private final Clock clock;
 
     public MeController(
             AppUserRepository users,
             LinkedAccountRepository linkedAccounts,
             LibraryQueryService library,
-            LibrarySyncRequestService syncRequests) {
+            LibrarySyncRequestService syncRequests,
+            Clock clock) {
         this.users = users;
         this.linkedAccounts = linkedAccounts;
         this.library = library;
         this.syncRequests = syncRequests;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -68,7 +72,7 @@ public class MeController {
     public ResponseEntity<SyncResponse> sync(@AuthenticationPrincipal Jwt jwt) {
         SyncRequestResult result = syncRequests.request(userId(jwt));
         if (result.status() == SyncRequestResult.Status.COOLDOWN) {
-            long retryAfter = Math.max(1, Duration.between(Instant.now(), result.nextSyncAt()).toSeconds());
+            long retryAfter = Math.max(1, Duration.between(clock.instant(), result.nextSyncAt()).toSeconds());
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
                     .body(new SyncResponse(result.status().name(), result.nextSyncAt()));

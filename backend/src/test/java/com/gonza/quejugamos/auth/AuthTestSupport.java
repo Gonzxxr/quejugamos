@@ -20,7 +20,6 @@ final class AuthTestSupport {
                 Duration.ofMinutes(15),
                 Duration.ofDays(30),
                 Duration.ofSeconds(60),
-                Duration.ofHours(6),
                 steamOpenidUrl,
                 List.of("quejugamos://auth"));
     }

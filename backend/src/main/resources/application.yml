@@ -61,11 +61,12 @@ quejugamos:
     access-ttl: PT15M
     refresh-ttl: P30D
     code-ttl: PT60S
-    sync-cooldown: PT6H
     steam-openid-url: https://steamcommunity.com/openid/login
     # Ademas de estos, se aceptan los loopback http://127.0.0.1:<puerto>/callback
     allowed-redirect-uris:
       - quejugamos://auth
+  library:
+    sync-cooldown: PT6H
   worker:
     poll-interval: PT2S
     lock-duration: PT5M
@@ -73,3 +74,6 @@ quejugamos:
     max-jobs-per-poll: 20
     catalog-sweep-interval: PT10M
     catalog-sweep-batch: 200
+    # Particiones de playtime_snapshot y limpieza de la cola.
+    maintenance-initial-delay: PT1M
+    maintenance-interval: PT6H

@@ -106,12 +106,12 @@ class SyncWorkerTest extends IntegrationTestBase {
     }
 
     @Test
-    void aJobForAnAccountThatNoLongerExistsEventuallyFails() {
+    void aJobForAnAccountThatNoLongerExistsFailsWithoutRetrying() {
         queue.enqueue(SyncJobType.LIBRARY_SYNC, 99999, 1);
 
         worker.processOne();
 
-        assertThat(jobStatus()).isEqualTo("PENDING");
+        assertThat(jobStatus()).isEqualTo("FAILED");
         assertThat(jdbc.queryForObject("SELECT last_error FROM sync_job", String.class)).contains("no encontrado");
     }
 

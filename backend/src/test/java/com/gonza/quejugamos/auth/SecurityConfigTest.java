@@ -10,7 +10,7 @@ class SecurityConfigTest {
 
     private static AuthProperties withSecret(String secret) {
         return new AuthProperties("http://localhost:8080", secret, Duration.ofMinutes(15), Duration.ofDays(30),
-                Duration.ofSeconds(60), Duration.ofHours(6), "https://steamcommunity.com/openid/login", List.of());
+                Duration.ofSeconds(60), "https://steamcommunity.com/openid/login", List.of());
     }
 
     @Test

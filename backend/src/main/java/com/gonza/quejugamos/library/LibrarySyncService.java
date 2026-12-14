@@ -14,9 +14,13 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -107,6 +111,8 @@ public class LibrarySyncService {
                     updated_at = EXCLUDED.updated_at
                 """, entries);
 
+        removeGamesNoLongerOwned(account.getUserId(), current.keySet(), gameIds.values());
+
         // Los juegos que todavia no tienen ficha (o la tienen vieja) se encolan para completarla.
         catalogPlanner.enqueueNeeded(gameIds.values(), SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
 
@@ -132,18 +138,40 @@ public class LibrarySyncService {
             if (ids.containsKey(game.externalGameId())) {
                 continue;
             }
-            long gameId = jdbc.sql("INSERT INTO game (name) VALUES (:name) RETURNING id")
-                    .param("name", truncate(game.name()))
-                    .query(Long.class)
-                    .single();
-            jdbc.sql("INSERT INTO game_external_id (game_id, provider, external_id) VALUES (:g, :p, :e)")
-                    .param("g", gameId)
-                    .param("p", provider.name())
-                    .param("e", game.externalGameId())
-                    .update();
-            ids.put(game.externalGameId(), gameId);
+            ids.put(game.externalGameId(), createOrReuse(provider, game));
         }
         return ids;
+    }
+
+    /**
+     * Crea el juego en el catalogo. Si otro sync lo creo al mismo tiempo (los dos vieron que faltaba), el
+     * insert del id externo espera a que esa transaccion confirme y no hace nada; en ese caso se descarta la
+     * fila propia y se usa la del otro. Asi dos usuarios con el mismo juego nuevo no se rompen el sync.
+     */
+    private long createOrReuse(Provider provider, OwnedGame game) {
+        long gameId = jdbc.sql("INSERT INTO game (name) VALUES (:name) RETURNING id")
+                .param("name", truncate(game.name()))
+                .query(Long.class)
+                .single();
+        Optional<Long> inserted = jdbc.sql("""
+                INSERT INTO game_external_id (game_id, provider, external_id) VALUES (:g, :p, :e)
+                ON CONFLICT (provider, external_id) DO NOTHING
+                RETURNING game_id
+                """)
+                .param("g", gameId)
+                .param("p", provider.name())
+                .param("e", game.externalGameId())
+                .query(Long.class)
+                .optional();
+        if (inserted.isPresent()) {
+            return gameId;
+        }
+        jdbc.sql("DELETE FROM game WHERE id = :id").param("id", gameId).update();
+        return jdbc.sql("SELECT game_id FROM game_external_id WHERE provider = :p AND external_id = :e")
+                .param("p", provider.name())
+                .param("e", game.externalGameId())
+                .query(Long.class)
+                .single();
     }
 
     private Map<Long, Integer> currentPlaytimes(long userId) {
@@ -154,6 +182,23 @@ public class LibrarySyncService {
                 .list()
                 .forEach(e -> map.put(e.getKey(), e.getValue()));
         return map;
+    }
+
+    /**
+     * Saca de la biblioteca lo que ya no vino en la respuesta (reembolsos, juegos retirados de la cuenta).
+     * Solo se llama con un perfil publico: uno privado no dice nada de lo que tiene. El historial de horas
+     * ({@code playtime_snapshot}) se conserva.
+     */
+    private void removeGamesNoLongerOwned(long userId, Collection<Long> before, Collection<Long> now) {
+        Set<Long> gone = new HashSet<>(before);
+        gone.removeAll(now);
+        List<Long> list = new ArrayList<>(gone);
+        for (int from = 0; from < list.size(); from += CHUNK) {
+            jdbc.sql("DELETE FROM library_entry WHERE user_id = :u AND game_id IN (:ids)")
+                    .param("u", userId)
+                    .param("ids", list.subList(from, Math.min(from + CHUNK, list.size())))
+                    .update();
+        }
     }
 
     private static String truncate(String name) {

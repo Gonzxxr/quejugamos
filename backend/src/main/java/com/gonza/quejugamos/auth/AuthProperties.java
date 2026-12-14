@@ -15,7 +15,6 @@ public record AuthProperties(
         Duration accessTtl,
         Duration refreshTtl,
         Duration codeTtl,
-        Duration syncCooldown,
         String steamOpenidUrl,
         List<String> allowedRedirectUris) {
 

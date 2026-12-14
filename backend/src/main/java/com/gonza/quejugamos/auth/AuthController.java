@@ -1,5 +1,6 @@
 package com.gonza.quejugamos.auth;
 
+import com.gonza.quejugamos.common.AuthException;
 import com.gonza.quejugamos.common.BadRequestException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -59,7 +60,7 @@ public class AuthController {
             String steamId = verifier.verify(params, state, redirectUri);
             long userId = authService.loginWithSteam(steamId);
             return redirect(redirectUri, "code", codes.issue(userId, state), state);
-        } catch (com.gonza.quejugamos.common.AuthException e) {
+        } catch (AuthException e) {
             return redirect(redirectUri, "error", "login_failed", state);
         }
     }

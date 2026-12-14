@@ -181,6 +181,38 @@ class LibrarySyncServiceTest extends IntegrationTestBase {
     }
 
     @Test
+    void aGameThatLeftTheLibraryIsRemovedButItsHistoryIsKept() {
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600), game("570", "Dota 2", 30))));
+
+        // Dota 2 ya no viene (reembolso, por ejemplo).
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600))));
+
+        assertThat(entries.findByUserId(userId)).extracting(LibraryEntry::getPlaytimeMinutes).containsExactly(600);
+        assertThat(count("playtime_snapshot")).isEqualTo(2);
+        assertThat(count("game")).isEqualTo(2);
+    }
+
+    @Test
+    void aPublicProfileWithNoGamesEmptiesTheLibrary() {
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600))));
+
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of()));
+
+        assertThat(count("library_entry")).isZero();
+    }
+
+    @Test
+    void removingGamesOnlyTouchesThatUsersLibrary() {
+        long otherAccount = createSteamAccount(createUser("amigo"), "76561198000000002");
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600))));
+        service.apply(otherAccount, LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 50))));
+
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of()));
+
+        assertThat(count("library_entry")).isEqualTo(1);
+    }
+
+    @Test
     void aPrivateProfileQueuesNothing() {
         service.apply(accountId, LibraryFetchResult.privateProfile());
 

@@ -19,6 +19,7 @@ import org.testcontainers.utility.DockerImageName;
     // Que el worker no consulte la cola por su cuenta mientras el test la usa a mano.
     "quejugamos.worker.poll-interval=PT24H",
     "quejugamos.worker.catalog-sweep-interval=PT24H",
+    "quejugamos.worker.maintenance-initial-delay=PT24H",
     "quejugamos.steam.api-key=clave-de-prueba",
     "quejugamos.auth.jwt-secret=" + IntegrationTestBase.JWT_SECRET
 })
