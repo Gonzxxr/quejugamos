@@ -1,0 +1,71 @@
+{
+  "id": 2,
+  "mode": "SOLO",
+  "message": null,
+  "items": [
+    {
+      "gameId": 20,
+      "name": "Deep Rock Galactic",
+      "coverUrl": null,
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Roguelike",
+        "Co-op"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 2999,
+        "discountPercent": 0,
+        "ars": 36288
+      },
+      "ownedBy": [],
+      "score": 0.8,
+      "reasons": [
+        "Cooperativo online",
+        "97% de reseñas positivas (250.000)",
+        "US$ 29,99 · ≈ $ 36.288 con impuestos"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Jugador de Prueba",
+          "score": 0.8
+        }
+      ]
+    },
+    {
+      "gameId": 10,
+      "name": "Brotato",
+      "coverUrl": null,
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Roguelike",
+        "Co-op"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 499,
+        "discountPercent": 0,
+        "ars": 6038
+      },
+      "ownedBy": [],
+      "score": 0.8,
+      "reasons": [
+        "Parecido a Vampire Survivors (47 horas)",
+        "Cooperativo online",
+        "US$ 4,99 · ≈ $ 6.038 con impuestos"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Jugador de Prueba",
+          "score": 0.8
+        }
+      ]
+    }
+  ]
+}

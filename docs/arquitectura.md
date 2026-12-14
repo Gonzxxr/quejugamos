@@ -72,12 +72,16 @@ Cada API externa va detrás de una interfaz propia (`LibrarySource`, `CatalogSou
 
 - **UI:** **React** (TypeScript, Vite) corriendo dentro de **Electron** (ver `decisiones.md`, D-02).
 - **Ventaja que no tiene una web:** puede **detectar el hardware real** (CPU, GPU, RAM) y, a futuro, los juegos instalados. Eso alimenta el filtro de hardware sin que el usuario cargue nada a mano.
-- **Login con Steam:**
-  1. La app abre el navegador del sistema en `/auth/steam/login` del backend.
-  2. Steam autentica por OpenID y vuelve al backend, que verifica la respuesta y obtiene el Steam ID.
-  3. El backend redirige al deep link `quejugamos://auth?code=<código de un solo uso>`.
-  4. La app canjea el código por un token de sesión.
-  La app nunca ve contraseñas y no maneja secretos.
+- **Código:** `desktop/` (electron-vite). Tres partes: `src/main` (proceso principal, Node), `src/preload` (puente) y `src/renderer` (React). Contrato entre ventana y proceso principal en `src/shared/api.ts`.
+- **Seguridad (D-13):** la ventana corre aislada (`contextIsolation`, `sandbox`, sin Node, CSP estricta, sin navegación ni ventanas nuevas) y **nunca ve tokens**: solo puede llamar a una lista cerrada de funciones (`session`, `login`, `library`, `recommendations`...). Los pedidos HTTP salen del proceso principal.
+- **Login con Steam (loopback, RFC 8252):**
+  1. La app levanta un servidor solo en `127.0.0.1`, en un puerto al azar, y genera un `state` de 32 bytes.
+  2. Abre el navegador del sistema en `/auth/steam/login?state=...&redirect_uri=http://127.0.0.1:<puerto>/callback`.
+  3. Steam autentica por OpenID y vuelve al backend, que verifica y redirige al loopback con un código de un solo uso.
+  4. La app comprueba el `state` (ignora pedidos con otro) y canjea el código por los tokens.
+  La app nunca ve contraseñas. El deep link `quejugamos://auth` queda aceptado por el backend para más adelante.
+- **Sesión:** token de acceso solo en memoria; token de refresco cifrado con `safeStorage` (llavero del sistema). Si no hay llavero real (`basic_text` en Linux), no se guarda y hay que entrar cada vez. La renovación es única aunque haya pedidos concurrentes, porque el backend rota el refresh y toma uno reusado como robo.
+- **Diseño:** estética Apple (colores de sistema en modo oscuro, materiales translúcidos, Inter, resortes con `motion`). Tokens en `src/renderer/src/styles/tokens.css`; resortes en `lib/motion.ts`.
 - **Tiempo real en salas:** Server-Sent Events para empujar cambios (alguien entró, votos, resultado). Se pasa a WebSocket solo si hace falta comunicación bidireccional frecuente.
 - **Actualizaciones:** autoactualización de la app desde el primer release, para no quedar con clientes viejos hablando con una API nueva. La API se versiona (`/api/v1`).
 

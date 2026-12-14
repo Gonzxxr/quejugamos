@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { vi, type Mock } from 'vitest'
 import type { LibraryItem, Me, QueJugamosApi, RecommendationItem, RecommendationResult, Result } from '@shared/api'
 
 export const ME: Me = {
@@ -34,8 +34,10 @@ export function result(items: RecommendationItem[], message: string | null = nul
 }
 
 /** `window.api` falso: cada función es un mock que el test puede reconfigurar. */
-export function installApi(over: Partial<Record<keyof QueJugamosApi, ReturnType<typeof vi.fn>>> = {}) {
-  const api = {
+export type FakeApi = Record<keyof QueJugamosApi, Mock>
+
+export function installApi(over: Partial<FakeApi> = {}): FakeApi {
+  const api: FakeApi = {
     session: vi.fn().mockResolvedValue(ok(ME)),
     login: vi.fn().mockResolvedValue(ok(ME)),
     cancelLogin: vi.fn().mockResolvedValue(undefined),

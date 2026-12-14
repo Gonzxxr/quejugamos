@@ -18,7 +18,7 @@ Proyecto principal de Gonza durante 6 meses (dic 2026 a jun 2027). Hablar en esp
 - Backend: Java (LTS) + Spring Boot, Spring Security, Spring Data JPA.
 - Base de datos: PostgreSQL + pgvector (embeddings, desde el mes 4). Migraciones con Flyway.
 - Caché: Redis (sesiones, salas activas, respuestas de APIs).
-- Cliente: app de escritorio (no web), empaquetada con Electron. UI en React + TypeScript + Vite (ver `docs/decisiones.md` D-02). Ya no se usa Angular.
+- Cliente: app de escritorio (no web) en `desktop/`, Electron + React + TypeScript con electron-vite (D-02, D-13). Estética Apple: usar los tokens de `styles/tokens.css` y los resortes de `lib/motion.ts`. La ventana nunca ve tokens. Ya no se usa Angular.
 - Tests: JUnit + Testcontainers. CI con GitHub Actions.
 - Deploy: Docker + Docker Compose en un VPS.
 
@@ -51,6 +51,8 @@ docker compose up -d                                   # Postgres (5434) y Redis
 cd backend && ./mvnw clean verify                      # build + tests (necesita Docker)
 cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=web      # API
 cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=worker   # sincronización en segundo plano
+cd desktop && npm install && npm run dev                # app de escritorio (QJ_API_URL, por defecto localhost:8080)
+cd desktop && npm test && npm run typecheck && npm run e2e   # tests de la app
 ```
 
 Las variables van en `.env` en la raíz (ver `.env.example`); no se commitea. Estado y pendientes: `docs/progress.md`.

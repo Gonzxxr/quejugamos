@@ -1,0 +1,104 @@
+{
+  "id": 1,
+  "mode": "SOLO",
+  "message": null,
+  "items": [
+    {
+      "gameId": 10,
+      "name": "Brotato",
+      "coverUrl": null,
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Roguelike",
+        "Bullet Hell",
+        "Arena Shooter"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 499,
+        "discountPercent": 0,
+        "ars": 6038
+      },
+      "ownedBy": [],
+      "score": 0.8,
+      "reasons": [
+        "Parecido a Vampire Survivors (47 horas)",
+        "Tiene lo que más jugás: Roguelike, Bullet Hell",
+        "US$ 4,99 · ≈ $ 6.038 con impuestos",
+        "Cooperativo online"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Jugador de Prueba",
+          "score": 0.8
+        }
+      ]
+    },
+    {
+      "gameId": 11,
+      "name": "Counter-Strike: Source",
+      "coverUrl": null,
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "FPS",
+        "Shooter"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 569,
+        "discountPercent": 0,
+        "ars": 6885
+      },
+      "ownedBy": [],
+      "score": 0.8,
+      "reasons": [
+        "Parecido a Counter-Strike 2 (655 horas)",
+        "US$ 5,69 · ≈ $ 6.885 con impuestos",
+        "PvP online"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Jugador de Prueba",
+          "score": 0.8
+        }
+      ]
+    },
+    {
+      "gameId": 12,
+      "name": "Football Manager",
+      "coverUrl": null,
+      "genres": [
+        "Simulation",
+        "Sports"
+      ],
+      "tags": [
+        "Management"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 2999,
+        "discountPercent": 0,
+        "ars": 36288
+      },
+      "ownedBy": [],
+      "score": 0.8,
+      "reasons": [
+        "US$ 29,99 · ≈ $ 36.288 con impuestos",
+        "96% de reseñas positivas (12.000)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Jugador de Prueba",
+          "score": 0.8
+        }
+      ]
+    }
+  ]
+}

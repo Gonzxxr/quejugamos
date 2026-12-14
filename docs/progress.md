@@ -1,5 +1,36 @@
 # Progreso
 
+## 14 dic 2026: app de escritorio (Mes 1, hito 6)
+
+**Hecho**
+- **`desktop/`**: Electron + React + TypeScript con electron-vite. Pantallas: login, "Para vos" (recomendaciones) y biblioteca. Decisiones en D-13.
+- **Login con Steam por loopback** en `127.0.0.1`, con `state` al azar, timeout de 5 minutos y cancelación. El navegador muestra "Listo, ya entraste" al volver.
+- **Sesión segura:** la ventana nunca ve tokens; el de refresco va cifrado con el llavero del sistema (en la máquina de Gonza, gnome-keyring vía libsecret).
+- **"Para vos":** tres tarjetas con portada, precio en pesos y dólares, y motivos. Filtros de modo, solo gratis y presupuesto. Al abrir una tarjeta se ve el detalle con todos los motivos y los tags.
+- **Biblioteca:** jugado hace poco, grilla de portadas y botón de sincronizar con sus estados ("Sincronizando…", "Disponible en 4 h"). Si el perfil es privado, explica cómo hacerlo público.
+- **Backend:** nombre y avatar de Steam (`GetPlayerSummaries`) en cada sync; `/me` devuelve `avatarUrl` y `/me/library` devuelve `coverUrl`. Migración `V7__user_avatar.sql`.
+
+**Verificación**
+- Backend: `./mvnw clean verify`, **391 tests**.
+- Escritorio: `npm test`, **63 tests** (Vitest: login, loopback, sesión con renovación concurrente, guardado del token, pantallas con Testing Library). `npm run e2e`, **3 pruebas de punta a punta** con Playwright contra un backend falso: el recorrido completo, que la ventana no tiene Node ni tokens y que no puede navegar ni abrir ventanas.
+- Un test de concurrencia se verificó rompiendo a propósito la renovación única: falla como debe.
+- **Con datos reales:** el sync trajo el nombre (Gonzxxr) y el avatar de Steam. Las pantallas se revisaron con respuestas reales del backend local (capturas fuera del repo).
+
+**Qué NO se verificó todavía**
+- **Un login real completo desde la app**, porque necesita que Gonza inicie sesión en Steam en el navegador. Cómo probarlo: backend web corriendo, `cd desktop && npm run dev`, botón "Entrar con Steam".
+- El instalador (electron-builder) y la app en Windows o macOS.
+
+**Qué se vio y queda por mejorar**
+- **Juegos solo de realidad virtual** (Propagation VR) aparecen en "solo gratis": el recomendador tiene que excluirlos.
+- Los tags genéricos ("Multiplayer", "Action") siguen apareciendo en "Tiene lo que más jugás".
+- El paquete de la interfaz pesa unos 930 KB; para una app de escritorio no importa todavía.
+
+**Pendiente**
+1. Login real desde la app (Gonza).
+2. Excluir juegos solo VR y bajarles el peso a los tags genéricos.
+3. Modo grupo en la app (salas con código) y probarlo con un amigo real.
+4. Base de benchmarks de hardware.
+
 ## 14 dic 2026: descubrimiento, precios verificados y prueba con datos reales (Mes 1, hito 5)
 
 **Hecho (commit 7441ce4, la nota no se había escrito)**

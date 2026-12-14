@@ -1,0 +1,14 @@
+{
+  "id": 1,
+  "displayName": "Jugador de Prueba",
+  "avatarUrl": null,
+  "accounts": [
+    {
+      "provider": "STEAM",
+      "externalId": "76561198000000001",
+      "profileVisibility": "PUBLIC",
+      "syncStatus": "OK",
+      "lastSyncedAt": "2026-12-14T15:00:00Z"
+    }
+  ]
+}

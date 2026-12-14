@@ -1,0 +1,38 @@
+{
+  "id": 3,
+  "mode": "SOLO",
+  "message": "Solo encontramos un juego gratis nuevo que encaje con lo que jugás.",
+  "items": [
+    {
+      "gameId": 30,
+      "name": "Shooter Gratis",
+      "coverUrl": null,
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Roguelike",
+        "Co-op"
+      ],
+      "price": {
+        "free": true,
+        "usdCents": null,
+        "discountPercent": null,
+        "ars": null
+      },
+      "ownedBy": [],
+      "score": 0.8,
+      "reasons": [
+        "Gratis",
+        "PvP online"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Jugador de Prueba",
+          "score": 0.8
+        }
+      ]
+    }
+  ]
+}
