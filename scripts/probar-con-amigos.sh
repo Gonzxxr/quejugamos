@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 # Abre QuéJugamos a internet con Tailscale Funnel para probar con amigos, y lo cierra al cortar (Ctrl+C).
 # Levanta Postgres/Redis, el backend (web + worker) y Funnel en el puerto 10000 -> 127.0.0.1:8080.
-# Requisito: PUBLIC_BASE_URL en .env tiene que ser la URL pública (el login de Steam vuelve ahí).
+# Mientras corre, el backend usa la URL pública como PUBLIC_BASE_URL (el login de Steam vuelve ahí); el .env
+# queda con localhost para desarrollar solo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 FUNNEL_PORT=10000
-URL=$(grep '^PUBLIC_BASE_URL=' .env | cut -d= -f2-)
-if [[ "$URL" != https://*:$FUNNEL_PORT ]]; then
-  echo "PUBLIC_BASE_URL en .env tiene que ser la URL de Funnel (https://<tu-maquina>.ts.net:$FUNNEL_PORT); ahora es: $URL" >&2
-  exit 1
-fi
+HOST=$(tailscale status --self --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
+URL="https://$HOST:$FUNNEL_PORT"
 if ss -ltn 'sport = :8080' | grep -q LISTEN; then
   echo "El puerto 8080 ya está en uso (¿el backend ya corre, o el agente del taller?). Cerralo y probá de nuevo." >&2
   exit 1
@@ -18,6 +16,7 @@ fi
 
 docker compose up -d
 set -a; source .env; set +a
+export PUBLIC_BASE_URL="$URL"
 
 cleanup() {
   echo

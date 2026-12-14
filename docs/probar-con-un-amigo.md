@@ -9,6 +9,7 @@
    Funnel (`https://cachyos-x8664.tail322502.ts.net:10000`). **Ctrl+C lo cierra.** La PC tiene que quedar prendida
    mientras prueban.
 3. Si el backend ya estaba corriendo, cortarlo antes: el script usa el puerto 8080 (el mismo que el agente del taller).
+4. No hace falta tocar el `.env`: el script pone la URL pública solo mientras corre.
 
 ## Lo que tiene que hacer tu amigo
 

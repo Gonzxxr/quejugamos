@@ -121,7 +121,7 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Fecha:** 14 dic 2026 · **Estado:** vigente (hasta tener un servidor propio)
 - **Decisión de Gonza:** el backend se abre a internet con **Tailscale Funnel**, desde su PC, solo mientras prueban (`scripts/probar-con-amigos.sh` lo abre y lo cierra con Ctrl+C). Gratis y sin servidor; la contra es que la PC tiene que estar prendida.
 - **Puerto 10000 de Funnel:** el 8443 ya lo usa el webhook de WhatsApp del agente del taller, que también apunta a `127.0.0.1:8080`. Los dos proyectos no pueden correr a la vez en ese puerto; el script lo verifica antes de arrancar.
-- **`PUBLIC_BASE_URL` = la URL de Funnel:** el login de Steam (OpenID) vuelve a esa dirección, que tiene que ser alcanzable desde la máquina del amigo.
+- **`PUBLIC_BASE_URL` = la URL de Funnel, solo mientras corre el script:** el login de Steam (OpenID) vuelve a esa dirección, que tiene que ser alcanzable desde la máquina del amigo. El script la calcula desde Tailscale y la exporta; el `.env` queda con `localhost` para desarrollar solo (si no, el login no vuelve cuando Funnel está cerrado).
 - **Superficie pública:** solo `/api/v1/auth/**` y `/actuator/health` responden sin token; el resto da 401. Verificado por el camino público real (DNS externo → relay de Funnel).
 - **Instaladores:** electron-builder; Windows (NSIS) se arma en GitHub Actions con una máquina Windows (no hay Wine local) y Linux (AppImage) en Actions o local. La URL del backend queda fija al compilar (`MAIN_VITE_API_URL`, variable del repo `QJ_API_URL`). Sin firma: Windows muestra un aviso la primera vez ("Más información → Ejecutar de todas formas").
 
