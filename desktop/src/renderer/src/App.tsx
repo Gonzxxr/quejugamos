@@ -2,7 +2,6 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { ApiError, Me, PcHardware } from '@shared/api'
-import { AmbientBackground } from './components/AmbientBackground'
 import { Button } from './components/Button'
 import { PcSheet } from './components/PcSheet'
 import { UpdateBanner, useUpdates } from './components/UpdateBanner'
@@ -28,7 +27,6 @@ type Auth =
 export function App() {
   const [auth, setAuth] = useState<Auth>({ status: 'booting' })
   const [route, setRoute] = useState<Route>('for-you')
-  const [backdrop, setBackdrop] = useState<string | null>(null)
   const [pc, setPc] = useState<PcHardware | null | undefined>(undefined)
   const [pcSheet, setPcSheet] = useState(false)
   const updates = useUpdates()
@@ -60,7 +58,6 @@ export function App() {
 
   const logout = useCallback(async () => {
     await api().logout()
-    setBackdrop(null)
     setRoute('for-you')
     setAuth({ status: 'out' })
   }, [])
@@ -68,8 +65,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <SessionContext.Provider value={{ me: auth.status === 'in' ? auth.me : null, onApiError, setBackdrop, pc, setPc, askForPc }}>
-          <AmbientBackground image={auth.status === 'in' ? backdrop : null} />
+        <SessionContext.Provider value={{ me: auth.status === 'in' ? auth.me : null, onApiError, pc, setPc, askForPc }}>
           <AnimatePresence mode="wait">
             {auth.status === 'booting' && (
               <motion.div key="boot" className="center-screen drag" exit={{ opacity: 0 }}>

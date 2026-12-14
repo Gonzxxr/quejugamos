@@ -101,6 +101,7 @@ export async function startFakeBackend(
       return send(200, pc)
     }
     if (url.pathname === '/api/v1/hardware/gpus') return send(200, GPUS)
+    if (url.pathname === '/api/v1/styles') return send(200, [{ id: 'ROGUELIKE', label: 'Roguelike' }, { id: 'FARMING', label: 'Granja' }])
     const opened = url.pathname.match(/^\/api\/v1\/me\/recommendations\/(\d+)\/open$/)
     if (opened) {
       openedGames.push(Number(body['gameId']))

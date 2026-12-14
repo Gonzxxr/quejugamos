@@ -19,6 +19,12 @@ describe('recommendationQuery', () => {
     expect(recommendationQuery(none, '15')).toBe('')
   })
 
+  it('manda los estilos validados', () => {
+    const f = { mode: 'ANY' as const, freeOnly: false, maxPriceArs: null }
+    expect(recommendationQuery({ ...f, styles: ['ROGUELIKE', 'FARMING'] })).toBe('?styles=ROGUELIKE%2CFARMING')
+    expect(recommendationQuery({ ...f, styles: ['x;DROP', 'ROGUELIKE', 'ROGUELIKE'] })).toBe('?styles=ROGUELIKE')
+  })
+
   it('ignora lo que no tiene sentido en vez de mandarlo', () => {
     const weird = { mode: 'DROP TABLE' as never, freeOnly: 'si' as never, maxPriceArs: -5 }
     expect(recommendationQuery(weird)).toBe('')

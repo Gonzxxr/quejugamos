@@ -16,7 +16,7 @@ describe('App', () => {
     installApi()
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'Para vos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Para esta noche/ })).toBeInTheDocument()
     expect(screen.getByText('Jugador de Prueba')).toBeInTheDocument()
   })
 
@@ -26,7 +26,7 @@ describe('App', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Para vos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Para esta noche/ })).toBeInTheDocument()
     expect(api.session).toHaveBeenCalledTimes(2)
   })
 
@@ -52,8 +52,8 @@ describe('App', () => {
     installApi()
     render(<App />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Biblioteca' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Tu biblioteca' }))
 
-    expect(await screen.findByRole('heading', { name: 'Biblioteca' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Tu biblioteca' })).toBeInTheDocument()
   })
 })

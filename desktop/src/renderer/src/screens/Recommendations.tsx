@@ -1,5 +1,5 @@
 import { Compass, MonitorCog, WifiOff, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { PageHeader } from '../components/PageHeader'
 import { RecFilters } from '../components/recs/RecFilters'
@@ -11,11 +11,17 @@ import { api, errorMessage } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useResource } from '../lib/useResource'
 
+/** "Domingo 14" */
+export function today(date = new Date()): string {
+  const s = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric' }).format(date)
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 /** Si el usuario cerró la invitación a usar su PC, no se vuelve a mostrar (sigue en "Mi PC"). */
 const PC_PROMPT_KEY = 'qj.pcPromptHidden'
 
 export function Recommendations() {
-  const { setBackdrop, pc, askForPc } = useSession()
+  const { pc, askForPc } = useSession()
   const [pcPromptHidden, setPcPromptHidden] = useState(() => localStorage.getItem(PC_PROMPT_KEY) === '1')
   const toast = useToast()
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
@@ -27,7 +33,7 @@ export function Recommendations() {
   const { state, reload } = useResource(
     () => api().recommendations(toRequest(filters), limit.current),
     // Al cargar o cambiar la PC se vuelve a pedir: así aparecen las insignias de "corre en tu PC".
-    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, pc?.updatedAt],
+    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, filters.styles.join(','), pc?.updatedAt],
     // Se espera a saber si hay PC cargada, para no pedir dos veces al abrir la app.
     pc !== undefined
   )
@@ -35,9 +41,6 @@ export function Recommendations() {
   // Si el backend devolvió menos de lo pedido, no hay más con estos filtros.
   const exhausted = items.length < shownLimit.current || shownLimit.current >= MAX_LIMIT
 
-  useEffect(() => {
-    if (state.status === 'ready') setBackdrop(items[0]?.coverUrl ?? null)
-  }, [state, items, setBackdrop])
 
   /** Al cambiar un filtro se vuelve a la primera tanda (antes del render que dispara el pedido nuevo). */
   function changeFilters(f: FilterState) {
@@ -61,7 +64,12 @@ export function Recommendations() {
 
   return (
     <>
-      <PageHeader title="Para vos" subtitle="Tres juegos nuevos que encajan con lo que jugás, y más abajo, otros para explorar." />
+      <PageHeader
+        kicker={`${today()} · Cartelera`}
+        title="Para esta noche,"
+        accent="tres que van con vos."
+        subtitle="Elegidos según lo que más jugás. Ninguno lo jugaste todavía."
+      />
 
       <div className="page-body">
         <RecFilters value={filters} onChange={changeFilters} runsOnlyLabel={pc ? 'Solo lo que corre' : undefined} />
@@ -71,7 +79,7 @@ export function Recommendations() {
             <span className="pc-prompt-icon" aria-hidden="true"><MonitorCog size={22} /></span>
             <span className="pc-prompt-text">
               <strong className="t-headline">¿Corre en tu PC?</strong>
-              <span className="t-callout secondary"> Dejanos ver tu placa, procesador y memoria y te avisamos en cada juego.</span>
+              <span className="t-callout secondary"> Si nos dejás ver tu placa, procesador y memoria, te lo avisamos en cada juego.</span>
             </span>
             <button type="button" className="btn btn-secondary btn-md" onClick={() => askForPc?.()}>Usar mi PC</button>
             <button
@@ -102,7 +110,7 @@ export function Recommendations() {
         {state.status === 'ready' && items.length === 0 && (
           <div className="notice glass">
             <span className="notice-icon"><Compass size={26} aria-hidden="true" /></span>
-            <h2 className="t-title-3">Nada con estos filtros</h2>
+            <h2 className="t-title-3">Esta noche no hay nada así</h2>
             <p className="secondary t-callout">{state.data.message ?? 'Probá con otro modo o un presupuesto más alto.'}</p>
           </div>
         )}

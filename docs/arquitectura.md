@@ -81,7 +81,7 @@ Cada API externa va detrás de una interfaz propia (`LibrarySource`, `CatalogSou
   4. La app comprueba el `state` (ignora pedidos con otro) y canjea el código por los tokens.
   La app nunca ve contraseñas. El deep link `quejugamos://auth` queda aceptado por el backend para más adelante.
 - **Sesión:** token de acceso solo en memoria; token de refresco cifrado con `safeStorage` (llavero del sistema). Si no hay llavero real (`basic_text` en Linux), no se guarda y hay que entrar cada vez. La renovación es única aunque haya pedidos concurrentes, porque el backend rota el refresh y toma uno reusado como robo.
-- **Diseño:** estética Apple (colores de sistema en modo oscuro, materiales translúcidos, Inter, resortes con `motion`). Tokens en `src/renderer/src/styles/tokens.css`; resortes en `lib/motion.ts`.
+- **Diseño (D-21, "Cartelera"):** negro cálido con textura de papel, tinta crema, acento tomate y dorado; Fraunces + Instrument Sans empaquetadas; líneas finas en vez de vidrio; resortes con `motion`. Tokens en `src/renderer/src/styles/tokens.css`; resortes en `lib/motion.ts`. El ícono se genera con `tools/icon/`.
 - **Tiempo real en salas:** Server-Sent Events para empujar cambios (alguien entró, votos, resultado). Se pasa a WebSocket solo si hace falta comunicación bidireccional frecuente.
 - **Actualizaciones:** autoactualización de la app desde el primer release, para no quedar con clientes viejos hablando con una API nueva. La API se versiona (`/api/v1`).
 

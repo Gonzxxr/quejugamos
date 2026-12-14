@@ -18,7 +18,7 @@ type Sync = { kind: 'idle' } | { kind: 'requesting' } | { kind: 'running' } | { 
 const REFRESH_AFTER_SYNC_MS = [4_000, 10_000, 20_000]
 
 export function Library() {
-  const { me, setBackdrop } = useSession()
+  const { me } = useSession()
   const toast = useToast()
   const { state, reload } = useResource(() => api().library())
   const [sync, setSync] = useState<Sync>({ kind: 'idle' })
@@ -31,10 +31,6 @@ export function Library() {
   const totalMinutes = useMemo(() => games.reduce((m, g) => m + g.playtimeMinutes, 0), [games])
   const isPrivate = me?.accounts.some((a) => a.provider === 'STEAM' && a.profileVisibility === 'PRIVATE') ?? false
 
-  useEffect(() => {
-    const top = games.find((g) => g.coverUrl)
-    setBackdrop(top?.coverUrl ?? null)
-  }, [games, setBackdrop])
 
   async function requestSync() {
     setSync({ kind: 'requesting' })
@@ -59,11 +55,12 @@ export function Library() {
   return (
     <>
       <PageHeader
-        title="Biblioteca"
+        kicker="Steam"
+        title="Tu biblioteca"
         subtitle={
           state.status === 'ready' && games.length > 0
             ? `${formatCount(games.length)} ${games.length === 1 ? 'juego' : 'juegos'} · ${formatPlaytime(totalMinutes)} jugadas`
-            : 'Tus juegos de Steam'
+            : 'Lo que ya tenés'
         }
         actions={<SyncButton sync={sync} onSync={() => void requestSync()} />}
       />

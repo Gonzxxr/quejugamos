@@ -155,7 +155,7 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Seguimiento diario:** el worker sincroniza cada 6 horas a quien tenga casos abiertos y no se haya sincronizado en 20 horas. Sin esto, saber si jugó dependería de que toque "Sincronizar".
 - **Solo administradores:** `GET /api/v1/admin/metrics` y la pantalla "Métricas" para los Steam IDs de `ADMIN_STEAM_IDS`; para el resto el endpoint no existe (404). `/me` dice si el usuario es administrador.
 - **Seguridad de "Ver en Steam":** el proceso principal solo abre `steam://store/<número>` (o la tienda web si no hay cliente de Steam), con el número validado; la ventana no puede pedir que abra otra cosa. Primero abre el juego y después lo anota: si no hay conexión, el juego igual se abre.
-- **Gráfico:** colores validados con el validador de la guía de visualización (modo oscuro, contra la superficie): azul `#3987e5` "llegaron", naranja `#d95926` "no llegaron". Leyenda, tooltip por columna y la misma información como tabla.
+- **Gráfico:** colores validados con el validador de la guía de visualización (modo oscuro, contra la superficie). Desde D-21: dorado `#c98500` "llegaron", azul `#3987e5` "no llegaron" (validados contra `#1d1915`). Leyenda, tooltip por columna y la misma información como tabla.
 
 ## D-20: Empuje colaborativo: lo que les encantó a jugadores con gustos parecidos sube un poco
 - **Fecha:** 14 dic 2026 · **Estado:** vigente (adelanto del nivel 3 del plan)
@@ -168,3 +168,21 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Parámetros en `application.yml`** (`quejugamos.recommendation.social-proof`): `min-people`, `min-similarity`, `max-boost` y `max-successes` (cuántos éxitos recientes se miran por pedido). Se ajustan sin tocar código.
 - **Hoy no hace nada** porque todavía no hay éxitos; se va encendiendo solo cuando la usan los amigos. Si crece mucho, conviene precalcular la evidencia una vez por día en vez de en cada pedido.
 
+
+## D-21: Diseño "Cartelera": que se vea hecho por una persona, no generado
+- **Fecha:** 14 dic 2026 · **Estado:** vigente (reemplaza la parte visual de la estética Apple de D-13; los resortes quedan)
+- **Problema (Gonza):** las animaciones y la fluidez le gustaban, pero la app "se veía muy IA": vidrio esmerilado, manchas de color desenfocadas, degradés azul-violeta, chispitas, todo centrado en tarjetas iguales.
+- **Se compararon tres direcciones** con datos reales (`docs/diseno/a-cartelera`, `b-club`, `c-sobrio`). Gonza eligió **A, Cartelera**: la cartelera de un cine o una revista, "lo que te recomendamos para esta noche".
+- **Color:** negro cálido `#14110e` con textura de papel muy sutil, tinta crema `#f2e9d8`, un solo acento **tomate** `#ff5b36` (acción principal, volantas, el punto de la navegación) y **dorado** `#f7c873` para las itálicas y los precios. Contraste de texto verificado (tinta 15,6:1, secundaria 7,9:1, tomate 6,1:1); el gris más tenue es solo decorativo.
+- **Tipografía:** Fraunces (serif con carácter, en títulos, números y el logotipo) e Instrument Sans (lectura). Las dos con licencia OFL y **empaquetadas en la app** (`@fontsource-variable`), sin pedir nada a internet, por la CSP. Sale Inter.
+- **Composición:** títulos de dos líneas con la segunda en itálica dorada ("Para esta noche, / tres que van con vos."), volanta con la fecha, una recomendación **destacada** y dos chicas, números calados 01/02/03, el precio como **entrada troquelada** (pesos y dólares), los motivos como **prosa** en vez de viñetas, separadores de línea fina en vez de tarjetas flotantes. Sin vidrio, sin desenfoques, sin la portada gigante de fondo.
+- **Voz:** la navegación es texto sin íconos: "Para esta noche · Con amigos · Tu biblioteca · Tu PC". Logotipo "qué jugamos?" con el signo en itálica tomate; el ícono de la app es ese signo.
+- **Se mantiene:** los resortes de `lib/motion.ts` (aparición escalonada, la ficha que se abre desde la tarjeta, el indicador que se desliza en la navegación).
+
+## D-22: Filtro por estilo (roguelike, granja, terror...)
+- **Fecha:** 14 dic 2026 · **Estado:** vigente
+- **Pedido de Gonza:** filtrar por más que cooperativo y PvP: roguelike, granja, etc.
+- **19 estilos** con nombre en castellano (`Style`), cada uno agrupando las grafías de Steam ("Rogue-like", "Rogue-lite", "Action Roguelike"...). La lista sale del backend (`GET /api/v1/styles`): la app no tiene copia.
+- **Cuándo un juego "es" de un estilo:** si ese tag tiene **al menos la mitad de los votos del tag más votado del juego**, mirando los **votos crudos**. Con el peso por rareza que usa el gusto (D-14) un tag raro poco votado pesaba fuerte, y "Granja" traía Crime Scene Cleaner y "Carreras" GTA V. Con votos crudos: Granja = Forager, Stardew; Carreras = Forza Horizon 5.
+- **Varios estilos = cualquiera de ellos** (unión). Sirve igual para vos y para la sala. En la app son etiquetas que se prenden y apagan, con "Limpiar".
+- **Pendiente de ajuste con uso:** "Estrategia" todavía trae algo de ruido (Arma 2, Persona 5 Royal); se corrige sumando o sacando tags en `Style` sin tocar el resto.

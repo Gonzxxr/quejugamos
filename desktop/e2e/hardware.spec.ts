@@ -35,7 +35,7 @@ test('con permiso, la app usa la PC: avisa lo que no corre y el interruptor lo s
   await expect(win.getByText('Tu PC no llega')).toHaveCount(0)
 
   // Mi PC: se puede borrar.
-  await win.getByRole('button', { name: 'Mi PC' }).click()
+  await win.getByRole('button', { name: 'Tu PC' }).click()
   await win.getByRole('button', { name: 'Dejar de usar mi PC' }).click()
   await win.getByRole('button', { name: 'Borrar' }).click()
   await expect(win.getByText('Todavía no usamos tu PC')).toBeVisible()

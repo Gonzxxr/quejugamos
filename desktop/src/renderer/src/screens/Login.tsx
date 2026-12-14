@@ -1,4 +1,4 @@
-import { ArrowUpRight, Gamepad2, KeyRound } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { Me } from '@shared/api'
@@ -12,6 +12,7 @@ interface Props {
   onLoggedIn: (me: Me) => void
 }
 
+/** La portada: un afiche tipográfico, como la tapa de una cartelera (dirección Cartelera, D-21). */
 export function Login({ notice, onLoggedIn }: Props) {
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState<string | null>(notice ?? null)
@@ -32,33 +33,38 @@ export function Login({ notice, onLoggedIn }: Props) {
 
   return (
     <div className="login">
-      <div className="login-mesh" aria-hidden="true">
-        <span className="blob blob-1" />
-        <span className="blob blob-2" />
-        <span className="blob blob-3" />
-      </div>
       <div className="login-titlebar drag" />
-
+      <motion.div
+        className="login-numerals t-numeral"
+        aria-hidden="true"
+        initial={{ opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ ...spring.smooth, delay: 0.2 }}
+      >
+        <span>01</span>
+        <span>02</span>
+        <span>03</span>
+      </motion.div>
       <motion.section
-        className="login-card glass"
-        initial={{ opacity: 0, y: 24, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
+        className="login-poster"
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
         transition={{ ...spring.smooth, delay: 0.05 }}
         aria-labelledby="login-title"
       >
-        <motion.div
-          className="app-icon"
-          initial={{ scale: 0.6, rotate: -12, opacity: 0 }}
-          animate={{ scale: 1, rotate: 0, opacity: 1 }}
-          transition={{ ...spring.bouncy, delay: 0.18 }}
-          aria-hidden="true"
-        >
-          <Gamepad2 size={38} strokeWidth={1.8} />
-        </motion.div>
-
-        <h1 id="login-title" className="t-large-title">QuéJugamos</h1>
+        <span className="wordmark login-wordmark">
+          qué jugamos<span className="wordmark-q">?</span>
+        </span>
+        <span className="t-kicker login-kicker">La cartelera de esta noche</span>
+        <h1 id="login-title" className="login-title">
+          Tres juegos para vos
+          <br />
+          <span className="t-accent">o para todo el grupo,</span>
+          <br />
+          y por qué.
+        </h1>
         <p className="login-tagline t-body secondary">
-          Descubrí qué jugar, solo o con amigos. Te proponemos tres juegos y te decimos por qué.
+          Miramos lo que jugás en Steam, lo que tiene cada uno y cuánto sale en pesos. Vos elegís.
         </p>
 
         <div className="login-action">
@@ -89,7 +95,7 @@ export function Login({ notice, onLoggedIn }: Props) {
                 exit={{ opacity: 0, y: -8 }}
                 transition={spring.snappy}
               >
-                <Button variant="light" size="lg" icon={<ArrowUpRight />} onClick={() => void login()}>
+                <Button variant="primary" size="lg" onClick={() => void login()}>
                   Entrar con Steam
                 </Button>
               </motion.div>
@@ -114,7 +120,7 @@ export function Login({ notice, onLoggedIn }: Props) {
         </AnimatePresence>
 
         <p className="login-fineprint t-footnote secondary">
-          Usamos tu biblioteca pública de Steam para recomendarte. Nunca vemos tu contraseña.
+          Usamos tu biblioteca pública de Steam. Nunca vemos tu contraseña.
         </p>
         {!persists && (
           <p className="login-fineprint t-footnote secondary login-keyring">

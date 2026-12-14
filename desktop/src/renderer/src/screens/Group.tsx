@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Copy, Gamepad2, LogOut, Plus, ShieldCheck, Sparkles, Users, WifiOff } from 'lucide-react'
+import { Check, Copy, Gamepad2, LogOut, Plus, ShieldCheck, Users, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ApiError, RecommendationItem, RecommendationResult, Room } from '@shared/api'
 import { Avatar } from '../components/Avatar'
@@ -47,7 +47,7 @@ export function Group({ pollMs = ROOM_POLL_MS }: { pollMs?: number } = {}) {
     <AnimatePresence mode="wait" initial={false}>
       {screen.kind === 'loading' && (
         <motion.div key="loading" exit={{ opacity: 0 }}>
-          <PageHeader title="Grupo" />
+          <PageHeader title="Con amigos" />
           <div className="page-body center-block">
             <Spinner size={22} label="Cargando" />
           </div>
@@ -55,7 +55,7 @@ export function Group({ pollMs = ROOM_POLL_MS }: { pollMs?: number } = {}) {
       )}
       {screen.kind === 'offline' && screen.error.kind !== 'unauthenticated' && (
         <motion.div key="offline" exit={{ opacity: 0 }}>
-          <PageHeader title="Grupo" />
+          <PageHeader title="Con amigos" />
           <div className="page-body">
             <div className="notice glass">
               <span className="notice-icon"><WifiOff size={26} aria-hidden="true" /></span>
@@ -122,7 +122,12 @@ function Lobby({ onEnter }: { onEnter: (room: Room) => void }) {
 
   return (
     <>
-      <PageHeader title="Grupo" subtitle="Juntá a tus amigos y les recomendamos qué jugar a todos." />
+      <PageHeader
+        kicker="Salas de 24 horas"
+        title="Con amigos,"
+        accent="¿qué jugamos?"
+        subtitle="Juntá al grupo y les recomendamos algo que todos puedan jugar."
+      />
       <div className="page-body">
         <div className="lobby">
           <motion.section
@@ -202,7 +207,7 @@ function Lobby({ onEnter }: { onEnter: (room: Room) => void }) {
 // La sala
 
 function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number; onLeft: () => void }) {
-  const { me, onApiError, setBackdrop } = useSession()
+  const { me, onApiError } = useSession()
   const toast = useToast()
   const [room, setRoom] = useState<Room>(initial)
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
@@ -251,9 +256,6 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
     }
   }, pollMs)
 
-  useEffect(() => {
-    setBackdrop(result?.items[0]?.coverUrl ?? null)
-  }, [result, setBackdrop])
 
   async function ask(nextLimit: number) {
     const r = await api().roomRecommendations(room.id, toRequest(filters), nextLimit)
@@ -300,7 +302,6 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
   async function leave() {
     const r = await api().leaveRoom(room.id)
     if (r.ok || (r.error.kind === 'http' && r.error.status === 404)) {
-      setBackdrop(null)
       onLeft()
     } else {
       onApiError(r.error)
@@ -316,8 +317,8 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
   return (
     <>
       <PageHeader
-        title="Grupo"
-        subtitle={`Sala ${room.code} · vence en ${formatWait(Math.max(0, expiresIn))}`}
+        kicker={`Sala ${room.code} · vence en ${formatWait(Math.max(0, expiresIn))}`}
+        title="Con amigos"
         actions={
           <AnimatePresence mode="wait" initial={false}>
             {confirmLeave ? (
@@ -348,7 +349,7 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
             size="lg"
             onClick={() => void recommend()}
             disabled={alone || asking}
-            icon={asking ? <Spinner size={16} /> : <Sparkles />}
+            icon={asking ? <Spinner size={16} /> : undefined}
           >
             {result ? 'Recomendar de nuevo' : 'Recomendar para el grupo'}
           </Button>
@@ -380,7 +381,7 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
         {result && (
           <section className="for-you" aria-labelledby="for-you-title">
             <div className="for-you-header">
-              <h2 id="for-you-title" className="t-title-1">Para ustedes</h2>
+              <h2 id="for-you-title" className="t-large-title">Para ustedes<span className="t-accent">, esta noche.</span></h2>
               {room.latest && room.latest.id === result.id && (
                 <span className="t-callout secondary">Lo pidió {room.latest.requestedBy}</span>
               )}

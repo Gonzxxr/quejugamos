@@ -4,6 +4,10 @@ import { spring } from '../lib/motion'
 
 interface Props {
   title: string
+  /** Segunda línea del título, en itálica dorada ("tres que van con vos."). */
+  accent?: string
+  /** Volanta: la línea chica arriba del título ("Domingo 14 · Cartelera"). */
+  kicker?: ReactNode
   subtitle?: ReactNode
   actions?: ReactNode
 }
@@ -13,7 +17,7 @@ interface Props {
  * una barra translúcida arriba con el título chico (y las acciones). Así el contenido nunca pasa por debajo
  * de un título "flotando" sin fondo.
  */
-export function PageHeader({ title, subtitle, actions }: Props) {
+export function PageHeader({ title, accent, kicker, subtitle, actions }: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [compact, setCompact] = useState(false)
 
@@ -46,7 +50,7 @@ export function PageHeader({ title, subtitle, actions }: Props) {
                 transition={spring.snappy}
                 aria-hidden="true"
               >
-                {title}
+                {title.replace(/[,:]$/, '')}
               </motion.span>
             )}
           </AnimatePresence>
@@ -68,8 +72,15 @@ export function PageHeader({ title, subtitle, actions }: Props) {
       </div>
       <header className="page-header">
         <div className="page-header-text">
+          {kicker && <span className="t-kicker">{kicker}</span>}
           <h1 ref={titleRef} className="t-large-title">
             {title}
+            {accent && (
+              <>
+                <br />
+                <span className="t-accent">{accent}</span>
+              </>
+            )}
           </h1>
           {subtitle && <p className="t-body secondary tabular">{subtitle}</p>}
         </div>

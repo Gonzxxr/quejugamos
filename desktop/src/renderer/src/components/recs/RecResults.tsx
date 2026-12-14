@@ -70,7 +70,7 @@ export function RecResults({ result, audience, exhausted, loadingMore, onLoadMor
       {more.length > 0 && (
         <section className="more" aria-labelledby="more-title">
           <div className="more-header">
-            <h2 id="more-title" className="t-title-2">{group ? 'Más para ustedes' : 'Más para vos'}</h2>
+            <h2 id="more-title" className="t-title-2">{group ? 'Más para ustedes' : 'Más para esta noche'}</h2>
             <span className="t-callout secondary tabular">{more.length} juegos</span>
           </div>
           <ol className="more-list glass" aria-label="Más recomendaciones">
@@ -129,17 +129,27 @@ export function visibleReasons(item: RecommendationItem): string[] {
   return item.reasons.filter((r) => r !== 'Gratis' && !r.startsWith('US$'))
 }
 
+/** El precio como una entrada troquelada: pesos (lo que importa) y dólares (lo que cobra Steam). */
 export function PricePill({ item }: { item: RecommendationItem }) {
   const p = item.price
-  if (p.free) return <span className="price-pill is-free">Gratis</span>
+  if (p.free) {
+    return (
+      <span className="ticket is-free">
+        <span className="ticket-main">Gratis</span>
+      </span>
+    )
+  }
   return (
-    <span className="price-pill tabular">
-      {p.ars !== null && <strong>{formatArs(p.ars)}</strong>}
-      {p.usdCents !== null && <span className="price-usd">{formatUsd(p.usdCents)}</span>}
-      {p.discountPercent ? <span className="price-off">-{p.discountPercent}%</span> : null}
+    <span className="ticket tabular">
+      {p.ars !== null && <span className="ticket-main">{formatArs(p.ars)}</span>}
+      {p.usdCents !== null && <span className="ticket-side">{formatUsd(p.usdCents)}</span>}
+      {p.discountPercent ? <span className="ticket-side ticket-off">-{p.discountPercent}%</span> : null}
     </span>
   )
 }
+
+/** "01", "02"... */
+export const numeral = (n: number) => String(n).padStart(2, '0')
 
 /** Cómo leer el puntaje de cada integrante (afinidad de 0 a 1 con lo que juega). */
 export function fitLabel(score: number): string {
@@ -193,11 +203,12 @@ function RecommendationCard({
   onOpen: () => void
 }) {
   const reasons = visibleReasons(item)
+  const feature = rank === 1
   return (
     <motion.li
-      className="rec-item"
-      initial={{ opacity: 0, y: 28, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      className={`rec-item ${feature ? 'is-feature' : 'is-small'}`}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={stagger(index, 0.08)}
     >
       <motion.button
@@ -205,33 +216,33 @@ function RecommendationCard({
         layoutId={`rec-${item.gameId}`}
         className={`rec-card ${chosen ? 'is-chosen' : ''}`}
         onClick={onOpen}
-        whileHover={{ y: -6, transition: spring.snappy }}
-        whileTap={{ scale: 0.985 }}
+        whileTap={{ scale: 0.99 }}
         transition={spring.smooth}
         aria-label={`${item.name}: ver por qué`}
       >
         <motion.div layoutId={`rec-cover-${item.gameId}`} className="rec-cover-wrap" transition={spring.smooth}>
-          <Cover url={item.coverUrl} name={item.name} className="rec-cover" backdrop />
-          <span className="rec-rank tabular" aria-hidden="true">{rank}</span>
+          <Cover url={item.coverUrl} name={item.name} className="rec-cover" />
           {chosen && <ChosenBadge />}
         </motion.div>
         <div className="rec-body">
-          <motion.h2 layoutId={`rec-title-${item.gameId}`} className="t-title-3 rec-title" transition={spring.smooth}>
+          <span className="t-numeral rec-numeral" aria-hidden="true">{numeral(rank)}</span>
+          <motion.h2 layoutId={`rec-title-${item.gameId}`} className="rec-title" transition={spring.smooth}>
             {item.name}
           </motion.h2>
+          {feature ? (
+            <p className="rec-prose">
+              {reasons.slice(0, 3).map((r, i) => (
+                <span key={r}>{i === 0 ? <strong>{r}.</strong> : `${r}.`} </span>
+              ))}
+            </p>
+          ) : (
+            reasons[0] && <p className="rec-reason t-callout">{reasons[0]}.</p>
+          )}
           <div className="rec-meta">
             <PricePill item={item} />
             <FitBadge fits={item.hardware} audience={members ? 'group' : 'solo'} />
-            {item.genres.length > 0 && <span className="t-subhead secondary">{item.genres.slice(0, 3).join(' · ')}</span>}
+            {feature && item.genres.length > 0 && <span className="t-footnote secondary">{item.genres.slice(0, 3).join(' · ')}</span>}
           </div>
-          <ul className="rec-reasons">
-            {reasons.slice(0, 3).map((r) => (
-              <li key={r} className="t-callout">
-                <Check size={15} aria-hidden="true" />
-                <span>{r}</span>
-              </li>
-            ))}
-          </ul>
           {members && item.players.length > 1 && <PlayerFit item={item} members={members} />}
           {!members && item.ownedBy.length > 0 && (
             <p className="rec-owned t-footnote">
@@ -239,6 +250,7 @@ function RecommendationCard({
               Ya lo tiene{item.ownedBy.length > 1 ? 'n' : ''}: {item.ownedBy.join(', ')}
             </p>
           )}
+          {feature && <span className="rec-more t-footnote">Ver por qué y abrir en Steam →</span>}
         </div>
       </motion.button>
     </motion.li>
@@ -278,12 +290,12 @@ function MoreRow({
         transition={spring.smooth}
         aria-label={`${item.name}: ver por qué`}
       >
-        <span className="more-rank t-callout secondary tabular" aria-hidden="true">{rank}</span>
+        <span className="more-rank t-numeral" aria-hidden="true">{numeral(rank)}</span>
         <motion.div layoutId={`rec-cover-${item.gameId}`} className="more-cover-wrap" transition={spring.smooth}>
           <Cover url={item.coverUrl} name={item.name} className="more-cover" />
         </motion.div>
         <span className="more-text">
-          <motion.span layoutId={`rec-title-${item.gameId}`} className="t-headline more-name" transition={spring.smooth}>
+          <motion.span layoutId={`rec-title-${item.gameId}`} className="more-name" transition={spring.smooth}>
             {item.name}
           </motion.span>
           <span className="t-subhead secondary more-reason">{reason ?? item.genres.slice(0, 3).join(' · ')}</span>
@@ -349,7 +361,7 @@ function Detail({
           animate={{ opacity: 1, y: 0, transition: { ...spring.smooth, delay: 0.08 } }}
           exit={{ opacity: 0, transition: { duration: 0.1 } }}
         >
-          <motion.h2 layoutId={`rec-title-${item.gameId}`} id="detail-title" className="t-title-1 rec-title" transition={spring.smooth}>
+          <motion.h2 layoutId={`rec-title-${item.gameId}`} id="detail-title" className="t-title-1 detail-title" transition={spring.smooth}>
             {item.name}
           </motion.h2>
           <div className="rec-meta">

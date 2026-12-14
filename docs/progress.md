@@ -1,5 +1,21 @@
 # Progreso
 
+## 14 dic 2026: rediseño "Cartelera" y filtro por estilo (v0.3.0)
+
+**Hecho**
+- **Arreglo:** "Ver más" ya no muestra por un segundo "no hay juegos" antes de cargar.
+- **Filtro por estilo (D-22):** 19 estilos (Roguelike, Granja, Terror, Soulslike, Para juntadas...) como etiquetas en "Para esta noche" y en la sala; varios = cualquiera. Se decide con los votos crudos de la comunidad.
+- **Rediseño completo (D-21):** todas las pantallas (login como afiche, Para esta noche con destacada + dos + lista, Con amigos, Tu biblioteca, Tu PC, Métricas, la ficha), ícono nuevo, sin vidrio ni desenfoques ni chispitas. Los resortes quedan.
+
+**Verificación**
+- Backend: **541 tests**. Escritorio: **128 tests** y **9 pruebas de punta a punta** (la lista cerrada de funciones de la ventana suma `styles`, que solo lee una lista pública).
+- Estilos contra el catálogo real: Granja 27 juegos (Forager...), Roguelike 48 (Roboquest, Risk of Rain...), Carreras 41, Para juntadas 11 (Among Us, Stumble Guys...).
+- Todas las pantallas revisadas en capturas con recomendaciones reales: se corrigieron el número pegado a la portada, la coma colgando en la barra compacta, las portadas de reemplazo con degradé azul-violeta y la chispita de "Recomendar de nuevo".
+
+**Qué NO se verificó**
+- El rediseño en Windows (tipografías y textura de papel): debería verse igual porque todo va empaquetado, pero falta mirarlo en la PC del amigo.
+- "Estrategia" todavía trae algo de ruido; ajustar con uso.
+
 ## 14 dic 2026: empuje colaborativo (adelanto del nivel 3)
 
 **Hecho (D-20)**

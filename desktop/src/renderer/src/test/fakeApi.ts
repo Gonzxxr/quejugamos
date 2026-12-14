@@ -101,6 +101,11 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     saveHardware: vi.fn().mockResolvedValue(ok(PC)),
     forgetHardware: vi.fn().mockResolvedValue(ok(undefined)),
     openGame: vi.fn().mockResolvedValue(ok(undefined)),
+    styles: vi.fn().mockResolvedValue(ok([
+      { id: 'ROGUELIKE', label: 'Roguelike' },
+      { id: 'FARMING', label: 'Granja' },
+      { id: 'HORROR', label: 'Terror' }
+    ])),
     adminMetrics: vi.fn().mockResolvedValue(ok(METRICS)),
     updateStatus: vi.fn().mockResolvedValue({ kind: 'idle', currentVersion: '0.1.0', enabled: true }),
     installUpdate: vi.fn().mockResolvedValue(undefined),

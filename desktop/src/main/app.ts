@@ -11,6 +11,7 @@ import type {
   Result,
   MainApi,
   MetricsReport,
+  StyleOption,
   Room,
   SyncState,
   UpdateState
@@ -51,6 +52,8 @@ export class AppService implements MainApi {
   }
 
   adminMetrics = (): Promise<Result<MetricsReport>> => this.http.get<MetricsReport>('/api/v1/admin/metrics')
+
+  styles = (): Promise<Result<StyleOption[]>> => this.http.get<StyleOption[]>('/api/v1/styles')
 
   updateStatus = async (): Promise<UpdateState> => this.updates.current()
 
@@ -209,7 +212,14 @@ export function recommendationBody(f: Partial<RecommendationFilters> | null | un
   if (params.has('maxPriceArs')) body['maxPriceArs'] = Number(params.get('maxPriceArs'))
   if (params.has('limit')) body['limit'] = Number(params.get('limit'))
   if (params.has('runsOnly')) body['runsOnly'] = true
+  if (params.has('styles')) body['styles'] = params.get('styles')!.split(',')
   return body
+}
+
+/** Ids de estilo como los da el backend (ROGUELIKE, OPEN_WORLD...); lo raro se descarta. */
+function validStyles(v: unknown): string[] {
+  if (!Array.isArray(v)) return []
+  return [...new Set(v.filter((s): s is string => typeof s === 'string' && /^[A-Z_]{2,20}$/.test(s)))].slice(0, 19)
 }
 
 const MODES = new Set(['ANY', 'COOP', 'PVP'])
@@ -223,6 +233,8 @@ export function recommendationQuery(f: Partial<RecommendationFilters> | null | u
   if (f && typeof f.mode === 'string' && MODES.has(f.mode) && f.mode !== 'ANY') params.set('mode', f.mode)
   if (f?.freeOnly === true) params.set('freeOnly', 'true')
   if (f?.runsOnly === true) params.set('runsOnly', 'true')
+  const styles = validStyles(f?.styles)
+  if (styles.length > 0) params.set('styles', styles.join(','))
   const budget = f?.maxPriceArs
   if (typeof budget === 'number' && Number.isInteger(budget) && budget >= 0 && budget <= MAX_BUDGET) {
     params.set('maxPriceArs', String(budget))

@@ -9,7 +9,7 @@ import { Group } from './Group'
 function renderGroup(onApiError = vi.fn()) {
   return render(
     <ToastProvider>
-      <SessionContext.Provider value={{ me: ME, onApiError, setBackdrop: vi.fn() }}>
+      <SessionContext.Provider value={{ me: ME, onApiError }}>
         <Group pollMs={40} />
       </SessionContext.Provider>
     </ToastProvider>
@@ -40,7 +40,7 @@ describe('Grupo: entrada', () => {
     installApi({ myRooms: vi.fn().mockResolvedValue(ok([room({ members: [GONZA, JUAN] })])) })
     renderGroup()
 
-    expect(await screen.findByText('K7M2QX'.split('').join(''), { exact: false, selector: '.secondary' })).toBeInTheDocument()
+    expect(await screen.findByText('K7M2QX'.split('').join(''), { exact: false, selector: '.t-kicker' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Integrantes' })).toHaveTextContent('Juan')
   })
 
@@ -103,7 +103,7 @@ describe('Grupo: sala', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Recomendar para el grupo' }))
 
-    expect(await screen.findByRole('heading', { name: 'Para ustedes' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Para ustedes/ })).toBeInTheDocument()
     expect(api.roomRecommendations).toHaveBeenCalledWith(7, { mode: 'ANY', freeOnly: false, maxPriceArs: null }, 15)
     const first = within(screen.getByRole('list', { name: 'Recomendaciones' })).getAllByRole('button')[0]!
     expect(within(first).getByText('Juan: encaja poco')).toBeInTheDocument()

@@ -9,7 +9,7 @@ import { Library } from './Library'
 function renderLibrary(me = ME) {
   return render(
     <ToastProvider>
-      <SessionContext.Provider value={{ me, onApiError: vi.fn(), setBackdrop: vi.fn() }}>
+      <SessionContext.Provider value={{ me, onApiError: vi.fn() }}>
         <Library />
       </SessionContext.Provider>
     </ToastProvider>

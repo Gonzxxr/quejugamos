@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { RotateCw, Sparkles } from 'lucide-react'
+import { ArrowDownToLine, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { UpdateState } from '@shared/api'
 import { api } from '../lib/api'
@@ -40,7 +40,7 @@ export function UpdateBanner({ state }: { state: UpdateState | null }) {
           exit={{ opacity: 0, y: 16, transition: { duration: 0.18 } }}
           transition={spring.bouncy}
         >
-          <span className="update-icon" aria-hidden="true"><Sparkles size={18} /></span>
+          <span className="update-icon" aria-hidden="true"><ArrowDownToLine size={18} /></span>
           <span className="update-text">
             <strong className="t-headline">Hay una versión nueva</strong>
             <span className="t-footnote secondary">

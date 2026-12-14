@@ -15,7 +15,7 @@ test('entrar, ver recomendaciones, filtrar, abrir el detalle, la biblioteca y sa
 
   // Login: el "navegador" sigue la redirección hasta el loopback de la app.
   await win.getByRole('button', { name: 'Entrar con Steam' }).click()
-  await expect(win.getByRole('heading', { name: 'Para vos' })).toBeVisible()
+  await expect(win.getByRole('heading', { name: /Para esta noche/ })).toBeVisible()
   await expect(win.getByText('Jugador de Prueba')).toBeVisible()
   expect(backend.calls).toContain('POST /api/v1/auth/token')
 
@@ -44,7 +44,7 @@ test('entrar, ver recomendaciones, filtrar, abrir el detalle, la biblioteca y sa
   await expect(win.getByText('Solo encontramos un juego gratis nuevo')).toBeVisible()
 
   // Biblioteca y sincronizar (la segunda vez el backend pide esperar).
-  await win.getByRole('button', { name: 'Biblioteca' }).click()
+  await win.getByRole('button', { name: 'Tu biblioteca' }).click()
   await expect(win.getByText('3 juegos · 703 h jugadas')).toBeVisible()
   await expect(win.getByRole('region', { name: 'Jugado hace poco' })).toContainText('Vampire Survivors')
   await win.getByRole('button', { name: 'Sincronizar' }).click()
@@ -62,7 +62,7 @@ test('la ventana no tiene acceso a Node ni a los tokens', async () => {
   const app = await launchApp(backend.url)
   const win = await app.firstWindow()
   await win.getByRole('button', { name: 'Entrar con Steam' }).click()
-  await expect(win.getByRole('heading', { name: 'Para vos' })).toBeVisible()
+  await expect(win.getByRole('heading', { name: /Para esta noche/ })).toBeVisible()
 
   const exposed = await win.evaluate(() => ({
     require: typeof (globalThis as { require?: unknown }).require,
@@ -78,7 +78,7 @@ test('la ventana no tiene acceso a Node ni a los tokens', async () => {
     'adminMetrics', 'cancelLogin', 'chooseGame', 'copyRoomCode', 'createRoom', 'forgetHardware', 'gpuCatalog',
     'installUpdate', 'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem', 'login',
     'logout', 'myHardware', 'myRooms', 'onUpdateStatus', 'openGame', 'recommendations', 'room',
-    'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'syncLibrary', 'updateStatus'
+    'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'styles', 'syncLibrary', 'updateStatus'
   ])
   expect(exposed.storage).not.toContain('e2e-')
   await app.close()

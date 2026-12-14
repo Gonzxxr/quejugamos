@@ -12,7 +12,7 @@ import { Recommendations } from './Recommendations'
 function renderMetrics() {
   return render(
     <ToastProvider>
-      <SessionContext.Provider value={{ me: { ...ME, admin: true }, onApiError: vi.fn(), setBackdrop: vi.fn() }}>
+      <SessionContext.Provider value={{ me: { ...ME, admin: true }, onApiError: vi.fn() }}>
         <Metrics />
       </SessionContext.Provider>
     </ToastProvider>
@@ -93,7 +93,7 @@ describe('"Para vos"', () => {
     const api = installApi()
     render(
       <ToastProvider>
-        <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), setBackdrop: vi.fn(), pc: null }}>
+        <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), pc: null }}>
           <Recommendations />
         </SessionContext.Provider>
       </ToastProvider>

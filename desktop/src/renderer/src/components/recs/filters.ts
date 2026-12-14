@@ -3,7 +3,7 @@ import type { Mode, RecommendationFilters } from '@shared/api'
 export const MODES: { value: Mode; label: string }[] = [
   { value: 'ANY', label: 'Cualquiera' },
   { value: 'COOP', label: 'Cooperativo' },
-  { value: 'PVP', label: 'PvP' }
+  { value: 'PVP', label: 'Competitivo' }
 ]
 
 export const BUDGETS = [
@@ -26,12 +26,15 @@ export interface FilterState {
   budget: Budget
   /** Sacar lo que no corre (por defecto se muestra con aviso, D-17). */
   runsOnly: boolean
+  /** Estilos elegidos (roguelike, granja...); vacío = cualquiera. */
+  styles: string[]
 }
 
-export const DEFAULT_FILTERS: FilterState = { mode: 'ANY', freeOnly: false, budget: 'none', runsOnly: false }
+export const DEFAULT_FILTERS: FilterState = { mode: 'ANY', freeOnly: false, budget: 'none', runsOnly: false, styles: [] }
 
 export function toRequest(f: FilterState): RecommendationFilters {
   const req: RecommendationFilters = { mode: f.mode, freeOnly: f.freeOnly, maxPriceArs: BUDGETS.find((b) => b.value === f.budget)!.pesos }
   if (f.runsOnly) req.runsOnly = true
+  if (f.styles.length > 0) req.styles = f.styles
   return req
 }

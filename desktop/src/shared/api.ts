@@ -53,6 +53,14 @@ export interface RecommendationFilters {
   maxPriceArs: number | null
   /** Sacar lo que no corre en la PC de alguno (por defecto se muestra con aviso). */
   runsOnly?: boolean
+  /** Estilos (ids de `styles()`); varios = cualquiera de ellos. */
+  styles?: string[]
+}
+
+/** Un estilo para filtrar (roguelike, granja...), con su nombre para mostrar. */
+export interface StyleOption {
+  id: string
+  label: string
 }
 
 /** Si un juego corre en la PC de un integrante (solo los que cargaron su PC y si se conocen los requisitos). */
@@ -231,6 +239,9 @@ export interface QueJugamosApi {
   forgetHardware(): Promise<Result<void>>
   gpuCatalog(): Promise<Result<GpuOption[]>>
 
+  /** Los estilos para filtrar, con su nombre en castellano. */
+  styles(): Promise<Result<StyleOption[]>>
+
   // --- Métrica (D-19) ---
   /** "Ver en Steam": abre el juego en Steam y lo anota como elegido para la métrica. */
   openGame(recommendationId: number, gameId: number, steamAppId: string): Promise<Result<void>>
@@ -274,6 +285,7 @@ export const Channels = {
   gpuCatalog: 'qj:gpu-catalog',
   updateStatus: 'qj:update-status',
   openGame: 'qj:open-game',
+  styles: 'qj:styles',
   adminMetrics: 'qj:admin-metrics',
   installUpdate: 'qj:install-update'
 } as const satisfies Record<keyof MainApi, string>

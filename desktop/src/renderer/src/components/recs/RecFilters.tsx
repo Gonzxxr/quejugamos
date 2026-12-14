@@ -1,8 +1,31 @@
+import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import type { StyleOption } from '@shared/api'
+import { api } from '../../lib/api'
+import { spring } from '../../lib/motion'
 import { SegmentedControl } from '../SegmentedControl'
 import { Switch } from '../Switch'
 import { BUDGETS, MODES, type FilterState } from './filters'
 
-/** Barra de filtros de "Para vos" y de la sala: modo, solo gratis y presupuesto por persona. */
+/** Los estilos se piden una vez por sesión (el backend es la fuente: nombres y lista). */
+let stylesOnce: Promise<StyleOption[]> | null = null
+function loadStyles(): Promise<StyleOption[]> {
+  stylesOnce ??= api()
+    .styles()
+    .then((r) => (r.ok ? r.data : []))
+    .catch(() => [])
+  return stylesOnce
+}
+
+/** Para los tests: olvidar la lista cacheada. */
+export function resetStylesCache() {
+  stylesOnce = null
+}
+
+/**
+ * Filtros de "Para esta noche" y de la sala: modo, solo gratis, presupuesto y estilos. En una línea de texto, como
+ * el índice de una cartelera; los estilos, como etiquetas que se prenden y apagan (varios = cualquiera de ellos).
+ */
 export function RecFilters({
   value,
   onChange,
@@ -13,23 +36,68 @@ export function RecFilters({
   /** Si hay PCs cargadas, el interruptor para sacar lo que no corre ("Solo lo que corre"). */
   runsOnlyLabel?: string
 }) {
+  const [styles, setStyles] = useState<StyleOption[]>([])
+  useEffect(() => {
+    let alive = true
+    void loadStyles().then((s) => alive && setStyles(s))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  function toggleStyle(id: string) {
+    const on = value.styles.includes(id)
+    onChange({ ...value, styles: on ? value.styles.filter((s) => s !== id) : [...value.styles, id] })
+  }
+
   return (
-    <div className="filter-bar glass" role="group" aria-label="Filtros">
-      <SegmentedControl label="Modo de juego" options={MODES} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
-      <span className="filter-divider" aria-hidden="true" />
-      <Switch label="Solo gratis" checked={value.freeOnly} onChange={(freeOnly) => onChange({ ...value, freeOnly })} />
-      <div className={`filter-budget ${value.freeOnly ? 'is-muted' : ''}`} aria-disabled={value.freeOnly}>
-        <span className="t-callout secondary">Hasta</span>
-        <SegmentedControl
-          label="Presupuesto máximo"
-          options={BUDGETS.map(({ value: v, label }) => ({ value: v, label }))}
-          value={value.budget}
-          onChange={(budget) => onChange({ ...value, budget })}
-        />
-      </div>
-      {runsOnlyLabel && (
-        <div className="filter-runs">
+    <div className="filters" role="group" aria-label="Filtros">
+      <div className="filters-row">
+        <span className="filters-label t-footnote">Modo</span>
+        <SegmentedControl label="Modo de juego" options={MODES} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
+        <span className="filters-sep" aria-hidden="true" />
+        <div className={`filter-budget ${value.freeOnly ? 'is-muted' : ''}`} aria-disabled={value.freeOnly}>
+          <span className="filters-label t-footnote">Hasta</span>
+          <SegmentedControl
+            label="Presupuesto máximo"
+            options={BUDGETS.map(({ value: v, label }) => ({ value: v, label }))}
+            value={value.budget}
+            onChange={(budget) => onChange({ ...value, budget })}
+          />
+        </div>
+        <span className="filters-sep" aria-hidden="true" />
+        <Switch label="Solo gratis" checked={value.freeOnly} onChange={(freeOnly) => onChange({ ...value, freeOnly })} />
+        {runsOnlyLabel && (
           <Switch label={runsOnlyLabel} checked={value.runsOnly} onChange={(runsOnly) => onChange({ ...value, runsOnly })} />
+        )}
+      </div>
+      {styles.length > 0 && (
+        <div className="filters-row styles-row">
+          <span className="filters-label t-footnote">Estilo</span>
+          <ul className="style-chips" aria-label="Estilos">
+            {styles.map((s) => {
+              const on = value.styles.includes(s.id)
+              return (
+                <li key={s.id}>
+                  <motion.button
+                    type="button"
+                    className={`style-chip ${on ? 'is-on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => toggleStyle(s.id)}
+                    whileTap={{ scale: 0.94 }}
+                    transition={spring.snappy}
+                  >
+                    {s.label}
+                  </motion.button>
+                </li>
+              )
+            })}
+          </ul>
+          {value.styles.length > 0 && (
+            <button type="button" className="btn btn-plain btn-md" onClick={() => onChange({ ...value, styles: [] })}>
+              Limpiar
+            </button>
+          )}
         </div>
       )}
     </div>

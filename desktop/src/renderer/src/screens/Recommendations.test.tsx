@@ -11,7 +11,7 @@ function many(n: number) {
 
 function renderRecs(onApiError = vi.fn()) {
   return render(
-    <SessionContext.Provider value={{ me: ME, onApiError, setBackdrop: vi.fn(), pc: null }}>
+    <SessionContext.Provider value={{ me: ME, onApiError, pc: null }}>
       <Recommendations />
     </SessionContext.Provider>
   )
@@ -29,7 +29,7 @@ describe('Para vos', () => {
     expect(within(first).getByText('Brotato')).toBeInTheDocument()
     expect(within(first).getByText('$ 16.000')).toBeInTheDocument()
     expect(within(first).getByText('US$ 7,99')).toBeInTheDocument()
-    expect(within(first).getByText('Parecido a Vampire Survivors (47 horas)')).toBeInTheDocument()
+    expect(within(first).getByText('Parecido a Vampire Survivors (47 horas).')).toBeInTheDocument()
     expect(within(first).queryByText(/con impuestos/)).not.toBeInTheDocument()
   })
 
@@ -117,16 +117,35 @@ describe('Para vos', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ver más' }))
     await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith(expect.anything(), 30))
 
-    await userEvent.click(screen.getByRole('radio', { name: 'PvP' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Competitivo' }))
 
     await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'PVP', freeOnly: false, maxPriceArs: null }, 15))
+  })
+
+  it('los estilos se prenden y apagan y viajan en el pedido', async () => {
+    const api = installApi()
+    renderRecs()
+    await screen.findByRole('list', { name: 'Recomendaciones' })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Roguelike' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Terror' }))
+    expect(screen.getByRole('button', { name: 'Roguelike' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(api.recommendations).toHaveBeenLastCalledWith(
+        { mode: 'ANY', freeOnly: false, maxPriceArs: null, styles: ['ROGUELIKE', 'HORROR'] },
+        15
+      )
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar' }))
+    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'ANY', freeOnly: false, maxPriceArs: null }, 15))
   })
 
   it('sin resultados muestra la explicación del backend', async () => {
     installApi({ recommendations: vi.fn().mockResolvedValue(ok(result([], 'No hay juegos nuevos que entren en ese presupuesto.'))) })
     renderRecs()
 
-    expect(await screen.findByText('Nada con estos filtros')).toBeInTheDocument()
+    expect(await screen.findByText('Esta noche no hay nada así')).toBeInTheDocument()
     expect(screen.getByText('No hay juegos nuevos que entren en ese presupuesto.')).toBeInTheDocument()
   })
 

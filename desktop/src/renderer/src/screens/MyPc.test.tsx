@@ -13,7 +13,7 @@ import { Recommendations } from './Recommendations'
 function renderMyPc(pc: PcHardware | null, setPc = vi.fn(), askForPc = vi.fn()) {
   return render(
     <ToastProvider>
-      <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), setBackdrop: vi.fn(), pc, setPc, askForPc }}>
+      <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), pc, setPc, askForPc }}>
         <MyPc />
       </SessionContext.Provider>
     </ToastProvider>
@@ -125,7 +125,7 @@ describe('Insignias', () => {
     })
     render(
       <ToastProvider>
-        <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), setBackdrop: vi.fn(), pc: PC }}>
+        <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), pc: PC }}>
           <Recommendations />
         </SessionContext.Provider>
       </ToastProvider>
@@ -143,7 +143,7 @@ describe('Insignias', () => {
     const ask = vi.fn()
     render(
       <ToastProvider>
-        <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), setBackdrop: vi.fn(), pc: null, askForPc: ask }}>
+        <SessionContext.Provider value={{ me: ME, onApiError: vi.fn(), pc: null, askForPc: ask }}>
           <Recommendations />
         </SessionContext.Provider>
       </ToastProvider>

@@ -1,54 +1,62 @@
 /*
- * Sistema de diseño de QuéJugamos. Base: los colores de sistema de Apple en modo oscuro, materiales
- * translúcidos, tipografía con tracking ajustado por tamaño y radios generosos.
+ * QuéJugamos · dirección "Cartelera" (D-21).
+ * La idea: la cartelera de un cine o una revista, "lo que te recomendamos para esta noche". Curado por una persona,
+ * no generado. Negro cálido con textura de papel, tinta crema, un solo color de acento (tomate) y dorado para las
+ * itálicas. Serif con carácter (Fraunces) para títulos y números; Instrument Sans para leer.
+ * Sin vidrio ni desenfoques: superficies planas, líneas finas y radios chicos.
  * Regla: los componentes usan estos tokens, nunca un color suelto.
+ *
+ * Contraste sobre el fondo (WCAG): tinta 15,6:1 · tinta-2 7,9:1 · tomate 6,1:1 · dorado 12,1:1.
+ * tinta-3 (3,9:1) es solo decorativa (números calados, líneas), nunca texto que haya que leer.
  */
 :root {
   color-scheme: dark;
 
-  /* Fondos */
-  --bg: #000000;
-  --bg-elevated: #1c1c1e;
-  --bg-elevated-2: #2c2c2e;
+  /* Fondos: negro cálido y dos escalones de superficie */
+  --bg: #14110e;
+  --bg-elevated: #1d1915;
+  --bg-elevated-2: #26211b;
 
   /* Rellenos (controles, chips, campos) */
-  --fill-1: rgba(120, 120, 128, 0.36);
-  --fill-2: rgba(120, 120, 128, 0.32);
-  --fill-3: rgba(118, 118, 128, 0.24);
-  --fill-4: rgba(118, 118, 128, 0.18);
+  --fill-1: #3a3229;
+  --fill-2: #2f2922;
+  --fill-3: #26211b;
+  --fill-4: #1f1b16;
 
-  /* Texto: --label-2 cumple 4,5:1 sobre negro; --label-3 es solo decorativo */
-  --label: #ffffff;
-  --label-2: rgba(235, 235, 245, 0.64);
-  --label-3: rgba(235, 235, 245, 0.32);
+  /* Tinta */
+  --label: #f2e9d8;
+  --label-2: #b3a693;
+  --label-3: #7d705f;
 
-  --separator: rgba(84, 84, 88, 0.55);
-  --hairline: rgba(255, 255, 255, 0.08);
-  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --separator: #2c261f;
+  --hairline: #2c261f;
+  --hairline-strong: #463c31;
 
-  /* Colores de sistema */
-  --blue: #0a84ff;
-  --green: #30d158;
-  --orange: #ff9f0a;
-  --red: #ff453a;
-  --purple: #bf5af2;
-  --pink: #ff375f;
-  --teal: #64d2ff;
-  --indigo: #5e5ce6;
-  --accent: var(--blue);
+  /* Color: un acento y dos de apoyo. Los de estado se usan solo con texto o ícono al lado. */
+  --tomato: #ff5b36;
+  --gold: #f7c873;
+  --accent: var(--tomato);
+  --blue: #8fb3d9;
+  --green: #9fd08b;
+  --orange: #f0a04b;
+  --red: #ff6b5a;
+  --purple: #c9a2d9;
+  --pink: #f08aa0;
+  --teal: #8ecfc4;
+  --indigo: #a7a3e0;
 
-  /* Materiales (vidrio) */
-  --material-thin: rgba(30, 30, 32, 0.5);
-  --material: rgba(30, 30, 32, 0.66);
-  --material-thick: rgba(28, 28, 30, 0.82);
-  --blur: blur(40px) saturate(180%);
+  /* "Materiales": superficies planas, sin transparencia ni desenfoque */
+  --material-thin: var(--bg-elevated);
+  --material: var(--bg-elevated);
+  --material-thick: var(--bg-elevated-2);
+  --blur: none;
 
-  /* Radios */
-  --r-xs: 8px;
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 22px;
-  --r-xl: 28px;
+  /* Radios chicos: papel, no burbujas */
+  --r-xs: 3px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 10px;
   --r-pill: 999px;
 
   /* Espaciado (múltiplos de 4) */
@@ -63,20 +71,24 @@
   --s-12: 48px;
   --s-16: 64px;
 
-  /* Sombras: profundas y suaves */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
-  --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.3);
+  /* Sombras: casi no hay; la jerarquía la dan las líneas y la tipografía */
+  --shadow-sm: none;
+  --shadow-md: 0 1px 0 rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
 
   /* Tipografía */
-  --font: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font: 'Instrument Sans Variable', system-ui, sans-serif;
+  --serif: 'Fraunces Variable', Georgia, serif;
 
-  /* Curvas para lo que no usa resortes (CSS). Las animaciones en JS usan los resortes de lib/motion.ts */
+  /* Movimiento: lo que no usa resortes (CSS). Las animaciones en JS usan los resortes de lib/motion.ts */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
   --t-fast: 160ms;
   --t-base: 260ms;
 
   --titlebar: 52px;
-  --sidebar: 248px;
+  --sidebar: 228px;
+
+  /* Textura de papel, muy sutil */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
 }
