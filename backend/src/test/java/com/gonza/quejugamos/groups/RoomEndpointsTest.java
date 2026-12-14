@@ -186,6 +186,26 @@ class RoomEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void theGroupCanAskForMoreThanThree() throws Exception {
+        for (int i = 1; i <= 6; i++) {
+            long g = seed.game("Coop " + i, true, "coop", "Action");
+            seed.tags(g, "Roguelike");
+        }
+        JsonNode room = createRoom(gonza);
+        join(juan, room.get("code").asText());
+        String url = "/api/v1/rooms/" + room.get("id").asLong() + "/recommendations";
+
+        mvc.perform(post(url).header("Authorization", bearer(gonza)))
+                .andExpect(jsonPath("$.items.length()").value(3));
+        mvc.perform(post(url).header("Authorization", bearer(gonza)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"limit\": 6}"))
+                .andExpect(jsonPath("$.items.length()").value(6));
+        mvc.perform(post(url).header("Authorization", bearer(gonza)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"limit\": 100}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aGroupWithNothingInCommonGetsAnExplanation() throws Exception {
         JsonNode room = createRoom(gonza);
         join(juan, room.get("code").asText());

@@ -90,4 +90,10 @@ class GameModesTest {
         assertThat(m.multiplayer()).isFalse();
         assertThat(m.singleplayer()).isFalse();
     }
+
+    @Test
+    void vrOnlyComesFromItsOwnCategoryNotFromVrSupport() {
+        org.assertj.core.api.Assertions.assertThat(GameModes.fromCategories(java.util.List.of("Single-player", "VR Only")).vrOnly()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(GameModes.fromCategories(java.util.List.of("Single-player", "VR Supported")).vrOnly()).isFalse();
+    }
 }

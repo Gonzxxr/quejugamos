@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gonza.quejugamos.recommendation.RecommendationFilters.Mode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class RecommendationEngineTest {
@@ -72,6 +73,31 @@ class RecommendationEngineTest {
         List<ScoredGame> result = RecommendationEngine.recommend(List.of(noTags), List.of(MANAGER, shooter), RecommendationFilters.NONE, 2);
 
         assertThat(names(result).get(0)).isEqualTo("Shooter");
+    }
+
+    @Test
+    void sharingARareTagCountsMoreThanSharingACommonOne() {
+        // Juego lo que tiene "Action" (comun) y "Roguelike" (raro) por igual.
+        TagRarity rarity = TagRarity.of(Map.of("Action", 1500, "Roguelike", 100, "Sports", 300), 3000);
+        Candidate played = game(200, "Jugado", SINGLE, tags("Action", "Roguelike").weighted(rarity), "Action");
+        Candidate rareMatch = game(201, "Comparte lo raro", SINGLE, tags("Roguelike", "Sports").weighted(rarity), "Action");
+        Candidate commonMatch = game(202, "Comparte lo comun", SINGLE, tags("Action", "Sports").weighted(rarity), "Action");
+        Player me = player(1, "Gonza", played(played, 50));
+
+        List<ScoredGame> result = RecommendationEngine.recommend(List.of(me), List.of(commonMatch, rareMatch), RecommendationFilters.NONE, 2);
+
+        assertThat(result.get(0).game().name()).isEqualTo("Comparte lo raro");
+    }
+
+    @Test
+    void favouriteTagReasonsNeverListHowYouPlay() {
+        Candidate played = game(200, "Jugado", COOP_ONLINE, TagVector.fromVotes(Map.of("Multiplayer", 1000, "Roguelike", 900)), "Action");
+        Candidate c = game(201, "Nuevo", COOP_ONLINE, TagVector.fromVotes(Map.of("Multiplayer", 1000, "Roguelike", 900)), "Action");
+
+        ScoredGame s = RecommendationEngine.recommend(List.of(player(1, "Gonza", played(played, 50))), List.of(c), RecommendationFilters.NONE, 1).get(0);
+
+        assertThat(s.reasons()).anyMatch(r -> r.startsWith("Tiene lo que más jugás: ") && r.contains("Roguelike"));
+        assertThat(s.reasons()).noneMatch(r -> r.contains("Multiplayer"));
     }
 
     @Test

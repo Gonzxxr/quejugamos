@@ -95,16 +95,17 @@ public class CatalogEnrichmentService {
 
     private void upsertModes(long gameId, GameModes m) {
         jdbc.sql("""
-                INSERT INTO game_mode (game_id, singleplayer, multiplayer, coop, coop_online, coop_local, pvp, pvp_online, pvp_local)
-                VALUES (:id, :sp, :mp, :coop, :coopOn, :coopLoc, :pvp, :pvpOn, :pvpLoc)
+                INSERT INTO game_mode (game_id, singleplayer, multiplayer, coop, coop_online, coop_local, pvp, pvp_online, pvp_local, vr_only)
+                VALUES (:id, :sp, :mp, :coop, :coopOn, :coopLoc, :pvp, :pvpOn, :pvpLoc, :vrOnly)
                 ON CONFLICT (game_id) DO UPDATE SET
                     singleplayer = EXCLUDED.singleplayer, multiplayer = EXCLUDED.multiplayer, coop = EXCLUDED.coop,
                     coop_online = EXCLUDED.coop_online, coop_local = EXCLUDED.coop_local, pvp = EXCLUDED.pvp,
-                    pvp_online = EXCLUDED.pvp_online, pvp_local = EXCLUDED.pvp_local
+                    pvp_online = EXCLUDED.pvp_online, pvp_local = EXCLUDED.pvp_local, vr_only = EXCLUDED.vr_only
                 """)
                 .param("id", gameId).param("sp", m.singleplayer()).param("mp", m.multiplayer())
                 .param("coop", m.coop()).param("coopOn", m.coopOnline()).param("coopLoc", m.coopLocal())
                 .param("pvp", m.pvp()).param("pvpOn", m.pvpOnline()).param("pvpLoc", m.pvpLocal())
+                .param("vrOnly", m.vrOnly())
                 .update();
     }
 

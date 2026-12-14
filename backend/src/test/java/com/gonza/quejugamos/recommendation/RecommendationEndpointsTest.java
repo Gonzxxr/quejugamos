@@ -65,6 +65,16 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void vrOnlyGamesAreNeverRecommended() throws Exception {
+        long vr = seed.game("Roguelike VR", false, "single", "Action");
+        seed.tags(vr, "Roguelike", "Bullet Hell").price(vr, 199, 0);
+        jdbc.update("UPDATE game_mode SET vr_only = true WHERE game_id = ?", vr);
+
+        mvc.perform(get("/api/v1/me/recommendations").param("limit", "10").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Roguelike VR"))));
+    }
+
+    @Test
     void theLimitHasBounds() throws Exception {
         mvc.perform(get("/api/v1/me/recommendations").param("limit", "2").header("Authorization", bearer))
                 .andExpect(status().isBadRequest());

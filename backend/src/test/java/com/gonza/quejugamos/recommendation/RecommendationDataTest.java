@@ -94,12 +94,15 @@ class RecommendationDataTest extends IntegrationTestBase {
     @Test
     void candidatesCarryTagsPricesAndReviews() {
         long g = seed.game("Con todo", false, "single,coop", "Action", "RPG");
-        seed.tags(g, "Roguelike", "Co-op").price(g, 499, 20).reviews(g, 900, 100);
+        seed.tags(g, "Roguelike", "Co-op", "Bullet Hell").price(g, 499, 20).reviews(g, 900, 100);
+        jdbc.update("UPDATE game_mode SET vr_only = true WHERE game_id = ?", g);
 
         Candidate c = data.loadCandidates(List.of(gonza), "AR").get(0);
 
         assertThat(c.genres()).containsExactlyInAnyOrder("Action", "RPG");
-        assertThat(c.tags().weights().keySet()).containsExactly("Roguelike", "Co-op");
+        // "Co-op" dice como se juega, no que tipo de juego es: no cuenta como gusto.
+        assertThat(c.tags().weights().keySet()).containsExactly("Roguelike", "Bullet Hell");
+        assertThat(c.modes().vrOnly()).isTrue();
         assertThat(c.priceUsdCents()).isEqualTo(499);
         assertThat(c.discountPercent()).isEqualTo(20);
         assertThat(c.priceArs()).isNull();

@@ -60,6 +60,16 @@ class SteamStoreCatalogSourceTest {
     // --- datos reales ---
 
     @Test
+    void aVrOnlyGameIsMarkedAsSuch() throws IOException {
+        CatalogEntry vr = fetchFixture("1363430", "appdetails-1363430-propagation-vr.json");
+        CatalogEntry cs2 = fetchFixture("730", "appdetails-730-cs2.json");
+
+        assertThat(vr.name()).isEqualTo("Propagation VR");
+        assertThat(vr.modes().vrOnly()).isTrue();
+        assertThat(cs2.modes().vrOnly()).isFalse();
+    }
+
+    @Test
     void parsesCounterStrike2() throws IOException {
         CatalogEntry e = fetchFixture("730", "appdetails-730-cs2.json");
 

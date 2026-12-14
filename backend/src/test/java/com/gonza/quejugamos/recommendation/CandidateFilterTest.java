@@ -28,6 +28,13 @@ class CandidateFilterTest {
     }
 
     @Test
+    void vrOnlyGamesAreExcludedBecauseMostPeopleHaveNoHeadset() {
+        GameModes vrOnly = new GameModes(true, false, false, false, false, false, false, false, true);
+
+        assertThat(CandidateFilter.isPlayable(game("Propagation VR", vrOnly, "Action"), false)).isFalse();
+    }
+
+    @Test
     void softwareThatSteamCallsAGameIsExcluded() {
         assertThat(CandidateFilter.isPlayable(game("Wallpaper Engine", SINGLE, "Animation & Modeling", "Casual"), false)).isFalse();
     }

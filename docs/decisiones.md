@@ -99,3 +99,12 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Estética (pedido de Gonza):** "fluida, estilo Apple, que se sienta de alta calidad". Colores de sistema de Apple en modo oscuro, materiales translúcidos (`backdrop-filter`), Inter Variable incluida en la app (lo más parecido a San Francisco que se puede distribuir), resortes físicos con `motion` (una sola fuente en `lib/motion.ts`), transición compartida al abrir una tarjeta y fondo ambiental con la portada desenfocada. Respeta "reducir movimiento" del sistema.
 - **Nombre y avatar de Steam:** `GetPlayerSummaries` en cada sync. Es un extra: si falla o no hay cupo del rate limiter, la biblioteca igual se sincroniza.
 
+## D-14: Qué tags cuentan como gusto, peso por rareza y juegos solo VR afuera
+- **Fecha:** 14 dic 2026 · **Estado:** vigente
+- **Problema (visto con las 48 recomendaciones reales de Gonza):** casi todas decían "Tiene lo que más jugás: Multiplayer, Shooter, Action". En el catálogo, "Singleplayer" está en el 79% de los juegos, "Action" en el 51% y "Multiplayer" en el 37%: no distinguen nada. Además apareció Propagation VR en "solo gratis", un juego que solo se juega con visor.
+- **Tags que no son gusto (`TagVector.NOT_TASTE`):** los que dicen cómo se juega o cómo se vende (Singleplayer, Multiplayer, Co-op, PvP, Free to Play, Early Access, VR...) se descartan. El modo ya lo cubren los filtros y su propio motivo. Se traen 20 tags por juego para que queden hasta 15.
+- **Peso por rareza (`TagRarity`, la idea de TF-IDF):** cada tag pesa `ln(juegos con tags / juegos con ese tag)`, con un piso de 0,1. Se calcula en cada pedido (son unos cientos de filas). Con menos de 200 juegos con tags, la frecuencia no dice nada y todos pesan 1.
+- **Resultado con los datos reales:** los motivos pasaron a ser "FPS, Competitive, e-sports", "Extraction Shooter" o "Action Roguelike, Looter Shooter", y entraron juegos más parecidos (Hunt: Showdown, PAYDAY, Titanfall 2, Rainbow Six Siege).
+- **Efecto secundario conocido:** un tag raro pero anecdótico pesa de más. Vampire: The Masquerade – Bloodlines sube porque comparte "Vampires" con Vampire Survivors. Se resuelve mejor con embeddings (nivel 2), que comparan el juego entero.
+- **Solo VR:** la señal confiable es la categoría oficial "VR Only" de la tienda (el tag "VR" de la comunidad también lo tienen juegos que solo admiten VR, como Subnautica). Se guarda en `game_mode.vr_only` (V8) y esos juegos no son candidatos. V8 manda a releer la ficha de los juegos con tag VR; hasta que se relee, no se recomiendan.
+

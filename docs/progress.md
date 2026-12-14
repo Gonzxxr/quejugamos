@@ -1,5 +1,16 @@
 # Progreso
 
+## 14 dic 2026: tags que son gusto, juegos solo VR afuera y más recomendaciones en grupo
+
+**Hecho**
+- **Tags (D-14):** se descartan los que no son gusto (Singleplayer, Multiplayer, Co-op, Free to Play, VR...) y el resto pesa según qué tan raro es en el catálogo.
+- **Solo VR:** categoría "VR Only" de Steam guardada en `game_mode.vr_only` (`V8__vr_only.sql`); esos juegos no se recomiendan.
+- **Grupo:** `POST /api/v1/rooms/{id}/recommendations` acepta `limit` en el cuerpo (3 a 48), como el modo solo. La pantalla de grupo de la app todavía no existe; cuando se haga, reusa la lista "Más para vos".
+
+**Verificación**
+- Backend: **407 tests**. Fixture real nuevo: la ficha de Propagation VR (categoría "VR Only").
+- Con los datos reales de Gonza: ver D-14 (motivos nuevos y el efecto secundario de "Vampires").
+
 ## 14 dic 2026: encabezado al estilo Apple y "Más para vos"
 
 **Pedido de Gonza:** el título "Para vos" quedaba flotando sin fondo sobre las tarjetas al hacer scroll, y quería más recomendaciones que las tres.

@@ -19,14 +19,17 @@ public class RecommendationData {
     /** Juegos populares (por duenos estimados) que entran como candidatos ademas de los de las bibliotecas. */
     static final int POPULAR_LIMIT = 3000;
 
-    /** Los 15 tags mas votados del juego {@code g.id}, como arrays paralelos de nombres y votos. */
+    /**
+     * Los 20 tags mas votados del juego {@code g.id}, como arrays paralelos de nombres y votos. Se traen 20 para que,
+     * sacando los que no son gusto (ver {@link TagVector#NOT_TASTE}), queden hasta 15.
+     */
     private static final String TAGS_OF_GAME = """
             COALESCE((SELECT array_agg(x.name ORDER BY x.votes DESC, x.name) FROM (
                 SELECT t.name, gt.votes FROM game_tag gt JOIN tag t ON t.id = gt.tag_id
-                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 15) x), '{}') AS tag_names,
+                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 20) x), '{}') AS tag_names,
             COALESCE((SELECT array_agg(x.votes ORDER BY x.votes DESC, x.name) FROM (
                 SELECT t.name, gt.votes FROM game_tag gt JOIN tag t ON t.id = gt.tag_id
-                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 15) x), '{}') AS tag_votes
+                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 20) x), '{}') AS tag_votes
             """;
 
     private final JdbcClient jdbc;
@@ -37,6 +40,7 @@ public class RecommendationData {
 
     /** Los jugadores con su biblioteca (generos, tags y horas de cada juego), en el orden pedido. */
     public List<Player> loadPlayers(List<Long> userIds) {
+        TagRarity rarity = rarity();
         Map<Long, String> names = new LinkedHashMap<>();
         Map<Long, Map<Long, OwnedGameStats>> libraries = new HashMap<>();
         jdbc.sql("""
@@ -58,7 +62,7 @@ public class RecommendationData {
                     long gameId = rs.getLong("game_id");
                     if (!rs.wasNull()) {
                         library.put(gameId, new OwnedGameStats(gameId, rs.getString("game_name"), strings(rs.getArray("genres")),
-                                tags(rs), rs.getInt("playtime_minutes"), rs.getInt("playtime_2weeks_minutes")));
+                                tags(rs, rarity), rs.getInt("playtime_minutes"), rs.getInt("playtime_2weeks_minutes")));
                     }
                 });
         return userIds.stream()
@@ -72,6 +76,7 @@ public class RecommendationData {
      * ya jugo mas de 2 horas (no son nuevos). El precio en pesos lo completa el servicio.
      */
     public List<Candidate> loadCandidates(List<Long> userIds, String region) {
+        TagRarity rarity = rarity();
         return jdbc.sql("""
                 WITH played AS (
                     SELECT DISTINCT game_id FROM library_entry
@@ -85,7 +90,7 @@ public class RecommendationData {
                     LIMIT :popularLimit
                 )
                 SELECT g.id, g.name, g.is_free, g.cover_url, g.metacritic_score, g.positive_reviews, g.negative_reviews,
-                       m.singleplayer, m.multiplayer, m.coop, m.coop_online, m.coop_local, m.pvp, m.pvp_online, m.pvp_local,
+                       m.singleplayer, m.multiplayer, m.coop, m.coop_online, m.coop_local, m.pvp, m.pvp_online, m.pvp_local, m.vr_only,
                        p.final_usd_cents, p.discount_percent,
                        COALESCE((SELECT array_agg(ge.name) FROM game_genre gg JOIN genre ge ON ge.id = gg.genre_id
                                  WHERE gg.game_id = g.id), '{}') AS genres,
@@ -108,10 +113,10 @@ public class RecommendationData {
                         rs.getString("cover_url"),
                         rs.getObject("metacritic_score", Integer.class),
                         strings(rs.getArray("genres")),
-                        tags(rs),
+                        tags(rs, rarity),
                         new GameModes(rs.getBoolean("singleplayer"), rs.getBoolean("multiplayer"), rs.getBoolean("coop"),
                                 rs.getBoolean("coop_online"), rs.getBoolean("coop_local"), rs.getBoolean("pvp"),
-                                rs.getBoolean("pvp_online"), rs.getBoolean("pvp_local")),
+                                rs.getBoolean("pvp_online"), rs.getBoolean("pvp_local"), rs.getBoolean("vr_only")),
                         rs.getObject("final_usd_cents", Integer.class),
                         rs.getObject("discount_percent", Integer.class),
                         null,
@@ -120,7 +125,18 @@ public class RecommendationData {
                 .list();
     }
 
-    private static TagVector tags(ResultSet rs) throws SQLException {
+    /** En cuantos juegos aparece cada tag. Son unos cientos de filas: se calcula en cada pedido. */
+    TagRarity rarity() {
+        Map<String, Integer> counts = new HashMap<>();
+        jdbc.sql("SELECT t.name, count(*) AS games FROM game_tag gt JOIN tag t ON t.id = gt.tag_id GROUP BY t.name")
+                .query(rs -> {
+                    counts.put(rs.getString("name"), rs.getInt("games"));
+                });
+        Integer games = jdbc.sql("SELECT count(DISTINCT game_id) FROM game_tag").query(Integer.class).single();
+        return TagRarity.of(counts, games == null ? 0 : games);
+    }
+
+    private static TagVector tags(ResultSet rs, TagRarity rarity) throws SQLException {
         Array names = rs.getArray("tag_names");
         Array votes = rs.getArray("tag_votes");
         if (names == null || votes == null) {
@@ -132,7 +148,7 @@ public class RecommendationData {
         for (int i = 0; i < Math.min(n.length, v.length); i++) {
             map.put(n[i], v[i]);
         }
-        return TagVector.fromVotes(map);
+        return TagVector.fromVotes(map).weighted(rarity);
     }
 
     private static Set<String> strings(Array array) throws SQLException {

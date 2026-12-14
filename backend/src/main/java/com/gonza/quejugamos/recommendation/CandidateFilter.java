@@ -25,7 +25,8 @@ public final class CandidateFilter {
      *              cada uno desde su casa)
      */
     public static boolean isPlayable(Candidate c, boolean group) {
-        if (c.genres().isEmpty() || PLAYTEST.matcher(c.name()).find()) {
+        // Solo con visor de realidad virtual: casi nadie tiene uno.
+        if (c.genres().isEmpty() || c.modes().vrOnly() || PLAYTEST.matcher(c.name()).find()) {
             return false;
         }
         if (looksLikeSoftware(c.genres())) {

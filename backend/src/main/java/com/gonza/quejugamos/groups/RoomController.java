@@ -60,7 +60,8 @@ public class RoomController {
         long userId = userId(jwt);
         List<Long> members = rooms.membersForRecommendation(id, userId);
         return recommendations.forRoom(id, userId, members,
-                filters == null ? RecommendationFilters.NONE : filters.toFilters());
+                filters == null ? RecommendationFilters.NONE : filters.toFilters(),
+                filters == null ? RecommendationService.COUNT : filters.limitOrDefault());
     }
 
     private static long userId(Jwt jwt) {

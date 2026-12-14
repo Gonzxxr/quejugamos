@@ -21,9 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecommendationService {
 
     /** Los principales: lo que se muestra destacado y lo que se recomienda en una sala. */
-    static final int COUNT = 3;
+    public static final int COUNT = 3;
     /** Tope de la lista larga del modo solo. */
-    static final int MAX_COUNT = 48;
+    public static final int MAX_COUNT = 48;
 
     private final RecommendationData data;
     private final PriceService prices;
@@ -48,16 +48,28 @@ public class RecommendationService {
     /** @param count cuantos juegos, de {@value #COUNT} a {@value #MAX_COUNT}: los principales y despues la lista larga */
     @Transactional
     public RecommendationResult solo(long userId, RecommendationFilters filters, int count) {
-        if (count < COUNT || count > MAX_COUNT) {
-            throw new IllegalArgumentException("count fuera de rango: " + count);
-        }
+        checkCount(count);
         return recommend(userId, null, List.of(userId), filters, count);
     }
 
     /** @param memberIds integrantes de la sala; que el que pide sea integrante lo valida la sala */
     @Transactional
     public RecommendationResult forRoom(long roomId, long requestedBy, List<Long> memberIds, RecommendationFilters filters) {
-        return recommend(requestedBy, roomId, memberIds, filters, COUNT);
+        return forRoom(roomId, requestedBy, memberIds, filters, COUNT);
+    }
+
+    /** @param count como en el modo solo: los {@value #COUNT} principales y, si se piden mas, la lista larga */
+    @Transactional
+    public RecommendationResult forRoom(
+            long roomId, long requestedBy, List<Long> memberIds, RecommendationFilters filters, int count) {
+        checkCount(count);
+        return recommend(requestedBy, roomId, memberIds, filters, count);
+    }
+
+    private static void checkCount(int count) {
+        if (count < COUNT || count > MAX_COUNT) {
+            throw new IllegalArgumentException("count fuera de rango: " + count);
+        }
     }
 
     private RecommendationResult recommend(
