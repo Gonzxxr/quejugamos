@@ -22,10 +22,9 @@
 - FC 27, Arena Breakout y MARVEL SNAP no tenían tags al momento de la prueba, así que el perfil de Gonza todavía no los refleja del todo.
 
 **Pendiente**
-1. Que Gonza confirme D-12 (¿hace falta también la variante "lo de siempre"?).
-2. Cliente de escritorio (Electron + React): plan primero.
-3. Probar el modo grupo con un amigo real.
-4. Base de benchmarks de hardware.
+1. Cliente de escritorio (Electron + React): plan primero.
+2. Probar el modo grupo con un amigo real.
+3. Base de benchmarks de hardware.
 
 ## 14 dic 2026: revisión, arreglos y recomendador nivel 1 (Mes 1, hito 4)
 

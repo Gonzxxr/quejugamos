@@ -82,8 +82,8 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Motivo:** permitir recomendar con ids de cualquier usuario expondría bibliotecas ajenas sin consentimiento. Para quien no es integrante, la sala no existe (404). Los códigos incorrectos se limitan a 10 cada 10 minutos por usuario.
 
 ## D-12: El modo solo propone juegos nuevos, no los que ya jugás
-- **Fecha:** 14 dic 2026 · **Estado:** implementada (commit 7441ce4); **falta que Gonza confirme** si también quiere la variante "lo de siempre"
+- **Fecha:** 14 dic 2026 · **Estado:** vigente (commit 7441ce4)
 - **Problema:** con el nivel 1 original, el top 3 de Gonza eran sus tres juegos más jugados (CS2, ROB RUN, FC 27). Las razones eran correctas, pero no descubría nada.
 - **Lo implementado:** (1) el catálogo se amplía con los juegos más populares de Steam (SteamSpy, no oficial) y sus tags de la comunidad con votos; (2) solo entran juegos **nuevos** para todos (nadie le dedicó más de 2 horas, el mismo umbral que la métrica principal); (3) el puntaje es afinidad por tags (70%) y géneros (30%) contra el perfil de lo que juega, más calidad (Wilson sobre reseñas); un juego que nadie tiene necesita 500 reseñas y 65% de calidad; (4) filtros de presupuesto en pesos, solo gratis y modo (coop o PvP).
 - **Ajuste del 14 dic 2026:** un juego sin tags (todavía sin cargar) se medía solo por géneros y sacaba afinidad 1 con un género amplio como "Action", ganándole a juegos que sí se parecían. Ahora, si el perfil tiene tags, la parte de tags de ese juego cuenta como 0: todos los juegos de una persona se miden en la misma escala.
-- **Queda abierto:** "lo de siempre" (qué jugar esta noche entre lo que ya tengo) no existe hoy como variante.
+- **Decisión de Gonza (14 dic 2026):** no hace falta una variante "lo de siempre": lo que ya juega lo sabe; la app es para descubrir.
