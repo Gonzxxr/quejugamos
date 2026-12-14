@@ -1,5 +1,38 @@
 # Progreso
 
+## 13 dic 2026: sync real y login con Steam (Mes 1, hito 2)
+
+**Hecho**
+- **Sync real verificado** con la key y el Steam ID de Gonza: Steam respondió HTTP 200, 14 juegos, y pasó por todo el pipeline (cola, worker, rate limiter, Postgres): trabajo `DONE`, 14 juegos, 14 entradas de biblioteca y 14 snapshots.
+- **Login con Steam (OpenID 2.0)** con el flujo del plan: `GET /api/v1/auth/steam/login` redirige a Steam; en el callback se verifica la respuesta preguntándole a Steam (`check_authentication`) y se devuelve a la app con un código de un solo uso (60 s, en Redis, atado al `state`); `POST /api/v1/auth/token` lo canjea por tokens.
+- **Tokens:** JWT de acceso de 15 min (HS256, emisor `quejugamos`) y token de refresco opaco de 30 días, guardado solo como hash y rotado en cada uso. Si se presenta uno ya usado se asume robo y se revocan todos los del usuario. Migración `V2__refresh_token.sql`.
+- **Redirect permitido solo** a `quejugamos://auth` o a `http://127.0.0.1:<puerto>/callback`. Cualquier otro destino responde 400 y nunca se redirige (evita el open redirect).
+- **Endpoints autenticados:** `GET /api/v1/me`, `GET /api/v1/me/library`, `POST /api/v1/me/library/sync` (202 si se encola, 429 con `Retry-After` si se sincronizó hace menos de 6 h). El id de usuario sale siempre del token.
+- El primer login crea el usuario y encola solo el sync de su biblioteca.
+- Spring Security sin sesiones de servidor; solo `/api/v1/auth/**` y `/actuator/health` son públicos. Los beans de login existen solo en el perfil `web`.
+- El manejador de errores ahora hereda de `ResponseEntityExceptionHandler`: JSON inválido o campos faltantes dan 400, no 500.
+
+**Verificación**
+- `./mvnw clean verify`: **162 tests pasando**.
+- Contra el Steam real: la URL de login redirige a Steam, y una respuesta de login falsificada con firma inventada es rechazada por Steam (`is_valid:false`), por lo que el callback devuelve `error=login_failed` y no emite código.
+- Los logs de la app no contienen la Steam key ni el JWT secret.
+
+**Qué NO se verificó todavía**
+- **Un login completo con una cuenta real**, que necesita que alguien inicie sesión en Steam en un navegador. Cómo probarlo: abrir `http://localhost:8080/api/v1/auth/steam/login?state=estado-de-prueba-1234567890&redirect_uri=http://127.0.0.1:53682/callback` con el backend corriendo (perfil `web`), iniciar sesión en Steam, y copiar el `code` de la URL a la que redirige (el navegador va a mostrar un error de conexión, es esperado porque no hay nada escuchando en ese puerto).
+- Un **perfil privado** contra la API real (sigue verificado solo con WireMock).
+
+**Limitaciones conocidas**
+- Si el mismo Steam ID inicia sesión por primera vez dos veces a la vez, una de las dos puede fallar con un error 500 por la restricción de unicidad. Es muy improbable (hay que completar dos logins a la vez en la primera vez) y se resuelve reintentando.
+- El nombre del usuario es genérico ("Jugador 2438"); falta traer el nombre real de Steam (`GetPlayerSummaries`).
+- `LibrarySyncRequestService` (módulo `library`) lee el enfriamiento de `AuthProperties`. Conviene moverlo a una propiedad propia cuando haya más configuración de sincronización.
+
+**Pendiente inmediato**
+1. Probar un login real completo (ver arriba) y confirmar un perfil privado.
+2. **Job de mantenimiento de particiones** de `playtime_snapshot` (rango actual hasta jun 2027).
+3. Catálogo con metadatos (géneros, tags, modos, descripción) desde IGDB y Steam Store.
+4. Cliente de escritorio (Electron + React): pantalla de login con el loopback `127.0.0.1` y biblioteca.
+5. Traer el nombre y avatar de Steam.
+
 ## 13 dic 2026: esqueleto del backend (Mes 1, hito 1)
 
 **Hecho**

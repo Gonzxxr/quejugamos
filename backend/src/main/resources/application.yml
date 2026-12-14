@@ -44,6 +44,18 @@ quejugamos:
       steam:
         capacity: 5
         refill-per-second: 1
+  auth:
+    public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+    # Se exige (minimo 32 caracteres) al arrancar el perfil web.
+    jwt-secret: ${JWT_SECRET:}
+    access-ttl: PT15M
+    refresh-ttl: P30D
+    code-ttl: PT60S
+    sync-cooldown: PT6H
+    steam-openid-url: https://steamcommunity.com/openid/login
+    # Ademas de estos, se aceptan los loopback http://127.0.0.1:<puerto>/callback
+    allowed-redirect-uris:
+      - quejugamos://auth
   worker:
     poll-interval: PT2S
     lock-duration: PT5M

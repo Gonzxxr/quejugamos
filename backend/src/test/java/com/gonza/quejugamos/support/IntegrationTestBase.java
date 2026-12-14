@@ -18,9 +18,12 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(properties = {
     // Que el worker no consulte la cola por su cuenta mientras el test la usa a mano.
     "quejugamos.worker.poll-interval=PT24H",
-    "quejugamos.steam.api-key=clave-de-prueba"
+    "quejugamos.steam.api-key=clave-de-prueba",
+    "quejugamos.auth.jwt-secret=" + IntegrationTestBase.JWT_SECRET
 })
 public abstract class IntegrationTestBase {
+
+    public static final String JWT_SECRET = "secreto-de-prueba-secreto-de-prueba-0123456789";
 
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16");
     static final GenericContainer<?> REDIS =
