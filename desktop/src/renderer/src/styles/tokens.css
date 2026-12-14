@@ -1,0 +1,82 @@
+/*
+ * Sistema de diseño de QuéJugamos. Base: los colores de sistema de Apple en modo oscuro, materiales
+ * translúcidos, tipografía con tracking ajustado por tamaño y radios generosos.
+ * Regla: los componentes usan estos tokens, nunca un color suelto.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Fondos */
+  --bg: #000000;
+  --bg-elevated: #1c1c1e;
+  --bg-elevated-2: #2c2c2e;
+
+  /* Rellenos (controles, chips, campos) */
+  --fill-1: rgba(120, 120, 128, 0.36);
+  --fill-2: rgba(120, 120, 128, 0.32);
+  --fill-3: rgba(118, 118, 128, 0.24);
+  --fill-4: rgba(118, 118, 128, 0.18);
+
+  /* Texto: --label-2 cumple 4,5:1 sobre negro; --label-3 es solo decorativo */
+  --label: #ffffff;
+  --label-2: rgba(235, 235, 245, 0.64);
+  --label-3: rgba(235, 235, 245, 0.32);
+
+  --separator: rgba(84, 84, 88, 0.55);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+
+  /* Colores de sistema */
+  --blue: #0a84ff;
+  --green: #30d158;
+  --orange: #ff9f0a;
+  --red: #ff453a;
+  --purple: #bf5af2;
+  --pink: #ff375f;
+  --teal: #64d2ff;
+  --indigo: #5e5ce6;
+  --accent: var(--blue);
+
+  /* Materiales (vidrio) */
+  --material-thin: rgba(30, 30, 32, 0.5);
+  --material: rgba(30, 30, 32, 0.66);
+  --material-thick: rgba(28, 28, 30, 0.82);
+  --blur: blur(40px) saturate(180%);
+
+  /* Radios */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Espaciado (múltiplos de 4) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+
+  /* Sombras: profundas y suaves */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.3);
+
+  /* Tipografía */
+  --font: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+
+  /* Curvas para lo que no usa resortes (CSS). Las animaciones en JS usan los resortes de lib/motion.ts */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --t-fast: 160ms;
+  --t-base: 260ms;
+
+  --titlebar: 52px;
+  --sidebar: 248px;
+}

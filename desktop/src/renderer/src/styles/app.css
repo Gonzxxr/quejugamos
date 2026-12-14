@@ -1,0 +1,302 @@
+.fill,
+.center-screen {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+}
+.center-screen {
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- Ventana con barra lateral ---------- */
+.shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--sidebar) 1fr;
+  height: 100%;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  margin: var(--s-2) 0 var(--s-2) var(--s-2);
+  border-radius: var(--r-lg);
+  background: var(--material-thin);
+  overflow: hidden;
+}
+.sidebar-top {
+  display: flex;
+  align-items: flex-end;
+  height: calc(var(--titlebar) + 12px);
+  padding: 0 var(--s-5) var(--s-3);
+}
+/* En macOS, los semáforos ocupan la esquina: el nombre va abajo de ellos */
+[data-platform='darwin'] .sidebar-top {
+  height: calc(var(--titlebar) + 28px);
+}
+.wordmark {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, #fff, rgba(255, 255, 255, 0.7));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sidebar-list {
+  list-style: none;
+  padding: var(--s-2) var(--s-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sidebar-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--s-3);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 510;
+  color: var(--label-2);
+  transition: color var(--t-fast) var(--ease-out);
+}
+.sidebar-item > *:not(.sidebar-active) {
+  position: relative;
+}
+.sidebar-item:not(.is-disabled):hover,
+.sidebar-item.is-active {
+  color: var(--label);
+}
+.sidebar-item.is-active .sidebar-icon {
+  color: var(--accent);
+}
+.sidebar-active {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--fill-3);
+}
+.sidebar-item.is-disabled {
+  color: var(--label-3);
+  cursor: default;
+}
+.sidebar-badge {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--fill-4);
+  color: var(--label-2);
+  font-weight: 560;
+}
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: auto;
+  padding: var(--s-4);
+  border-top: 1px solid var(--hairline);
+}
+.sidebar-user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sidebar-user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border-radius: 50%;
+  color: var(--label-2);
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+.icon-btn:hover {
+  background: var(--fill-3);
+  color: var(--label);
+}
+
+/* ---------- Contenido ---------- */
+.content {
+  position: relative;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 var(--s-10) var(--s-16);
+}
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-6);
+  padding: calc(var(--titlebar) + var(--s-4)) 0 var(--s-6);
+}
+.page-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.page-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+}
+/* Los botones del sistema (Windows/Linux) quedan arriba a la derecha: el encabezado les deja lugar */
+[data-platform='win32'] .page-header,
+[data-platform='linux'] .page-header {
+  padding-right: 0;
+}
+
+/* ---------- Login ---------- */
+.login {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: hidden;
+}
+.login-titlebar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--titlebar);
+}
+.login-mesh {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.blob {
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.blob-1 {
+  top: -20vmax;
+  left: -15vmax;
+  background: radial-gradient(circle, #0a84ff 0%, transparent 65%);
+  animation: float-1 24s ease-in-out infinite alternate;
+}
+.blob-2 {
+  top: -10vmax;
+  right: -20vmax;
+  background: radial-gradient(circle, #bf5af2 0%, transparent 65%);
+  animation: float-2 30s ease-in-out infinite alternate;
+}
+.blob-3 {
+  bottom: -25vmax;
+  left: 20vmax;
+  background: radial-gradient(circle, #ff375f 0%, transparent 65%);
+  opacity: 0.4;
+  animation: float-3 36s ease-in-out infinite alternate;
+}
+@keyframes float-1 {
+  to {
+    transform: translate3d(12vmax, 8vmax, 0) scale(1.15);
+  }
+}
+@keyframes float-2 {
+  to {
+    transform: translate3d(-10vmax, 12vmax, 0) scale(0.9);
+  }
+}
+@keyframes float-3 {
+  to {
+    transform: translate3d(-8vmax, -10vmax, 0) scale(1.1);
+  }
+}
+
+.login-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(440px, calc(100vw - 48px));
+  padding: var(--s-12) var(--s-10) var(--s-8);
+  border-radius: 32px;
+  text-align: center;
+  background: rgba(22, 22, 24, 0.55);
+  box-shadow: var(--shadow-lg);
+}
+.app-icon {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: var(--s-6);
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(145deg, #0a84ff 0%, #5e5ce6 55%, #bf5af2 100%);
+  box-shadow:
+    0 16px 40px rgba(10, 132, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.2);
+}
+.login-tagline {
+  max-width: 340px;
+  text-wrap: balance;
+  margin-top: var(--s-3);
+}
+.login-action {
+  display: grid;
+  place-items: center;
+  min-height: 104px;
+  margin-top: var(--s-8);
+}
+.login-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+}
+.login-waiting-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.login-error {
+  max-width: 340px;
+  overflow: hidden;
+  color: var(--red);
+}
+.login-fineprint {
+  max-width: 320px;
+  text-wrap: balance;
+  margin-top: var(--s-6);
+}
+.login-keyring {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+  margin-top: var(--s-3);
+  text-align: left;
+}
+.login-keyring svg {
+  flex: none;
+  margin-top: 2px;
+}

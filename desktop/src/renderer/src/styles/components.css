@@ -1,0 +1,290 @@
+/* ---------- Vidrio ---------- */
+.glass {
+  background: var(--material);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  border-radius: var(--r-pill);
+  font-weight: 590;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    opacity var(--t-fast) var(--ease-out),
+    box-shadow var(--t-base) var(--ease-out);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn-md {
+  height: 32px;
+  padding: 0 var(--s-4);
+  font-size: 13px;
+}
+.btn-lg {
+  height: 48px;
+  padding: 0 var(--s-6);
+  font-size: 16px;
+}
+.btn-icon {
+  display: inline-flex;
+}
+.btn-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
+}
+.btn-light {
+  background: #fff;
+  color: #000;
+  box-shadow: 0 10px 30px rgba(255, 255, 255, 0.12);
+}
+.btn-light:not(:disabled):hover {
+  box-shadow: 0 12px 40px rgba(255, 255, 255, 0.22);
+}
+.btn-secondary {
+  background: var(--fill-3);
+  color: var(--label);
+}
+.btn-secondary:not(:disabled):hover {
+  background: var(--fill-2);
+}
+.btn-plain {
+  color: var(--accent);
+  padding: 0 var(--s-2);
+}
+.btn-plain:not(:disabled):hover {
+  color: color-mix(in srgb, var(--accent) 80%, #fff);
+}
+
+/* ---------- Control segmentado ---------- */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--fill-4);
+  border: 1px solid var(--hairline);
+}
+.segmented-option {
+  position: relative;
+  height: 28px;
+  padding: 0 var(--s-4);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 510;
+  color: var(--label-2);
+  transition: color var(--t-fast) var(--ease-out);
+}
+.segmented-option:hover,
+.segmented-option.is-selected {
+  color: var(--label);
+}
+.segmented-thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: rgba(99, 99, 102, 0.75);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.25),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.15);
+}
+.segmented-label {
+  position: relative;
+}
+
+/* ---------- Interruptor ---------- */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.switch-track {
+  position: relative;
+  display: flex;
+  width: 42px;
+  height: 26px;
+  padding: 2px;
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
+  justify-content: flex-start;
+  transition: background-color var(--t-base) var(--ease-out);
+}
+.switch-track.is-on {
+  background: var(--green);
+  justify-content: flex-end;
+}
+.switch-knob {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.2),
+    0 1px 1px rgba(0, 0, 0, 0.16);
+}
+
+/* ---------- Spinner ---------- */
+.spinner {
+  position: relative;
+  display: inline-block;
+}
+.spinner span {
+  position: absolute;
+  left: 46%;
+  top: 0;
+  width: 8%;
+  height: 28%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 178%;
+  animation: petal 0.8s steps(8, end) infinite;
+  opacity: 0.25;
+}
+@keyframes petal {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+
+/* ---------- Avatar ---------- */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  font-weight: 650;
+  color: #fff;
+  background: linear-gradient(135deg, var(--indigo), var(--purple));
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Fondo ambiental ---------- */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient-mesh {
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(40% 35% at 20% 25%, rgba(10, 132, 255, 0.22), transparent 70%),
+    radial-gradient(35% 40% at 80% 20%, rgba(191, 90, 242, 0.18), transparent 70%),
+    radial-gradient(45% 40% at 60% 85%, rgba(255, 55, 95, 0.12), transparent 70%);
+  filter: blur(40px);
+  animation: drift 28s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.08);
+  }
+}
+.ambient-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(90px) saturate(160%);
+}
+.ambient-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.7));
+}
+
+/* ---------- Esqueleto de carga ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--fill-4);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  animation: shimmer 1.6s var(--ease-out) infinite;
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Aviso (toast) ---------- */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-6);
+  z-index: 50;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: 520px;
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-pill);
+  background: var(--material-thick);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+.toast svg {
+  flex: none;
+  color: var(--orange);
+}
+
+/* ---------- Mensaje vacío / error ---------- */
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: 440px;
+  margin: var(--s-16) auto;
+  padding: var(--s-10) var(--s-8);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+.notice-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--s-2);
+  border-radius: 50%;
+  background: var(--fill-4);
+  color: var(--label-2);
+}
