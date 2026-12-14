@@ -129,6 +129,17 @@ class MeEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void meIncludesTheSteamAvatarOnceItIsKnown() throws Exception {
+        mvc.perform(get("/api/v1/me").header("Authorization", bearer))
+                .andExpect(jsonPath("$.avatarUrl").value(org.hamcrest.Matchers.nullValue()));
+
+        jdbc.update("UPDATE app_user SET avatar_url = 'https://avatars.steamstatic.com/abc_full.jpg' WHERE id = ?", userId);
+
+        mvc.perform(get("/api/v1/me").header("Authorization", bearer))
+                .andExpect(jsonPath("$.avatarUrl").value("https://avatars.steamstatic.com/abc_full.jpg"));
+    }
+
+    @Test
     void aValidTokenForAUserThatNoLongerExistsIsNotFound() throws Exception {
         String ghost = jwt(JWT_SECRET, "quejugamos", "999999", Instant.now(), Instant.now().plusSeconds(600));
 
@@ -150,6 +161,17 @@ class MeEndpointsTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$[0].name").value("Mucho"))
                 .andExpect(jsonPath("$[0].playtimeMinutes").value(5000))
                 .andExpect(jsonPath("$[1].name").value("Poco"));
+    }
+
+    @Test
+    void libraryItemsCarryTheirCover() throws Exception {
+        addGame(userId, "Con portada", 100);
+        jdbc.update("UPDATE game SET cover_url = 'https://shared.akamai.steamstatic.com/x/header.jpg' WHERE name = 'Con portada'");
+        addGame(userId, "Sin portada", 10);
+
+        mvc.perform(get("/api/v1/me/library").header("Authorization", bearer))
+                .andExpect(jsonPath("$[0].coverUrl").value("https://shared.akamai.steamstatic.com/x/header.jpg"))
+                .andExpect(jsonPath("$[1].coverUrl").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test

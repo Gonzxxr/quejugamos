@@ -51,7 +51,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <SessionContext.Provider value={{ onApiError, setBackdrop }}>
+        <SessionContext.Provider value={{ me: auth.status === 'in' ? auth.me : null, onApiError, setBackdrop }}>
           <AmbientBackground image={auth.status === 'in' ? backdrop : null} />
           <AnimatePresence mode="wait">
             {auth.status === 'booting' && (

@@ -60,7 +60,7 @@ public class MeController {
                         a.getSyncStatus().name(),
                         a.getLastSyncedAt()))
                 .toList();
-        return new MeResponse(user.getId(), user.getDisplayName(), accounts);
+        return new MeResponse(user.getId(), user.getDisplayName(), user.getAvatarUrl(), accounts);
     }
 
     @GetMapping("/library")
@@ -84,7 +84,7 @@ public class MeController {
         return Long.parseLong(jwt.getSubject());
     }
 
-    public record MeResponse(long id, String displayName, List<AccountInfo> accounts) {
+    public record MeResponse(long id, String displayName, String avatarUrl, List<AccountInfo> accounts) {
     }
 
     public record AccountInfo(

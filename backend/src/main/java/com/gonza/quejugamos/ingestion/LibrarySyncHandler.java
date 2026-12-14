@@ -3,6 +3,8 @@ package com.gonza.quejugamos.ingestion;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.identity.LinkedAccount;
 import com.gonza.quejugamos.identity.LinkedAccountRepository;
+import com.gonza.quejugamos.identity.ProfileSource;
+import com.gonza.quejugamos.identity.ProfileUpdater;
 import com.gonza.quejugamos.identity.Provider;
 import com.gonza.quejugamos.library.LibraryFetchResult;
 import com.gonza.quejugamos.library.LibrarySource;
@@ -10,6 +12,8 @@ import com.gonza.quejugamos.library.LibrarySyncService;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -17,21 +21,28 @@ public class LibrarySyncHandler implements SyncJobHandler {
 
     /** Espera antes de reintentar cuando no hubo cupo. */
     static final Duration NO_QUOTA_DELAY = Duration.ofSeconds(2);
+    private static final Logger log = LoggerFactory.getLogger(LibrarySyncHandler.class);
 
     private final LinkedAccountRepository accounts;
     private final ProviderRateLimiter rateLimiter;
     private final LibrarySyncService syncService;
     private final List<LibrarySource> sources;
+    private final List<ProfileSource> profiles;
+    private final ProfileUpdater profileUpdater;
 
     public LibrarySyncHandler(
             LinkedAccountRepository accounts,
             ProviderRateLimiter rateLimiter,
             LibrarySyncService syncService,
-            List<LibrarySource> sources) {
+            List<LibrarySource> sources,
+            List<ProfileSource> profiles,
+            ProfileUpdater profileUpdater) {
         this.accounts = accounts;
         this.rateLimiter = rateLimiter;
         this.syncService = syncService;
         this.sources = sources;
+        this.profiles = profiles;
+        this.profileUpdater = profileUpdater;
     }
 
     private Optional<LibrarySource> sourceFor(Provider provider) {
@@ -54,5 +65,25 @@ public class LibrarySyncHandler implements SyncJobHandler {
         }
         LibraryFetchResult result = source.fetch(account.getExternalId());
         syncService.apply(account.getId(), result);
+        refreshProfile(account);
+    }
+
+    /**
+     * Nombre y avatar: es un extra. Si falla o no hay cupo, la biblioteca ya quedo sincronizada y el perfil se
+     * actualiza en el proximo sync.
+     */
+    private void refreshProfile(LinkedAccount account) {
+        Optional<ProfileSource> profileSource = profiles.stream()
+                .filter(p -> p.provider() == account.getProvider())
+                .findFirst();
+        if (profileSource.isEmpty() || !rateLimiter.tryAcquire(account.getProvider().name())) {
+            return;
+        }
+        try {
+            profileSource.get().fetch(account.getExternalId())
+                    .ifPresent(profile -> profileUpdater.apply(account.getId(), profile));
+        } catch (ExternalApiException e) {
+            log.warn("No se pudo actualizar el perfil de la cuenta {}: {}", account.getId(), e.getMessage());
+        }
     }
 }

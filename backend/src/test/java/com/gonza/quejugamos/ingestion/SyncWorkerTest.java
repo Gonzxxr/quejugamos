@@ -7,7 +7,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gonza.quejugamos.identity.Provider;
+import com.gonza.quejugamos.identity.PlayerProfile;
 import com.gonza.quejugamos.ingestion.steam.SteamLibrarySource;
+import com.gonza.quejugamos.ingestion.steam.SteamProfileSource;
 import com.gonza.quejugamos.library.LibraryFetchResult;
 import com.gonza.quejugamos.library.OwnedGame;
 import com.gonza.quejugamos.support.IntegrationTestBase;
@@ -31,6 +33,9 @@ class SyncWorkerTest extends IntegrationTestBase {
     SteamLibrarySource steam;
 
     @MockitoBean
+    SteamProfileSource profiles;
+
+    @MockitoBean
     ProviderRateLimiter rateLimiter;
 
     long accountId;
@@ -38,6 +43,7 @@ class SyncWorkerTest extends IntegrationTestBase {
     @BeforeEach
     void setUp() {
         when(steam.provider()).thenReturn(Provider.STEAM);
+        when(profiles.provider()).thenReturn(Provider.STEAM);
         when(rateLimiter.tryAcquire(anyString())).thenReturn(true);
         accountId = createSteamAccount(createUser("gonza"), "76561198000000001");
     }
@@ -58,6 +64,45 @@ class SyncWorkerTest extends IntegrationTestBase {
         assertThat(jobStatus()).isEqualTo("DONE");
         assertThat(jdbc.queryForObject("SELECT playtime_minutes FROM library_entry", Integer.class)).isEqualTo(600);
         assertThat(jdbc.queryForObject("SELECT sync_status FROM linked_account", String.class)).isEqualTo("OK");
+    }
+
+    @Test
+    void theSyncAlsoBringsTheSteamNameAndAvatar() {
+        when(steam.fetch("76561198000000001")).thenReturn(LibraryFetchResult.publicProfile(List.of()));
+        when(profiles.fetch("76561198000000001")).thenReturn(java.util.Optional.of(
+                new PlayerProfile("Gonzxxr", "https://avatars.steamstatic.com/abc_full.jpg")));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        worker.processOne();
+
+        assertThat(jdbc.queryForObject("SELECT display_name || ' ' || avatar_url FROM app_user", String.class))
+                .isEqualTo("Gonzxxr https://avatars.steamstatic.com/abc_full.jpg");
+    }
+
+    @Test
+    void ifTheProfileFailsTheLibraryIsStillSynced() {
+        when(steam.fetch("76561198000000001")).thenReturn(
+                LibraryFetchResult.publicProfile(List.of(new OwnedGame("730", "CS2", 600, 0, null))));
+        when(profiles.fetch(anyString())).thenThrow(new ExternalApiException("Steam respondio HTTP 503", true));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        worker.processOne();
+
+        assertThat(jobStatus()).isEqualTo("DONE");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM library_entry", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT display_name FROM app_user", String.class)).isEqualTo("gonza");
+    }
+
+    @Test
+    void withoutQuotaForTheProfileItIsSkippedButTheLibrarySyncs() {
+        when(steam.fetch("76561198000000001")).thenReturn(LibraryFetchResult.publicProfile(List.of()));
+        when(rateLimiter.tryAcquire("STEAM")).thenReturn(true, false);
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        worker.processOne();
+
+        assertThat(jobStatus()).isEqualTo("DONE");
+        verify(profiles, never()).fetch(anyString());
     }
 
     @Test
