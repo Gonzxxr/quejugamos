@@ -61,6 +61,32 @@ public class MetricsService {
                 .list();
     }
 
+    /** Un exito: alguien eligio o abrio un juego desde la app y paso las 2 horas en los 14 dias siguientes. */
+    public record Success(long userId, long gameId) {
+    }
+
+    /** Los exitos mas recientes, para el empuje colaborativo (D-20). */
+    @Transactional(readOnly = true)
+    public List<Success> recentSuccesses(int limit) {
+        return jdbc.sql("""
+                WITH firsts AS (
+                    SELECT user_id, game_id, min(accepted_at) AS accepted_at FROM game_acceptance GROUP BY user_id, game_id
+                )
+                SELECT f.user_id, f.game_id FROM firsts f
+                WHERE EXISTS (SELECT 1 FROM playtime_snapshot s
+                              WHERE s.user_id = f.user_id AND s.game_id = f.game_id AND s.playtime_minutes > :threshold
+                                AND s.taken_on >= (f.accepted_at AT TIME ZONE 'UTC')::date
+                                AND s.taken_on <= ((f.accepted_at AT TIME ZONE 'UTC') + make_interval(days => :window))::date)
+                ORDER BY f.accepted_at DESC
+                LIMIT :limit
+                """)
+                .param("threshold", MetricsReport.THRESHOLD_MINUTES)
+                .param("window", MetricsReport.WINDOW_DAYS)
+                .param("limit", limit)
+                .query((rs, i) -> new Success(rs.getLong("user_id"), rs.getLong("game_id")))
+                .list();
+    }
+
     /**
      * Cuentas de Steam de quienes tienen casos abiertos (dentro de la ventana, con un dia de margen) y no se
      * sincronizaron en las ultimas 20 horas: el seguimiento diario las sincroniza para ver si jugaron.

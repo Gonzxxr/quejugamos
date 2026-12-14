@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gonza.quejugamos.common.BadRequestException;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.metrics.AcceptanceService;
+import com.gonza.quejugamos.metrics.MetricsService;
 import com.gonza.quejugamos.pricing.ArsConverter;
 import com.gonza.quejugamos.pricing.ArsPrice;
 import com.gonza.quejugamos.pricing.PriceService;
@@ -34,15 +35,20 @@ public class RecommendationService {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final AcceptanceService acceptances;
+    private final MetricsService metrics;
+    private final SocialProofProperties socialProof;
 
     public RecommendationService(RecommendationData data, PriceService prices, PricingProperties pricing,
-            JdbcClient jdbc, ObjectMapper json, AcceptanceService acceptances) {
+            JdbcClient jdbc, ObjectMapper json, AcceptanceService acceptances, MetricsService metrics,
+            SocialProofProperties socialProof) {
         this.data = data;
         this.prices = prices;
         this.pricing = pricing;
         this.jdbc = jdbc;
         this.json = json;
         this.acceptances = acceptances;
+        this.metrics = metrics;
+        this.socialProof = socialProof;
     }
 
     @Transactional
@@ -88,7 +94,7 @@ public class RecommendationService {
                 .map(c -> c.priceUsdCents() == null ? c
                         : c.withPriceArs(converter.toArs(c.priceUsdCents()).map(ArsPrice::pesos).orElse(null)))
                 .toList();
-        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count);
+        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, socialProof());
         boolean group = players.size() > 1;
         long id = save(requestedBy, roomId, group, memberIds, picks);
 
@@ -164,6 +170,27 @@ public class RecommendationService {
                 """)
                 .param("u", userId).param("id", recommendationId).param("g", gameId).update();
         acceptances.chosenByGroup(recommendationId, gameId);
+    }
+
+    /**
+     * Evidencia para el empuje colaborativo (D-20): los exitos recientes con el perfil de gustos de cada persona.
+     * Sin exitos (al principio) no carga nada.
+     */
+    private SocialProof socialProof() {
+        List<MetricsService.Success> successes = metrics.recentSuccesses(socialProof.successesLimit());
+        if (successes.isEmpty()) {
+            return SocialProof.NONE;
+        }
+        Map<Long, TasteProfile> tastes = data.loadPlayers(successes.stream().map(MetricsService.Success::userId).distinct().toList())
+                .stream().collect(Collectors.toMap(Player::userId, Player::taste));
+        Map<Long, List<SocialProof.Success>> byGame = new java.util.HashMap<>();
+        for (MetricsService.Success s : successes) {
+            TasteProfile taste = tastes.get(s.userId());
+            if (taste != null) {
+                byGame.computeIfAbsent(s.gameId(), k -> new java.util.ArrayList<>()).add(new SocialProof.Success(s.userId(), taste));
+            }
+        }
+        return new SocialProof(byGame, socialProof.settings());
     }
 
     /** El numero de cada juego en Steam, para el boton "Ver en Steam". */

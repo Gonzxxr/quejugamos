@@ -38,6 +38,13 @@ management:
         include: health
 
 quejugamos:
+  recommendation:
+    # Empuje colaborativo (D-20): si a gente con gustos parecidos le encanto un juego, sube un poco.
+    social-proof:
+      min-people: 3        # personas distintas parecidas que lo jugaron mas de 2 horas
+      min-similarity: 0.5  # desde cuanto (0 a 1) dos perfiles son "parecidos"
+      max-boost: 0.1       # lo maximo que suma al puntaje (que va de 0 a 1)
+      max-successes: 500   # exitos recientes que se miran por pedido
   admin:
     # Steam IDs que ven las metricas (separados por coma). Vacio = nadie.
     steam-ids: ${ADMIN_STEAM_IDS:}

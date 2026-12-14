@@ -157,3 +157,14 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Seguridad de "Ver en Steam":** el proceso principal solo abre `steam://store/<número>` (o la tienda web si no hay cliente de Steam), con el número validado; la ventana no puede pedir que abra otra cosa. Primero abre el juego y después lo anota: si no hay conexión, el juego igual se abre.
 - **Gráfico:** colores validados con el validador de la guía de visualización (modo oscuro, contra la superficie): azul `#3987e5` "llegaron", naranja `#d95926` "no llegaron". Leyenda, tooltip por columna y la misma información como tabla.
 
+## D-20: Empuje colaborativo: lo que les encantó a jugadores con gustos parecidos sube un poco
+- **Fecha:** 14 dic 2026 · **Estado:** vigente (adelanto del nivel 3 del plan)
+- **Idea de Gonza:** si muchas personas con ciertos gustos eligieron un juego y lo jugaron más de 2 horas, recomendárselo con más prioridad a gente con gustos parecidos, para que se potencien entre sí.
+- **Señal:** solo **éxitos reales** de la métrica (D-19): lo abrieron o eligieron desde la app y pasaron las 2 horas en 14 días. Abrir sin jugar no cuenta.
+- **Gustos parecidos:** similitud de coseno entre perfiles de gusto (tags pesados por horas, o géneros si alguno no tiene tags), desde **0,5**.
+- **Mínimo de evidencia: 3 personas distintas** parecidas (decisión de Gonza para empezar; "después lo ajustamos"). Con menos, el gusto de una o dos personas contaminaría las recomendaciones de todos. Los propios integrantes del grupo no son evidencia de sí mismos.
+- **Empuje acotado:** suma como mucho **0,1** (sobre un puntaje de 0 a 1) y nunca más que la mitad de la afinidad propia, multiplicado por qué tan parecidos son. Así un juego que no tiene nada que ver con vos no salta arriba por ser popular, y se limita el efecto "lo que ya se recomienda gana más". En grupo, se promedia por integrante.
+- **Motivo sin nombres:** "A 4 jugadores con gustos parecidos a los tuyos les encantó" (en grupo, "a los de ustedes").
+- **Parámetros en `application.yml`** (`quejugamos.recommendation.social-proof`): `min-people`, `min-similarity`, `max-boost` y `max-successes` (cuántos éxitos recientes se miran por pedido). Se ajustan sin tocar código.
+- **Hoy no hace nada** porque todavía no hay éxitos; se va encendiendo solo cuando la usan los amigos. Si crece mucho, conviene precalcular la evidencia una vez por día en vez de en cada pedido.
+

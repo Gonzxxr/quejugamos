@@ -44,6 +44,12 @@ public final class RecommendationEngine {
 
     public static List<ScoredGame> recommend(
             List<Player> players, List<Candidate> candidates, RecommendationFilters filters, int count) {
+        return recommend(players, candidates, filters, count, SocialProof.NONE);
+    }
+
+    /** @param proof exitos de gente con gustos parecidos (empuje colaborativo, D-20) */
+    public static List<ScoredGame> recommend(
+            List<Player> players, List<Candidate> candidates, RecommendationFilters filters, int count, SocialProof proof) {
         if (players.isEmpty()) {
             throw new IllegalArgumentException("Hace falta al menos un jugador");
         }
@@ -51,7 +57,7 @@ public final class RecommendationEngine {
         List<ScoredGame> pool = new ArrayList<>();
         for (Candidate c : candidates) {
             if (eligible(players, c, filters, group)) {
-                pool.add(score(players, c));
+                pool.add(score(players, c, proof));
             }
         }
         pool.sort(BEST_FIRST);
@@ -106,6 +112,10 @@ public final class RecommendationEngine {
     }
 
     static ScoredGame score(List<Player> players, Candidate c) {
+        return score(players, c, SocialProof.NONE);
+    }
+
+    static ScoredGame score(List<Player> players, Candidate c, SocialProof proof) {
         Map<Long, Double> perPlayer = new LinkedHashMap<>();
         for (Player p : players) {
             perPlayer.put(p.userId(), affinity(p, c));
@@ -114,11 +124,32 @@ public final class RecommendationEngine {
         double min = perPlayer.values().stream().mapToDouble(Double::doubleValue).min().orElse(0);
         double groupAffinity = players.size() == 1 ? mean : 0.5 * mean + 0.5 * min;
         double score = AFFINITY_SHARE * groupAffinity + QUALITY_SHARE * c.quality();
+
+        // Empuje colaborativo (D-20): por cada integrante, si suficientes personas parecidas lo amaron, suma un poco,
+        // nunca mas que el tope ni que la mitad de su propia afinidad (un juego que no es para el no salta solo).
+        Set<Long> members = new HashSet<>();
+        players.forEach(p -> members.add(p.userId()));
+        Set<Long> lovedBy = new HashSet<>();
+        double boost = 0;
+        for (Player p : players) {
+            SocialProof.Evidence ev = proof.evidence(p, c.gameId(), members);
+            if (ev.people().size() >= proof.settings().minPeople()) {
+                boost += Math.min(proof.settings().maxBoost(), 0.5 * perPlayer.get(p.userId())) * ev.meanSimilarity();
+                lovedBy.addAll(ev.people());
+            }
+        }
+        score += boost / players.size();
         Map<Long, HardwareFit> fits = new LinkedHashMap<>();
         for (Player p : players) {
             fits.put(p.userId(), HardwareFit.check(p.hardware(), c.specs()));
         }
-        return new ScoredGame(c, score, perPlayer, Reasons.build(players, c, perPlayer, fits), fits);
+        List<String> reasons = new ArrayList<>(Reasons.build(players, c, perPlayer, fits));
+        if (!lovedBy.isEmpty()) {
+            // Sin nombres: solo cuantas personas (D-20).
+            reasons.add(Math.min(2, reasons.size()), "A " + lovedBy.size() + " jugadores con gustos parecidos a "
+                    + (players.size() > 1 ? "los de ustedes" : "los tuyos") + " les encantó");
+        }
+        return new ScoredGame(c, score, perPlayer, List.copyOf(reasons), fits);
     }
 
     /**

@@ -1,5 +1,15 @@
 # Progreso
 
+## 14 dic 2026: empuje colaborativo (adelanto del nivel 3)
+
+**Hecho (D-20)**
+- Lo que les encantó (más de 2 horas en 14 días, D-19) a **3 o más personas con gustos parecidos** sube un poco en las recomendaciones, con tope, y se explica sin nombres: "A 3 jugadores con gustos parecidos a los tuyos les encantó".
+- Parámetros configurables en `application.yml`. No cambió la app: el motivo llega como texto.
+
+**Verificación**
+- Backend: **535 tests**. Motor: con 3 personas parecidas sube y lo dice; con 2 no; gente con gustos distintos no cuenta; el tope impide que un juego que no es para vos salte; en grupo habla a "ustedes"; los integrantes no son evidencia de sí mismos; el mínimo se puede cambiar. De punta a punta: con 3 personas que lo jugaron 2,5 horas aparece el motivo; si lo abrieron sin jugar, no.
+- Con los datos reales de Gonza: las recomendaciones siguen respondiendo (unos 0,9 s por pedido de 15 juegos); todavía no hay éxitos, así que no empuja nada.
+
 ## 14 dic 2026: la métrica principal (Mes 1, hito 11)
 
 **Hecho (D-19)**
