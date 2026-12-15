@@ -22,6 +22,9 @@ function browser(back: (state: string) => string) {
   }
 }
 
+/** La comprobación previa de que el servidor responde no es parte de lo que se quiere mirar en estos tests. */
+const withoutHealthCheck = (requests: { path: string }[]) => requests.filter((r) => r.path !== '/actuator/health')
+
 describe('loginWithSteam', () => {
   it('abre el login del backend con un state al azar y canjea el código con ese mismo state', async () => {
     backend = await fakeBackend((req, res) => json(res, 200, TOKENS))
@@ -34,7 +37,7 @@ describe('loginWithSteam', () => {
     expect(opened.origin + opened.pathname).toBe(`${backend.url}/api/v1/auth/steam/login`)
     expect(opened.searchParams.get('state')).toBe('state-fijo-de-prueba-123')
     expect(opened.searchParams.get('redirect_uri')).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/callback$/)
-    expect(backend.requests).toEqual([
+    expect(withoutHealthCheck(backend.requests)).toEqual([
       { method: 'POST', path: '/api/v1/auth/token', auth: null, body: { code: 'codigo-1', state: 'state-fijo-de-prueba-123' } }
     ])
   })
@@ -46,7 +49,26 @@ describe('loginWithSteam', () => {
     const r = await loginWithSteam({ apiUrl: backend.url, openExternal: b.openExternal })
 
     expect(r).toEqual({ ok: false, error: { kind: 'login_failed', reason: 'rejected' } })
-    expect(backend.requests).toHaveLength(0)
+    expect(withoutHealthCheck(backend.requests)).toHaveLength(0)
+  })
+
+  it('si el servidor está apagado avisa y no abre el navegador', async () => {
+    const b = browser((state) => `code=x&state=${state}`)
+
+    // Un puerto donde no escucha nadie, como cuando el backend de Gonza está apagado.
+    const r = await loginWithSteam({ apiUrl: 'http://127.0.0.1:1', openExternal: b.openExternal })
+
+    expect(r).toEqual({ ok: false, error: { kind: 'offline' } })
+    expect(b.opened).toHaveLength(0)
+  })
+
+  it('con el servidor vivo, aunque conteste con error, sigue con el login', async () => {
+    backend = await fakeBackend((req, res) => json(res, req.path === '/actuator/health' ? 503 : 200, TOKENS))
+    const b = browser((state) => `code=codigo-2&state=${state}`)
+
+    const r = await loginWithSteam({ apiUrl: backend.url, openExternal: b.openExternal })
+
+    expect(r).toEqual({ ok: true, data: TOKENS })
   })
 
   it('un código vencido o ya usado es un login rechazado', async () => {

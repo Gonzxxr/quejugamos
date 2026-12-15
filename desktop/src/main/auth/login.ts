@@ -22,12 +22,20 @@ export function newState(): string {
 
 /**
  * Login con Steam desde la app de escritorio:
+ * 0. comprueba que el servidor responde: si está apagado, se avisa en la app en vez de abrir el navegador en una
+ *    dirección muerta ("no se puede acceder a este sitio");
  * 1. levanta el servidor de vuelta en 127.0.0.1 con un `state` al azar;
  * 2. abre `/auth/steam/login` en el navegador; el backend redirige a Steam y, al volver, al loopback con un código;
  * 3. canjea el código (con el mismo `state`, que prueba que es esta app la que empezó) por los tokens.
  */
 export async function loginWithSteam(deps: LoginDeps, signal?: AbortSignal): Promise<Result<Tokens>> {
   const fetchFn = deps.fetchFn ?? fetch
+  try {
+    // Cualquier respuesta (incluso un error) alcanza: lo que se busca es que haya alguien del otro lado.
+    await fetchFn(new URL('/actuator/health', deps.apiUrl), { signal: AbortSignal.timeout(6_000) })
+  } catch {
+    return fail({ kind: 'offline' })
+  }
   const state = (deps.newState ?? newState)()
   let loopback: Loopback
   try {

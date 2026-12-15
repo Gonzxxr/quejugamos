@@ -13,7 +13,7 @@ export const api = (): QueJugamosApi => window.api
 export function errorMessage(error: ApiError): string {
   switch (error.kind) {
     case 'offline':
-      return 'No hay conexión con QuéJugamos. Revisá tu conexión e intentá de nuevo.'
+      return 'No pudimos conectar con QuéJugamos. Revisá tu internet; si anda bien, puede que el servidor esté apagado: probá de nuevo en un rato.'
     case 'unauthenticated':
       return 'Tu sesión venció. Volvé a entrar.'
     case 'rate_limited':
