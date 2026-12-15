@@ -1,5 +1,18 @@
 # Progreso
 
+## 15 dic 2026: biblioteca en las recomendaciones y arreglo de la ficha (D-23)
+
+**Hecho**
+- **Arreglo:** la ficha de un juego se quedaba a medio abrir (portada y nada más) y había que reiniciar. La entrada y salida pasaron de una animación compartida en JS a CSS, que termina siempre, con un plazo de respaldo al cerrar. La ficha nunca es más alta que la ventana.
+- **"Lo tenemos todos" / "Alguno lo tiene"** (solo: "Ya los tengo"): recomendar de las bibliotecas en vez de juegos nuevos (D-23).
+- **La métrica cuenta desde que se elige** (V12): sin esto, elegir un juego ya jugado contaba como éxito al instante.
+
+**Verificación**
+- Backend: **549 tests** (motor con tres tipos de biblioteca, endpoint de punta a punta, métrica con horas previas). Escritorio: **132 tests**.
+
+**Qué NO se verificó**
+- El bug de la ficha: no se pudo reproducir el cuadro exacto con el backend falso (la ficha abre bien también con la ventana escondida); el arreglo elimina la causa probable (animación compartida que depende de cuadros). Pendiente confirmar con Gonza en uso real.
+
 ## 14 dic 2026: rediseño "Cartelera" y filtro por estilo (v0.3.0)
 
 **Hecho**

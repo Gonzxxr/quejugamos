@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recommendationQuery } from './app'
+import { recommendationBody, recommendationQuery } from './app'
 
 describe('recommendationQuery', () => {
   it('sin filtros no manda nada', () => {
@@ -17,6 +17,15 @@ describe('recommendationQuery', () => {
     expect(recommendationQuery(none, 49)).toBe('')
     expect(recommendationQuery(none, 7.5)).toBe('')
     expect(recommendationQuery(none, '15')).toBe('')
+  })
+
+  it('manda de qué bibliotecas salen los juegos solo si es un valor conocido', () => {
+    const f = { mode: 'ANY' as const, freeOnly: false, maxPriceArs: null }
+    expect(recommendationQuery({ ...f, ownership: 'ALL_OWN' })).toBe('?ownership=ALL_OWN')
+    expect(recommendationQuery({ ...f, ownership: 'SOME_OWN' })).toBe('?ownership=SOME_OWN')
+    expect(recommendationQuery({ ...f, ownership: 'NEW' })).toBe('')
+    expect(recommendationQuery({ ...f, ownership: 'TODO' as never })).toBe('')
+    expect(recommendationBody({ ...f, ownership: 'ALL_OWN' })).toEqual({ ownership: 'ALL_OWN' })
   })
 
   it('manda los estilos validados', () => {

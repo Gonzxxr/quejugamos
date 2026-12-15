@@ -79,17 +79,21 @@ public final class RecommendationEngine {
         if (filters.runsOnly() && players.stream().anyMatch(p -> HardwareFit.check(p.hardware(), c.specs()).fit() == HardwareFit.Fit.NO)) {
             return false;
         }
+        RecommendationFilters.Ownership ownership = filters.ownership();
         boolean someoneOwnsIt = false;
         for (Player p : players) {
             OwnedGameStats own = p.library().get(c.gameId());
             if (own != null) {
                 someoneOwnsIt = true;
-                if (own.minutes() > NEW_GAME_MAX_MINUTES) {
+                if (ownership == RecommendationFilters.Ownership.NEW && own.minutes() > NEW_GAME_MAX_MINUTES) {
                     return false;
                 }
-            } else if (!affordable(c, filters)) {
+            } else if (ownership == RecommendationFilters.Ownership.ALL_OWN || !affordable(c, filters)) {
                 return false;
             }
+        }
+        if (ownership != RecommendationFilters.Ownership.NEW) {
+            return someoneOwnsIt;
         }
         return someoneOwnsIt || (c.totalReviews() >= MIN_REVIEWS_FOR_UNOWNED && c.quality() >= MIN_QUALITY_FOR_UNOWNED);
     }

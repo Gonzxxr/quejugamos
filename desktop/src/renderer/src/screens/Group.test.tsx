@@ -94,6 +94,22 @@ describe('Grupo: sala', () => {
     expect(screen.getByRole('button', { name: 'Recomendar para el grupo' })).toBeEnabled()
   })
 
+  it('en la sala hay tres opciones de biblioteca y se mandan tal cual', async () => {
+    const api = installApi({
+      myRooms: vi.fn().mockResolvedValue(ok([room({ members: [GONZA, JUAN] })])),
+      roomRecommendations: vi.fn().mockResolvedValue(ok(groupRecs))
+    })
+    renderGroup()
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Alguno lo tiene' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Recomendar para el grupo' }))
+
+    await waitFor(() =>
+      expect(api.roomRecommendations).toHaveBeenCalledWith(7, { mode: 'ANY', freeOnly: false, maxPriceArs: null, ownership: 'SOME_OWN' }, 15)
+    )
+    expect(screen.getByRole('radio', { name: 'Lo tenemos todos' })).toBeInTheDocument()
+  })
+
   it('recomendar muestra "Para ustedes" y cuánto encaja con cada uno', async () => {
     const api = installApi({
       myRooms: vi.fn().mockResolvedValue(ok([room({ members: [GONZA, JUAN] })])),
@@ -105,6 +121,7 @@ describe('Grupo: sala', () => {
 
     expect(await screen.findByRole('heading', { name: /Para ustedes/ })).toBeInTheDocument()
     expect(api.roomRecommendations).toHaveBeenCalledWith(7, { mode: 'ANY', freeOnly: false, maxPriceArs: null }, 15)
+
     const first = within(screen.getByRole('list', { name: 'Recomendaciones' })).getAllByRole('button')[0]!
     expect(within(first).getByText('Juan: encaja poco')).toBeInTheDocument()
   })

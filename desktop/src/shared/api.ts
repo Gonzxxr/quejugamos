@@ -55,7 +55,12 @@ export interface RecommendationFilters {
   runsOnly?: boolean
   /** Estilos (ids de `styles()`); varios = cualquiera de ellos. */
   styles?: string[]
+  /** De qué bibliotecas salen los juegos (D-23); sin decir = nuevos. */
+  ownership?: Ownership
 }
+
+/** NEW: juegos nuevos · ALL_OWN: los tienen todos (se juega ya) · SOME_OWN: los tiene al menos uno. */
+export type Ownership = 'NEW' | 'ALL_OWN' | 'SOME_OWN'
 
 /** Un estilo para filtrar (roguelike, granja...), con su nombre para mostrar. */
 export interface StyleOption {

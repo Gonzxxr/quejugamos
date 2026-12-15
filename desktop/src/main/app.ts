@@ -213,6 +213,7 @@ export function recommendationBody(f: Partial<RecommendationFilters> | null | un
   if (params.has('limit')) body['limit'] = Number(params.get('limit'))
   if (params.has('runsOnly')) body['runsOnly'] = true
   if (params.has('styles')) body['styles'] = params.get('styles')!.split(',')
+  if (params.has('ownership')) body['ownership'] = params.get('ownership')
   return body
 }
 
@@ -223,6 +224,7 @@ function validStyles(v: unknown): string[] {
 }
 
 const MODES = new Set(['ANY', 'COOP', 'PVP'])
+const OWNERSHIPS = new Set(['ALL_OWN', 'SOME_OWN'])
 const MAX_BUDGET = 100_000_000
 export const MIN_LIMIT = 3
 export const MAX_LIMIT = 48
@@ -235,6 +237,7 @@ export function recommendationQuery(f: Partial<RecommendationFilters> | null | u
   if (f?.runsOnly === true) params.set('runsOnly', 'true')
   const styles = validStyles(f?.styles)
   if (styles.length > 0) params.set('styles', styles.join(','))
+  if (typeof f?.ownership === 'string' && OWNERSHIPS.has(f.ownership)) params.set('ownership', f.ownership)
   const budget = f?.maxPriceArs
   if (typeof budget === 'number' && Number.isInteger(budget) && budget >= 0 && budget <= MAX_BUDGET) {
     params.set('maxPriceArs', String(budget))

@@ -161,6 +161,18 @@ class RecommendationEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void fromYourLibraryBringsWhatYouAlreadyPlayedAndNothingToBuy() throws Exception {
+        // Vampire Survivors (47 horas) no es nuevo: por defecto no aparece; desde la biblioteca, si.
+        mvc.perform(get("/api/v1/me/recommendations").param("limit", "10").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.not(hasItem("Vampire Survivors"))));
+        mvc.perform(get("/api/v1/me/recommendations").param("ownership", "ALL_OWN").param("limit", "10").header("Authorization", bearer))
+                .andExpect(jsonPath("$.items[*].name").value(org.hamcrest.Matchers.contains("Vampire Survivors")))
+                .andExpect(jsonPath("$.items[0].reasons").value(hasItem("Ya lo tenés: le dedicaste 47 horas")));
+        mvc.perform(get("/api/v1/me/recommendations").param("ownership", "TODO").header("Authorization", bearer))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void theListOfStylesHasSpanishNames() throws Exception {
         mvc.perform(get("/api/v1/styles").header("Authorization", bearer))
                 .andExpect(jsonPath("$[?(@.id == 'FARMING')].label").value(hasItem("Granja")))

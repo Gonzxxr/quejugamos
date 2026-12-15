@@ -98,6 +98,14 @@ public class RecommendationData {
      * ya jugo mas de 2 horas (no son nuevos). El precio en pesos lo completa el servicio.
      */
     public List<Candidate> loadCandidates(List<Long> userIds, String region) {
+        return loadCandidates(userIds, region, false);
+    }
+
+    /**
+     * @param fromLibraries solo los que tiene algun integrante, jugados o no (D-23: "Lo tenemos todos" y "Alguno lo
+     *                      tiene"); si no, los nuevos
+     */
+    public List<Candidate> loadCandidates(List<Long> userIds, String region, boolean fromLibraries) {
         TagRarity rarity = rarity();
         return jdbc.sql("""
                 WITH played AS (
@@ -123,11 +131,12 @@ public class RecommendationData {
                 LEFT JOIN price_current p ON p.game_id = g.id AND p.region = :region
                 LEFT JOIN game_requirements r ON r.game_id = g.id
                 WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED'
-                  AND g.id NOT IN (SELECT game_id FROM played)
-                  AND (g.id IN (SELECT game_id FROM popular) OR g.id IN (SELECT game_id FROM owned))
+                  AND (:fromLibraries OR g.id NOT IN (SELECT game_id FROM played))
+                  AND (g.id IN (SELECT game_id FROM owned) OR (NOT :fromLibraries AND g.id IN (SELECT game_id FROM popular)))
                 """.formatted(TAGS_OF_GAME.formatted("g.id")))
                 .param("ids", userIds)
                 .param("newMax", RecommendationEngine.NEW_GAME_MAX_MINUTES)
+                .param("fromLibraries", fromLibraries)
                 .param("popularLimit", POPULAR_LIMIT)
                 .param("region", region)
                 .query((rs, i) -> new Candidate(

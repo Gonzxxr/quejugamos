@@ -186,3 +186,13 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Cuándo un juego "es" de un estilo:** si ese tag tiene **al menos la mitad de los votos del tag más votado del juego**, mirando los **votos crudos**. Con el peso por rareza que usa el gusto (D-14) un tag raro poco votado pesaba fuerte, y "Granja" traía Crime Scene Cleaner y "Carreras" GTA V. Con votos crudos: Granja = Forager, Stardew; Carreras = Forza Horizon 5.
 - **Varios estilos = cualquiera de ellos** (unión). Sirve igual para vos y para la sala. En la app son etiquetas que se prenden y apagan, con "Limpiar".
 - **Pendiente de ajuste con uso:** "Estrategia" todavía trae algo de ruido (Arma 2, Persona 5 Royal); se corrige sumando o sacando tags en `Style` sin tocar el resto.
+
+## D-23: "Lo tenemos todos" y "Alguno lo tiene": recomendar de las bibliotecas
+- **Fecha:** 15 dic 2026 · **Estado:** vigente
+- **Pedido de Gonza:** poder ver juegos que ya tienen todos en la biblioteca, y otra opción con los que ya tienen.
+- **Tres opciones** (en una sala; solo hay "Nuevos" y "Ya los tengo"):
+  - **Nuevos** (por defecto, lo de siempre): nadie le dedicó más de 2 horas.
+  - **Lo tenemos todos:** solo juegos que tiene cada integrante, jugados o no. Se puede jugar ya: no se compra nada, así que el presupuesto y "solo gratis" no cuentan.
+  - **Alguno lo tiene:** juegos que tiene al menos uno, jugados o no; los demás lo comprarían dentro del presupuesto.
+- **Motivos honestos:** "Lo tienen todos y casi no lo jugaron" ya no se dice si lo jugaron mucho; pasa a "Lo tienen todos: se puede jugar ya" (y solo, "Ya lo tenés: le dedicaste 600 horas").
+- **Efecto en la métrica (D-19), V12:** al abrir o elegir un juego se guarda cuántos minutos tenía la persona (`baseline_minutes`) y las 2 horas se cuentan **desde ahí**. Sin esto, elegir un juego que alguien ya jugó 600 horas contaría como éxito al instante y falsearía la métrica y el empuje colaborativo (D-20). Lo anotado antes se corrigió con la última foto de horas anterior al día de la elección.

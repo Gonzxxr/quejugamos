@@ -27,19 +27,20 @@ public class MetricsService {
 
     /**
      * Un caso por persona y juego, desde la primera vez que lo abrio o eligio. "Llego" = el primer dia, dentro de los
-     * 14 siguientes, en que el historial muestra mas de 2 horas.
+     * 14 siguientes, en que el historial muestra mas de 2 horas jugadas desde entonces (sin contar las que ya tenia).
      */
     List<MetricCase> cases() {
         return jdbc.sql("""
                 WITH firsts AS (
                     SELECT user_id, game_id, min(accepted_at) AS accepted_at, bool_or(kind = 'CHOSEN') AS chosen,
-                           min(recommendation_id) FILTER (WHERE kind = 'CHOSEN') AS group_rec
+                           min(recommendation_id) FILTER (WHERE kind = 'CHOSEN') AS group_rec,
+                           (array_agg(baseline_minutes ORDER BY accepted_at))[1] AS baseline
                     FROM game_acceptance GROUP BY user_id, game_id
                 )
                 SELECT f.user_id, u.display_name, f.game_id, g.name, f.accepted_at, f.chosen, f.group_rec,
-                       COALESCE(e.playtime_minutes, 0) AS minutes_now,
+                       GREATEST(COALESCE(e.playtime_minutes, 0) - f.baseline, 0) AS minutes_now,
                        (SELECT min(s.taken_on) FROM playtime_snapshot s
-                        WHERE s.user_id = f.user_id AND s.game_id = f.game_id AND s.playtime_minutes > :threshold
+                        WHERE s.user_id = f.user_id AND s.game_id = f.game_id AND s.playtime_minutes - f.baseline > :threshold
                           AND s.taken_on >= (f.accepted_at AT TIME ZONE 'UTC')::date
                           AND s.taken_on <= ((f.accepted_at AT TIME ZONE 'UTC') + make_interval(days => :window))::date) AS reached_on
                 FROM firsts f
@@ -70,11 +71,13 @@ public class MetricsService {
     public List<Success> recentSuccesses(int limit) {
         return jdbc.sql("""
                 WITH firsts AS (
-                    SELECT user_id, game_id, min(accepted_at) AS accepted_at FROM game_acceptance GROUP BY user_id, game_id
+                    SELECT user_id, game_id, min(accepted_at) AS accepted_at,
+                           (array_agg(baseline_minutes ORDER BY accepted_at))[1] AS baseline
+                    FROM game_acceptance GROUP BY user_id, game_id
                 )
                 SELECT f.user_id, f.game_id FROM firsts f
                 WHERE EXISTS (SELECT 1 FROM playtime_snapshot s
-                              WHERE s.user_id = f.user_id AND s.game_id = f.game_id AND s.playtime_minutes > :threshold
+                              WHERE s.user_id = f.user_id AND s.game_id = f.game_id AND s.playtime_minutes - f.baseline > :threshold
                                 AND s.taken_on >= (f.accepted_at AT TIME ZONE 'UTC')::date
                                 AND s.taken_on <= ((f.accepted_at AT TIME ZONE 'UTC') + make_interval(days => :window))::date)
                 ORDER BY f.accepted_at DESC

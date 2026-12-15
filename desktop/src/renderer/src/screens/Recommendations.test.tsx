@@ -160,6 +160,22 @@ describe('Para vos', () => {
     expect(within(screen.getByRole('dialog')).getByRole('heading', { name: 'Juego 12' })).toBeVisible()
   })
 
+  it('"Ya los tengo" pide juegos de tu biblioteca y vuelve a "Nuevos"', async () => {
+    const api = installApi()
+    renderRecs()
+    await screen.findByRole('list', { name: 'Recomendaciones' })
+    // Solo hay dos opciones: sin "Alguno lo tiene", que es de las salas.
+    expect(screen.queryByRole('radio', { name: 'Alguno lo tiene' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Ya los tengo' }))
+    await waitFor(() =>
+      expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'ANY', freeOnly: false, maxPriceArs: null, ownership: 'ALL_OWN' }, 15)
+    )
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Nuevos' }))
+    await waitFor(() => expect(api.recommendations).toHaveBeenLastCalledWith({ mode: 'ANY', freeOnly: false, maxPriceArs: null }, 15))
+  })
+
   it('sin resultados muestra la explicación del backend', async () => {
     installApi({ recommendations: vi.fn().mockResolvedValue(ok(result([], 'No hay juegos nuevos que entren en ese presupuesto.'))) })
     renderRecs()

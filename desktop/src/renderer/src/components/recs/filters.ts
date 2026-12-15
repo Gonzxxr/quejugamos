@@ -1,9 +1,20 @@
-import type { Mode, RecommendationFilters } from '@shared/api'
+import type { Mode, Ownership, RecommendationFilters } from '@shared/api'
 
 export const MODES: { value: Mode; label: string }[] = [
   { value: 'ANY', label: 'Cualquiera' },
   { value: 'COOP', label: 'Cooperativo' },
   { value: 'PVP', label: 'Competitivo' }
+]
+
+/** En una sala, tres opciones; solo, "Ya los tengo" (que es lo mismo que "los tenemos todos"). */
+export const OWNERSHIPS_GROUP: { value: Ownership; label: string }[] = [
+  { value: 'NEW', label: 'Nuevos' },
+  { value: 'ALL_OWN', label: 'Lo tenemos todos' },
+  { value: 'SOME_OWN', label: 'Alguno lo tiene' }
+]
+export const OWNERSHIPS_SOLO: { value: Ownership; label: string }[] = [
+  { value: 'NEW', label: 'Nuevos' },
+  { value: 'ALL_OWN', label: 'Ya los tengo' }
 ]
 
 export const BUDGETS = [
@@ -28,13 +39,16 @@ export interface FilterState {
   runsOnly: boolean
   /** Estilos elegidos (roguelike, granja...); vacío = cualquiera. */
   styles: string[]
+  /** Juegos nuevos o de las bibliotecas (D-23). */
+  ownership: Ownership
 }
 
-export const DEFAULT_FILTERS: FilterState = { mode: 'ANY', freeOnly: false, budget: 'none', runsOnly: false, styles: [] }
+export const DEFAULT_FILTERS: FilterState = { mode: 'ANY', freeOnly: false, budget: 'none', runsOnly: false, styles: [], ownership: 'NEW' }
 
 export function toRequest(f: FilterState): RecommendationFilters {
   const req: RecommendationFilters = { mode: f.mode, freeOnly: f.freeOnly, maxPriceArs: BUDGETS.find((b) => b.value === f.budget)!.pesos }
   if (f.runsOnly) req.runsOnly = true
   if (f.styles.length > 0) req.styles = f.styles
+  if (f.ownership !== 'NEW') req.ownership = f.ownership
   return req
 }

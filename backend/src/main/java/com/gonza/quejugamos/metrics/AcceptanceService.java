@@ -56,10 +56,15 @@ public class AcceptanceService {
         }
     }
 
-    /** Si ya estaba, gana "elegido" sobre "abierto" y se conserva la primera fecha. */
+    /**
+     * Si ya estaba, gana "elegido" sobre "abierto" y se conservan la primera fecha y las horas que tenia entonces
+     * (la metrica cuenta desde ahi).
+     */
     private void record(long recommendationId, long gameId, long userId, Kind kind) {
         jdbc.sql("""
-                INSERT INTO game_acceptance (recommendation_id, game_id, user_id, kind) VALUES (:rec, :g, :u, :kind)
+                INSERT INTO game_acceptance (recommendation_id, game_id, user_id, kind, baseline_minutes)
+                VALUES (:rec, :g, :u, :kind,
+                        COALESCE((SELECT playtime_minutes FROM library_entry WHERE user_id = :u AND game_id = :g), 0))
                 ON CONFLICT (recommendation_id, game_id, user_id) DO UPDATE SET
                     kind = CASE WHEN game_acceptance.kind = 'CHOSEN' THEN 'CHOSEN' ELSE EXCLUDED.kind END
                 """)

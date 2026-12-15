@@ -5,7 +5,7 @@ import { api } from '../../lib/api'
 import { spring } from '../../lib/motion'
 import { SegmentedControl } from '../SegmentedControl'
 import { Switch } from '../Switch'
-import { BUDGETS, MODES, type FilterState } from './filters'
+import { BUDGETS, MODES, OWNERSHIPS_GROUP, OWNERSHIPS_SOLO, type FilterState } from './filters'
 
 /** Los estilos se piden una vez por sesión (el backend es la fuente: nombres y lista). */
 let stylesOnce: Promise<StyleOption[]> | null = null
@@ -29,10 +29,13 @@ export function resetStylesCache() {
 export function RecFilters({
   value,
   onChange,
+  group = false,
   runsOnlyLabel
 }: {
   value: FilterState
   onChange: (f: FilterState) => void
+  /** En una sala hay una opción más: "Alguno lo tiene". */
+  group?: boolean
   /** Si hay PCs cargadas, el interruptor para sacar lo que no corre ("Solo lo que corre"). */
   runsOnlyLabel?: string
 }) {
@@ -56,7 +59,19 @@ export function RecFilters({
         <span className="filters-label t-footnote">Modo</span>
         <SegmentedControl label="Modo de juego" options={MODES} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
         <span className="filters-sep" aria-hidden="true" />
-        <div className={`filter-budget ${value.freeOnly ? 'is-muted' : ''}`} aria-disabled={value.freeOnly}>
+        <span className="filters-label t-footnote">Juegos</span>
+        <SegmentedControl
+          label="De dónde salen los juegos"
+          options={group ? OWNERSHIPS_GROUP : OWNERSHIPS_SOLO}
+          value={value.ownership}
+          onChange={(ownership) => onChange({ ...value, ownership })}
+        />
+        <span className="filters-sep" aria-hidden="true" />
+        {/* Si ya lo tienen todos, nadie compra nada: ni el presupuesto ni "solo gratis" cuentan. */}
+        <div
+          className={`filter-budget ${value.freeOnly || value.ownership === 'ALL_OWN' ? 'is-muted' : ''}`}
+          aria-disabled={value.freeOnly || value.ownership === 'ALL_OWN'}
+        >
           <span className="filters-label t-footnote">Hasta</span>
           <SegmentedControl
             label="Presupuesto máximo"

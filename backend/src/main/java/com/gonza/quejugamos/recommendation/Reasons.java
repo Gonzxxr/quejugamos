@@ -134,13 +134,16 @@ final class Reasons {
 
     private static void cost(List<Player> players, Candidate c, boolean group, List<String> out) {
         List<Player> owners = players.stream().filter(p -> p.owns(c.gameId())).toList();
+        boolean barelyPlayed = owners.stream()
+                .allMatch(p -> p.library().get(c.gameId()).minutes() <= RecommendationEngine.NEW_GAME_MAX_MINUTES);
         if (!group) {
             if (!owners.isEmpty()) {
-                out.add("Ya lo tenés y casi no lo jugaste");
+                out.add(barelyPlayed ? "Ya lo tenés y casi no lo jugaste"
+                        : "Ya lo tenés: le dedicaste " + hours(owners.get(0).library().get(c.gameId()).minutes()));
                 return;
             }
         } else if (owners.size() == players.size()) {
-            out.add("Lo tienen todos y casi no lo jugaron");
+            out.add(barelyPlayed ? "Lo tienen todos y casi no lo jugaron" : "Lo tienen todos: se puede jugar ya");
             return;
         } else if (!owners.isEmpty()) {
             out.add(names(owners) + (owners.size() == 1 ? " ya lo tiene" : " ya lo tienen"));

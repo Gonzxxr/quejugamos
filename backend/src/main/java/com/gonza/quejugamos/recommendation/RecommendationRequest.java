@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
  * @param limit       cuantos juegos: los 3 principales y, si se piden mas, la lista larga; vacio = 3
  * @param runsOnly    sacar lo que no corre en la PC de alguno; vacio = mostrarlo con aviso (D-17)
  * @param styles      estilos (roguelike, granja...); varios = cualquiera de ellos
+ * @param ownership   NEW (vacio), ALL_OWN o SOME_OWN (D-23)
  */
 public record RecommendationRequest(
         RecommendationFilters.Mode mode,
@@ -19,7 +20,8 @@ public record RecommendationRequest(
         @PositiveOrZero @Max(100_000_000) Long maxPriceArs,
         @Min(RecommendationService.COUNT) @Max(RecommendationService.MAX_COUNT) Integer limit,
         Boolean runsOnly,
-        @Size(max = 19) java.util.List<Style> styles) {
+        @Size(max = 19) java.util.List<Style> styles,
+        RecommendationFilters.Ownership ownership) {
 
     public int limitOrDefault() {
         return limit == null ? RecommendationService.COUNT : limit;
@@ -27,6 +29,6 @@ public record RecommendationRequest(
 
     public RecommendationFilters toFilters() {
         return new RecommendationFilters(mode, Boolean.TRUE.equals(freeOnly), maxPriceArs, Boolean.TRUE.equals(runsOnly),
-                styles == null ? java.util.Set.of() : java.util.Set.copyOf(styles));
+                styles == null ? java.util.Set.of() : java.util.Set.copyOf(styles), ownership);
     }
 }

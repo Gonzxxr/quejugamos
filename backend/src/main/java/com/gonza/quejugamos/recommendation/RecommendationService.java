@@ -90,7 +90,8 @@ public class RecommendationService {
             throw new NotFoundException("Usuario", memberIds);
         }
         ArsConverter converter = prices.converter();
-        List<Candidate> candidates = data.loadCandidates(memberIds, pricing.region()).stream()
+        boolean fromLibraries = filters.ownership() != RecommendationFilters.Ownership.NEW;
+        List<Candidate> candidates = data.loadCandidates(memberIds, pricing.region(), fromLibraries).stream()
                 .map(c -> c.priceUsdCents() == null ? c
                         : c.withPriceArs(converter.toArs(c.priceUsdCents()).map(ArsPrice::pesos).orElse(null)))
                 .toList();
@@ -212,10 +213,19 @@ public class RecommendationService {
                 ? " Todavía no tenemos la cotización del dólar, así que no podemos filtrar por presupuesto en pesos."
                 : "";
         if (found == 0) {
-            String base = group
-                    ? "No encontramos juegos nuevos que puedan jugar todos juntos con esos filtros."
-                    : "No encontramos juegos nuevos para vos con esos filtros.";
-            return base + " Probá subir el presupuesto o cambiar el modo." + missingRate;
+            return switch (f.ownership()) {
+                case ALL_OWN -> group
+                        ? "No hay juegos que tengan todos y sirvan con esos filtros. Probá con \"Alguno lo tiene\" o cambiá el modo."
+                        : "No hay juegos en tu biblioteca que sirvan con esos filtros. Probá cambiar el modo o los estilos.";
+                case SOME_OWN -> (group
+                        ? "No hay juegos de sus bibliotecas que sirvan con esos filtros."
+                        : "No hay juegos en tu biblioteca que sirvan con esos filtros.")
+                        + " Probá subir el presupuesto o cambiar el modo." + missingRate;
+                case NEW -> (group
+                        ? "No encontramos juegos nuevos que puedan jugar todos juntos con esos filtros."
+                        : "No encontramos juegos nuevos para vos con esos filtros.")
+                        + " Probá subir el presupuesto o cambiar el modo." + missingRate;
+            };
         }
         if (found < COUNT) {
             return (group ? "Solo encontramos " + found + " para jugar todos juntos." : "Solo encontramos " + found + " con esos filtros.")

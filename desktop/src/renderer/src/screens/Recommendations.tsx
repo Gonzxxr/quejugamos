@@ -33,7 +33,7 @@ export function Recommendations() {
   const { state, reload } = useResource(
     () => api().recommendations(toRequest(filters), limit.current),
     // Al cargar o cambiar la PC se vuelve a pedir: así aparecen las insignias de "corre en tu PC".
-    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, filters.styles.join(','), pc?.updatedAt],
+    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, filters.styles.join(','), filters.ownership, pc?.updatedAt],
     // Se espera a saber si hay PC cargada, para no pedir dos veces al abrir la app.
     pc !== undefined
   )

@@ -135,6 +135,23 @@ class MetricsEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void aGameYouAlreadyPlayedOnlyCountsTheHoursAfterChoosingIt() throws Exception {
+        long classic = seed.game("Clasico", false, "coop", "Action");
+        seed.owns(gonza, classic, 10); // ya tenia 600 minutos
+        long rec = recommendation(gonza, new long[] {gonza}, classic);
+        open(gonza, rec, classic);
+        acceptedDaysAgo(gonza, classic, 20);
+
+        played(gonza, classic, 19, 700); // 100 minutos mas: no llega
+        assertThat(metrics.report().overall().reached()).isZero();
+
+        played(gonza, classic, 18, 760); // 160 minutos desde que lo eligio: llega
+        MetricsReport r = metrics.report();
+        assertThat(r.overall().reached()).isEqualTo(1);
+        assertThat(metrics.recentSuccesses(10)).extracting(MetricsService.Success::gameId).containsExactly(classic);
+    }
+
+    @Test
     void choosingInAGroupCountsForEveryMember() throws Exception {
         long game = seed.game("Coop", false, "coop", "Action");
         long rec = recommendation(gonza, new long[] {gonza, juan, pedro}, game);
