@@ -1,5 +1,10 @@
 # Progreso
 
+## 15 dic 2026: primera prueba real con un amigo
+
+- Con `./scripts/probar-con-amigos.sh` (Funnel en el 10000, backend con el arreglo de "Estrategia"), un amigo instaló la v0.4.0, inició sesión con Steam y probó la app con Gonza: según Gonza, **todo funcionó**. Antes de abrirlo se comprobó por la URL pública: salud `UP`, 401 sin token y login de Steam con `realm` y `return_to` públicos.
+- Queda sin detalle (lo contó Gonza, no se miraron logs): sistema operativo del amigo, si la placa se detectó bien y si la autoactualización corrió en su máquina.
+
 ## 15 dic 2026: "Estrategia" sin ruido (D-22)
 
 **Hecho**
