@@ -1671,3 +1671,92 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* "¿Les gustó?" (D-26): una pregunta arriba de "Vos". Misma familia que la invitación de "Mi PC". */
+.feedback-card {
+  margin: 0 0 var(--s-6);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.feedback-inner {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-5);
+  padding: var(--s-4) var(--s-12) var(--s-4) var(--s-4);
+}
+.feedback-cover {
+  flex: none;
+  width: 160px;
+  aspect-ratio: 460 / 215;
+  border-radius: var(--r-md);
+}
+.feedback-body,
+.feedback-thanks {
+  flex: 1;
+  min-width: 0;
+}
+.feedback-eyebrow {
+  margin: 0 0 var(--s-1);
+}
+.feedback-title {
+  margin: 0 0 var(--s-1);
+  text-wrap: balance;
+}
+.feedback-answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--s-3);
+}
+.feedback-chip:hover:not(:disabled),
+.feedback-chip:focus-visible {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: var(--on-accent);
+}
+.feedback-chip:disabled,
+.feedback-decline:disabled {
+  opacity: 0.5;
+}
+.feedback-decline {
+  margin-left: var(--s-1);
+  color: var(--label-3);
+}
+.feedback-close {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+}
+.feedback-thanks {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 75px;
+}
+.feedback-thanks p {
+  margin: 0;
+  outline: none;
+}
+.feedback-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  background: var(--lime);
+  color: var(--on-accent);
+}
+@media (max-width: 760px) {
+  .feedback-cover {
+    width: 96px;
+  }
+}
+.metric-section .metric-tiles {
+  margin-bottom: var(--s-4);
+}
+.metric-footnote {
+  margin: var(--s-3) 0 0;
+}

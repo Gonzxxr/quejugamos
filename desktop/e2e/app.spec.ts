@@ -74,11 +74,13 @@ test('la ventana no tiene acceso a Node ni a los tokens', async () => {
   expect(exposed.require).toBe('undefined')
   expect(exposed.process).toBe('undefined')
   // Lista explícita a propósito: sumar una función a la ventana tiene que ser una decisión revisada.
+  // D-26 sumó pendingFeedback, answerFeedback y snoozeFeedback: solo ids numéricos y respuestas de una lista cerrada.
   expect(exposed.apiKeys).toEqual([
-    'adminMetrics', 'cancelLogin', 'chooseGame', 'copyRoomCode', 'createRoom', 'forgetHardware', 'gpuCatalog',
-    'installUpdate', 'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem', 'login',
-    'logout', 'myHardware', 'myRooms', 'onUpdateStatus', 'openGame', 'recommendations', 'room',
-    'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'styles', 'syncLibrary', 'updateStatus'
+    'adminMetrics', 'answerFeedback', 'cancelLogin', 'chooseGame', 'copyRoomCode', 'createRoom', 'forgetHardware',
+    'gpuCatalog', 'installUpdate', 'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem',
+    'login', 'logout', 'myHardware', 'myRooms', 'onUpdateStatus', 'openGame', 'pendingFeedback', 'recommendations',
+    'room', 'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'snoozeFeedback', 'styles',
+    'syncLibrary', 'updateStatus'
   ])
   expect(exposed.storage).not.toContain('e2e-')
   await app.close()

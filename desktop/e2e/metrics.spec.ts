@@ -32,6 +32,7 @@ test('el administrador ve la métrica con su gráfico y su tabla', async () => {
   await expect(win.getByText('60%')).toBeVisible()
   await expect(win.getByRole('list', { name: 'Referencias' })).toBeVisible()
   await win.getByRole('button', { name: 'Ver como tabla' }).click()
-  await expect(win.getByRole('table').first()).toContainText('Semana del')
+  await expect(win.getByRole('region', { name: 'Casos cerrados por semana' }).getByRole('table')).toContainText('Semana del')
+  await expect(win.getByRole('region', { name: '¿Les gustó?' })).toContainText('No tenía con quién')
   await app.close()
 })

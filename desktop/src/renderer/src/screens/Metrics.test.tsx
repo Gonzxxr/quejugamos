@@ -39,13 +39,38 @@ describe('Métricas', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)
   })
 
+  it('¿Les gustó?: cuántos y qué parte de los que respondieron, y por qué no llegaron', async () => {
+    installApi()
+    renderMetrics()
+
+    const section = await screen.findByRole('region', { name: '¿Les gustó?' })
+    const liked = within(section).getByRole('list', { name: 'Los que llegaron a las 2 horas' })
+    const tiles = within(liked).getAllByRole('listitem').map((t) => t.textContent)
+    expect(tiles).toEqual(['Me encantó350% de 6', 'Estuvo bien233% de 6', 'No era para mí117% de 6'])
+
+    const reasons = within(section).getByRole('table', { name: 'Por qué no llegaron' })
+    const rows = within(reasons).getAllByRole('row').slice(1).map((r) => r.textContent)
+    expect(rows).toEqual(['No tenía con quién2', 'Me salió caro1'])
+    expect(within(section).getByText('1 persona prefirió no decir por qué no llegó.')).toBeInTheDocument()
+  })
+
+  it('¿Les gustó? sin respuestas lo dice en vez de mostrar ceros', async () => {
+    installApi({ adminMetrics: vi.fn().mockResolvedValue(ok({ ...METRICS, feedback: { loved: 0, ok: 0, notForMe: 0, reasons: [], declined: 0 } })) })
+    renderMetrics()
+
+    const section = await screen.findByRole('region', { name: '¿Les gustó?' })
+    expect(within(section).getByText(/Todavía nadie respondió/)).toBeInTheDocument()
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+  })
+
   it('el gráfico por semana tiene leyenda y la misma información como tabla', async () => {
     installApi()
     renderMetrics()
 
     expect(await screen.findByRole('list', { name: 'Referencias' })).toHaveTextContent('Llegaron')
     await userEvent.click(screen.getByRole('button', { name: 'Ver como tabla' }))
-    const table = screen.getAllByRole('table')[0]!
+    const weekly = screen.getByRole('region', { name: 'Casos cerrados por semana' })
+    const table = within(weekly).getByRole('table')
     expect(within(table).getByText('Semana del')).toBeInTheDocument()
     expect(within(table).getAllByRole('row')).toHaveLength(3)
   })

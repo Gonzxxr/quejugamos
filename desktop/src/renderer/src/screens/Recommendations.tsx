@@ -1,6 +1,7 @@
 import { Compass, MonitorCog, WifiOff, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '../components/Button'
+import { FeedbackCard } from '../components/FeedbackCard'
 import { PageHeader } from '../components/PageHeader'
 import { RecFilters } from '../components/recs/RecFilters'
 import { OpenInSteam } from '../components/recs/OpenInSteam'
@@ -75,6 +76,8 @@ export function Recommendations() {
       />
 
       <div className="page-body">
+        <FeedbackCard />
+
         <RecFilters value={filters} onChange={changeFilters} runsOnlyLabel={pc ? 'Solo lo que corre' : undefined} />
 
         {pc === null && !pcPromptHidden && (

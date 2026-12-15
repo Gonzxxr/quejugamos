@@ -22,7 +22,13 @@ public class MetricsService {
 
     @Transactional(readOnly = true)
     public MetricsReport report() {
-        return MetricsReport.of(cases(), clock);
+        return MetricsReport.of(cases(), answers(), clock);
+    }
+
+    /** Las respuestas de "¿Les gustó?" de todos (D-26). */
+    List<Feedback.Answer> answers() {
+        return jdbc.sql("SELECT answer FROM game_feedback WHERE answer IS NOT NULL")
+                .query((rs, i) -> Feedback.Answer.valueOf(rs.getString("answer"))).list();
     }
 
     /**
@@ -30,12 +36,19 @@ public class MetricsService {
      * 14 siguientes, en que el historial muestra mas de 2 horas jugadas desde entonces (sin contar las que ya tenia).
      */
     List<MetricCase> cases() {
+        return cases(null);
+    }
+
+    /** Los casos de una persona (para "¿Les gustó?", D-26), o de todos si userId es null. */
+    List<MetricCase> cases(Long userId) {
         return jdbc.sql("""
                 WITH firsts AS (
                     SELECT user_id, game_id, min(accepted_at) AS accepted_at, bool_or(kind = 'CHOSEN') AS chosen,
                            min(recommendation_id) FILTER (WHERE kind = 'CHOSEN') AS group_rec,
                            (array_agg(baseline_minutes ORDER BY accepted_at))[1] AS baseline
-                    FROM game_acceptance GROUP BY user_id, game_id
+                    FROM game_acceptance
+                    WHERE user_id = COALESCE(CAST(:user AS BIGINT), user_id)
+                    GROUP BY user_id, game_id
                 )
                 SELECT f.user_id, u.display_name, f.game_id, g.name, f.accepted_at, f.chosen, f.group_rec,
                        GREATEST(COALESCE(e.playtime_minutes, 0) - f.baseline, 0) AS minutes_now,
@@ -49,6 +62,7 @@ public class MetricsService {
                 LEFT JOIN library_entry e ON e.user_id = f.user_id AND e.game_id = f.game_id
                 ORDER BY f.accepted_at
                 """)
+                .param("user", userId)
                 .param("threshold", MetricsReport.THRESHOLD_MINUTES)
                 .param("window", MetricsReport.WINDOW_DAYS)
                 .query((rs, i) -> {
@@ -66,7 +80,10 @@ public class MetricsService {
     public record Success(long userId, long gameId) {
     }
 
-    /** Los exitos mas recientes, para el empuje colaborativo (D-20). */
+    /**
+     * Los exitos mas recientes, para el empuje colaborativo (D-20). No cuentan los que la persona marco "No era para
+     * mi" (D-26): los jugo, pero no le gustaron.
+     */
     @Transactional(readOnly = true)
     public List<Success> recentSuccesses(int limit) {
         return jdbc.sql("""
@@ -76,7 +93,9 @@ public class MetricsService {
                     FROM game_acceptance GROUP BY user_id, game_id
                 )
                 SELECT f.user_id, f.game_id FROM firsts f
-                WHERE EXISTS (SELECT 1 FROM playtime_snapshot s
+                WHERE NOT EXISTS (SELECT 1 FROM game_feedback fb
+                                  WHERE fb.user_id = f.user_id AND fb.game_id = f.game_id AND fb.answer = 'NOT_FOR_ME')
+                  AND EXISTS (SELECT 1 FROM playtime_snapshot s
                               WHERE s.user_id = f.user_id AND s.game_id = f.game_id AND s.playtime_minutes - f.baseline > :threshold
                                 AND s.taken_on >= (f.accepted_at AT TIME ZONE 'UTC')::date
                                 AND s.taken_on <= ((f.accepted_at AT TIME ZONE 'UTC') + make_interval(days => :window))::date)

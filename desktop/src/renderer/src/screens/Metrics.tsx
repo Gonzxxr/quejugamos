@@ -3,6 +3,7 @@ import { BarChart3, Table2, WifiOff } from 'lucide-react'
 import { useState } from 'react'
 import type { MetricsReport, Tally } from '@shared/api'
 import { Button } from '../components/Button'
+import { ANSWER_LABELS } from '../components/FeedbackCard'
 import { PageHeader } from '../components/PageHeader'
 import { Spinner } from '../components/Spinner'
 import { api, errorMessage } from '../lib/api'
@@ -89,6 +90,8 @@ function Report({ report: r }: { report: MetricsReport }) {
         />
       </ul>
 
+      <FeedbackSection feedback={r.feedback} />
+
       <WeeklyChart weeks={r.weeks} />
 
       <section className="metric-section" aria-labelledby="recent-title">
@@ -123,6 +126,53 @@ function Report({ report: r }: { report: MetricsReport }) {
         )}
       </section>
     </>
+  )
+}
+
+/** Respuestas de "¿Les gustó?" (D-26). Pocos números: tarjetas y una tabla, sin gráfico. */
+function FeedbackSection({ feedback: f }: { feedback: MetricsReport['feedback'] }) {
+  const liked = f.loved + f.ok + f.notForMe
+  const share = (n: number) => (liked === 0 ? undefined : `${Math.round((n / liked) * 100)}% de ${liked}`)
+  const whyNot = f.reasons.reduce((sum, x) => sum + x.count, 0)
+  return (
+    <section className="metric-section" aria-labelledby="feedback-title">
+      <h2 id="feedback-title" className="t-title-3">¿Les gustó?</h2>
+      {liked === 0 && whyNot === 0 && f.declined === 0 ? (
+        <p className="t-callout secondary">Todavía nadie respondió. Se pregunta cuando se cierra cada caso.</p>
+      ) : (
+        <>
+          <ul className="metric-tiles" aria-label="Los que llegaron a las 2 horas">
+            <Tile label={ANSWER_LABELS.LOVED} value={f.loved} hint={share(f.loved)} />
+            <Tile label={ANSWER_LABELS.OK} value={f.ok} hint={share(f.ok)} />
+            <Tile label={ANSWER_LABELS.NOT_FOR_ME} value={f.notForMe} hint={share(f.notForMe)} />
+          </ul>
+          {whyNot > 0 && (
+            <table className="metric-table glass">
+              <caption className="visually-hidden">Por qué no llegaron</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Por qué no llegaron</th>
+                  <th scope="col" className="num">Veces</th>
+                </tr>
+              </thead>
+              <tbody>
+                {f.reasons.map((x) => (
+                  <tr key={x.answer}>
+                    <td>{ANSWER_LABELS[x.answer]}</td>
+                    <td className="num tabular">{x.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {f.declined > 0 && (
+            <p className="t-footnote secondary metric-footnote">
+              {f.declined === 1 ? '1 persona prefirió no decir' : `${f.declined} personas prefirieron no decir`} por qué no llegó.
+            </p>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 

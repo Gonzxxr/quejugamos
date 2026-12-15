@@ -57,7 +57,17 @@ export const METRICS: MetricsReport = {
   recent: [
     { userName: 'Juan', gameName: 'Brotato', kind: 'CHOSEN', acceptedAt: '2026-12-20T20:00:00Z', minutesNow: 185, status: 'REACHED' },
     { userName: 'Jugador de Prueba', gameName: 'Hades', kind: 'OPENED', acceptedAt: '2026-12-19T18:00:00Z', minutesNow: 40, status: 'PENDING' }
-  ]
+  ],
+  feedback: {
+    loved: 3,
+    ok: 2,
+    notForMe: 1,
+    reasons: [
+      { answer: 'NO_ONE', count: 2 },
+      { answer: 'TOO_EXPENSIVE', count: 1 }
+    ],
+    declined: 1
+  }
 }
 
 export const GONZA: RoomMember = { userId: 1, displayName: 'Jugador de Prueba', avatarUrl: null }
@@ -107,6 +117,10 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
       { id: 'HORROR', label: 'Terror' }
     ])),
     adminMetrics: vi.fn().mockResolvedValue(ok(METRICS)),
+    // Sin pregunta pendiente por defecto: los tests que la quieren la configuran.
+    pendingFeedback: vi.fn().mockResolvedValue(ok(null)),
+    answerFeedback: vi.fn().mockResolvedValue(ok(undefined)),
+    snoozeFeedback: vi.fn().mockResolvedValue(ok(undefined)),
     updateStatus: vi.fn().mockResolvedValue({ kind: 'idle', currentVersion: '0.1.0', enabled: true }),
     installUpdate: vi.fn().mockResolvedValue(undefined),
     onUpdateStatus: vi.fn((listener: (s: unknown) => void) => {

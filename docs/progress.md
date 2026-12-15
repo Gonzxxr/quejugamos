@@ -1,5 +1,21 @@
 # Progreso
 
+## 15 dic 2026: "¿Les gustó?" (D-26)
+
+**Hecho**
+- **Backend:** `game_feedback` (V13), `GET /api/v1/me/feedback/pending` (204 si no hay), `POST /api/v1/me/feedback`, `POST /api/v1/me/feedback/snooze`. Reusa los casos de la métrica. El empuje colaborativo ignora los "No era para mí". El reporte de métricas suma `feedback`.
+- **App:** tarjeta arriba de "Vos" ("¿Te gustó Hades?" o "No llegaste a jugar Hades. ¿Qué pasó?", con "Prefiero no responder"), "¡Gracias!" con resorte y la sección "¿Les gustó?" en Métricas.
+
+**Verificación**
+- Backend: **559 tests** (11 nuevos de punta a punta con Postgres real: cuándo pregunta y cuándo no, respuesta que no corresponde, "Prefiero no responder", "Ahora no" dos veces, casos ajenos, orden, casos viejos, empuje colaborativo, reporte). Se rompió a propósito el filtro de "No era para mí" y el test lo detectó.
+- Escritorio: **149 tests** y **11 pruebas de punta a punta** (2 nuevas: responder con el mouse y no responder con el teclado). Capturas revisadas de la pregunta, el agradecimiento y Métricas.
+- **Defectos que encontraron los tests, ya corregidos:** (1) el foco se perdía al agradecer (el "¡Gracias!" se monta después de que se va la pregunta y se intentaba enfocar antes); (2) Chromium leía "¿Te gustó Hades ?" con un espacio de más, porque el resaltado es `inline-block` (jsdom no lo reproduce: lo vio la prueba con Electron).
+- Al pasar, se arreglaron dos pruebas viejas frágiles que tomaban "la primera tabla" de Métricas.
+
+**Qué NO se verificó**
+- Con datos reales: todavía no hay casos cerrados (los primeros se cierran cuando pasen 2 horas jugadas o 14 días desde que se eligió).
+- Las pruebas e2e fallaron una vez todas juntas con "electron.launch: Target page, context or browser has been closed" a los 230 ms, y en la corrida siguiente arrancaron bien sin cambiar nada. Ya había pasado ayer; la causa no está clara.
+
 ## 15 dic 2026: el backend queda prendido (D-25)
 
 **Hecho**

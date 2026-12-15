@@ -27,7 +27,8 @@ public record MetricsReport(
         Tally chosen,
         GroupTally groups,
         List<Week> weeks,
-        List<Recent> recent) {
+        List<Recent> recent,
+        FeedbackTally feedback) {
 
     public static final int WINDOW_DAYS = 14;
     public static final int THRESHOLD_MINUTES = 120;
@@ -58,6 +59,31 @@ public record MetricsReport(
     public record Recent(String userName, String gameName, String kind, Instant acceptedAt, int minutesNow, Status status) {
     }
 
+    /**
+     * Las respuestas de "¿Les gustó?" (D-26).
+     *
+     * @param reasons  por que no llegaron, de mas a menos respondido (sin "Prefiero no responder")
+     * @param declined cuantos prefirieron no decir por que no llegaron
+     */
+    public record FeedbackTally(int loved, int ok, int notForMe, List<Reason> reasons, int declined) {
+
+        public record Reason(Feedback.Answer answer, int count) {
+        }
+
+        static FeedbackTally of(List<Feedback.Answer> answers) {
+            Map<Feedback.Answer, Integer> counts = new java.util.EnumMap<>(Feedback.Answer.class);
+            answers.forEach(a -> counts.merge(a, 1, Integer::sum));
+            List<Reason> reasons = counts.entrySet().stream()
+                    .filter(e -> e.getKey().question() == Feedback.Question.WHY_NOT && e.getKey() != Feedback.Answer.DECLINED)
+                    .map(e -> new Reason(e.getKey(), e.getValue()))
+                    .sorted(Comparator.comparingInt(Reason::count).reversed().thenComparing(Reason::answer))
+                    .toList();
+            return new FeedbackTally(counts.getOrDefault(Feedback.Answer.LOVED, 0), counts.getOrDefault(Feedback.Answer.OK, 0),
+                    counts.getOrDefault(Feedback.Answer.NOT_FOR_ME, 0), reasons,
+                    counts.getOrDefault(Feedback.Answer.DECLINED, 0));
+        }
+    }
+
     public static Status status(MetricCase c, Instant now) {
         if (c.reachedOn() != null) {
             return Status.REACHED;
@@ -66,6 +92,10 @@ public record MetricsReport(
     }
 
     public static MetricsReport of(List<MetricCase> cases, Clock clock) {
+        return of(cases, List.of(), clock);
+    }
+
+    public static MetricsReport of(List<MetricCase> cases, List<Feedback.Answer> answers, Clock clock) {
         Instant now = clock.instant();
         Map<MetricCase, Status> status = new LinkedHashMap<>();
         cases.forEach(c -> status.put(c, status(c, now)));
@@ -116,6 +146,7 @@ public record MetricsReport(
                         e.getKey().acceptedAt(), e.getKey().minutesNow(), e.getValue()))
                 .toList();
 
-        return new MetricsReport(WINDOW_DAYS, THRESHOLD_MINUTES, overall, opened, chosen, groups, weeks, recent);
+        return new MetricsReport(WINDOW_DAYS, THRESHOLD_MINUTES, overall, opened, chosen, groups, weeks, recent,
+                FeedbackTally.of(answers));
     }
 }

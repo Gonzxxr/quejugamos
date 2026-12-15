@@ -202,6 +202,38 @@ export interface MetricsReport {
   groups: { succeeded: number; failed: number; pending: number; rate: number | null }
   weeks: { weekStart: string; reached: number; notReached: number }[]
   recent: { userName: string; gameName: string; kind: 'OPENED' | 'CHOSEN'; acceptedAt: string; minutesNow: number; status: 'REACHED' | 'NOT_REACHED' | 'PENDING' }[]
+  /** Respuestas de "¿Les gustó?" (D-26). `reasons`: por qué no llegaron, de más a menos (sin "Prefiero no responder"). */
+  feedback: {
+    loved: number
+    ok: number
+    notForMe: number
+    reasons: { answer: WhyNotAnswer; count: number }[]
+    declined: number
+  }
+}
+
+// --- "¿Les gustó?" (D-26) ---
+
+/** Si llegó a las 2 horas se pregunta si le gustó; si pasaron los 14 días sin llegar, qué pasó. */
+export type FeedbackQuestion = 'LIKED' | 'WHY_NOT'
+
+export type LikedAnswer = 'LOVED' | 'OK' | 'NOT_FOR_ME'
+/** `DECLINED` = "Prefiero no responder": cierra la pregunta para siempre. */
+export type WhyNotAnswer = 'NOT_BOUGHT' | 'TOO_EXPENSIVE' | 'NO_ONE' | 'DOESNT_RUN' | 'CHANGED_MIND' | 'OTHER' | 'DECLINED'
+export type FeedbackAnswer = LikedAnswer | WhyNotAnswer
+
+export const FEEDBACK_ANSWERS: Record<FeedbackQuestion, readonly FeedbackAnswer[]> = {
+  LIKED: ['LOVED', 'OK', 'NOT_FOR_ME'],
+  WHY_NOT: ['NOT_BOUGHT', 'TOO_EXPENSIVE', 'NO_ONE', 'DOESNT_RUN', 'CHANGED_MIND', 'OTHER', 'DECLINED']
+}
+
+export interface PendingFeedback {
+  gameId: number
+  gameName: string
+  coverUrl: string | null
+  question: FeedbackQuestion
+  /** Minutos jugados desde que lo eligió. */
+  minutesPlayed: number
 }
 
 export interface QueJugamosApi {
@@ -253,6 +285,13 @@ export interface QueJugamosApi {
   /** Solo administradores (para el resto, 404). */
   adminMetrics(): Promise<Result<MetricsReport>>
 
+  // --- "¿Les gustó?" (D-26) ---
+  /** La pregunta para mostrar ahora; null si no hay ninguna. */
+  pendingFeedback(): Promise<Result<PendingFeedback | null>>
+  answerFeedback(gameId: number, answer: FeedbackAnswer): Promise<Result<void>>
+  /** "Ahora no": la esconde unos días; a la segunda vez no se pregunta más. */
+  snoozeFeedback(gameId: number): Promise<Result<void>>
+
   // --- Actualizaciones ---
   updateStatus(): Promise<UpdateState>
   /** Cierra, instala la versión bajada y vuelve a abrir. */
@@ -292,6 +331,9 @@ export const Channels = {
   openGame: 'qj:open-game',
   styles: 'qj:styles',
   adminMetrics: 'qj:admin-metrics',
+  pendingFeedback: 'qj:pending-feedback',
+  answerFeedback: 'qj:answer-feedback',
+  snoozeFeedback: 'qj:snooze-feedback',
   installUpdate: 'qj:install-update'
 } as const satisfies Record<keyof MainApi, string>
 

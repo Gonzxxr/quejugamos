@@ -1,10 +1,13 @@
+import { FEEDBACK_ANSWERS } from '../shared/api'
 import type {
   ApiError,
+  FeedbackAnswer,
   GpuOption,
   HardwareInput,
   LibraryItem,
   LocalSystem,
   PcHardware,
+  PendingFeedback,
   Me,
   RecommendationFilters,
   RecommendationResult,
@@ -52,6 +55,19 @@ export class AppService implements MainApi {
   }
 
   adminMetrics = (): Promise<Result<MetricsReport>> => this.http.get<MetricsReport>('/api/v1/admin/metrics')
+
+  pendingFeedback = async (): Promise<Result<PendingFeedback | null>> => {
+    const r = await this.http.get<PendingFeedback | undefined>('/api/v1/me/feedback/pending')
+    return r.ok ? { ok: true, data: r.data ?? null } : r
+  }
+
+  answerFeedback = async (gameId: number, answer: FeedbackAnswer): Promise<Result<void>> =>
+    isId(gameId) && isFeedbackAnswer(answer)
+      ? this.http.post<void>('/api/v1/me/feedback', { gameId, answer })
+      : invalid('Respuesta inválida')
+
+  snoozeFeedback = async (gameId: number): Promise<Result<void>> =>
+    isId(gameId) ? this.http.post<void>('/api/v1/me/feedback/snooze', { gameId }) : invalid('Juego inválido')
 
   styles = (): Promise<Result<StyleOption[]>> => this.http.get<StyleOption[]>('/api/v1/styles')
 
@@ -175,6 +191,13 @@ export function normalizeRoomCode(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   const code = raw.replace(/[\s-]/g, '').toUpperCase()
   return ROOM_CODE.test(code) ? code : null
+}
+
+const ALL_FEEDBACK_ANSWERS: readonly string[] = [...FEEDBACK_ANSWERS.LIKED, ...FEEDBACK_ANSWERS.WHY_NOT]
+
+/** Solo las respuestas que existen: la ventana no puede mandar otra cosa. */
+export function isFeedbackAnswer(v: unknown): v is FeedbackAnswer {
+  return typeof v === 'string' && ALL_FEEDBACK_ANSWERS.includes(v)
 }
 
 /** Los números de juego de Steam son enteros (hasta 10 dígitos). */

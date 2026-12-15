@@ -218,3 +218,14 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **`./scripts/servidor.sh apagar`** cierra Funnel y apaga el backend (queda apagado aunque se reinicie la PC) hasta `prender`.
 - **Por qué no un VPS todavía:** cuesta plata y para un grupo de amigos alcanza. La contra: con la PC apagada no anda. Pasar a un VPS cuando haya usuarios fuera del grupo o cuando la PC apagada empiece a molestar.
 - **Abierto a internet todo el tiempo:** sin token solo responden el login de Steam y `/actuator/health`. Si se abre a más gente, sumar un límite de pedidos por IP.
+
+## D-26: "¿Les gustó?": una pregunta por juego elegido, cuando se cierra su caso
+- **Fecha:** 15 dic 2026 · **Estado:** vigente
+- **Pedido de Gonza:** saber si les gustó lo que eligieron, que es lo que necesita el nivel 3. Y si no llegaron a jugarlo, por qué, **pero que respondan solo si quieren**.
+- **Cuándo se pregunta:** una vez por caso de la métrica (persona y juego, D-19), **cuando se cierra**, con una tarjeta arriba de "Vos". Si pasó las 2 horas: "¿Te gustó?" con **Me encantó · Estuvo bien · No era para mí** (tres, para distinguir "bien" de "encantó"). Si pasaron los 14 días sin llegar: "¿Qué pasó?" con **Todavía no lo compré · Me salió caro · No tenía con quién · No corre en mi PC · Cambié de idea · Otra cosa** y **Prefiero no responder**, que la cierra para siempre y no cuenta como motivo.
+- **Sin insistir:** "Ahora no" la esconde 3 días; a la segunda vez no se pregunta más por ese juego. Una tarjeta por vez (la del caso que se cerró último). Los casos cerrados hace más de 30 días no se preguntan. Si no hay conexión, la tarjeta no aparece (nadie la pidió).
+- **Tabla `game_feedback` (V13):** una fila por persona y juego, con la respuesta o con cuántas veces se pospuso. Una segunda respuesta reemplaza la primera. El backend rechaza una respuesta que no corresponde a la pregunta del caso (400) y los juegos que la persona no eligió (404).
+- **Efecto en las recomendaciones, a propósito mínimo:** el empuje colaborativo (D-20) **no cuenta como éxito lo que la persona marcó "No era para mí"**: lo jugó, pero no le gustó. El resto se junta para el nivel 3; con pocos amigos y pocas respuestas, ajustar pesos sería ruido.
+- **Métricas (solo administradores):** cuántos dijeron cada cosa sobre los que respondieron, los motivos de los que no llegaron de más a menos, y cuántos prefirieron no decir. Pocos números: tarjetas y tabla, sin gráfico.
+- **La ventana suma tres funciones** (`pendingFeedback`, `answerFeedback`, `snoozeFeedback`): solo ids numéricos y respuestas de una lista cerrada; el proceso principal descarta lo demás sin llamar al backend.
+- **Fuera de esta versión:** avisos fuera de la app y una vista de "al grupo le gustó" (las respuestas se guardan por persona).

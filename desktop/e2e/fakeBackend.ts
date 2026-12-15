@@ -25,6 +25,10 @@ export async function startFakeBackend(
   let latest: null | { result: { id: number; items: { gameId: number; name: string }[] }; requestedBy: string; createdAt: string; chosen: Chosen | null } = null
   let nextRecId = 100
   const openedGames: number[] = []
+  // --- "¿Les gustó?" (D-26): sin pregunta hasta que el test la pida ---
+  let pendingFeedback: null | Record<string, unknown> = null
+  const feedbackAnswers: { gameId: number; answer: string }[] = []
+  const snoozedGames: number[] = []
   // --- Mi PC ---
   let pc: null | Record<string, unknown> = null
   const GPUS = [
@@ -107,6 +111,17 @@ export async function startFakeBackend(
       openedGames.push(Number(body['gameId']))
       return send(204)
     }
+    if (url.pathname === '/api/v1/me/feedback/pending') return pendingFeedback ? send(200, pendingFeedback) : send(204)
+    if (url.pathname === '/api/v1/me/feedback' && req.method === 'POST') {
+      feedbackAnswers.push({ gameId: Number(body['gameId']), answer: String(body['answer']) })
+      pendingFeedback = null
+      return send(204)
+    }
+    if (url.pathname === '/api/v1/me/feedback/snooze' && req.method === 'POST') {
+      snoozedGames.push(Number(body['gameId']))
+      pendingFeedback = null
+      return send(204)
+    }
     if (url.pathname === '/api/v1/admin/metrics') {
       return send(200, {
         windowDays: 14, thresholdMinutes: 120,
@@ -122,7 +137,8 @@ export async function startFakeBackend(
         recent: [
           { userName: 'Juan', gameName: 'Brotato', kind: 'CHOSEN', acceptedAt: '2026-12-14T20:00:00Z', minutesNow: 185, status: 'REACHED' },
           { userName: ME.displayName, gameName: 'Deep Rock Galactic', kind: 'OPENED', acceptedAt: '2026-12-13T18:00:00Z', minutesNow: 40, status: 'PENDING' }
-        ]
+        ],
+        feedback: { loved: 2, ok: 1, notForMe: 1, reasons: [{ answer: 'NO_ONE', count: 2 }], declined: 0 }
       })
     }
     if (url.pathname === '/api/v1/me/rooms') return send(200, room ? [roomView()] : [])
@@ -190,6 +206,12 @@ export async function startFakeBackend(
     url: `http://127.0.0.1:${port}`,
     calls,
     openedGames,
+    feedbackAnswers,
+    snoozedGames,
+    /** Para las pruebas: que la próxima vez que se abra la app haya una pregunta de "¿Les gustó?". */
+    askFeedback(question: 'LIKED' | 'WHY_NOT', gameId = 10, gameName = 'Brotato') {
+      pendingFeedback = { gameId, gameName, coverUrl: null, question, minutesPlayed: question === 'LIKED' ? 185 : 0 }
+    },
     /** Para las pruebas: simular que el amigo elige un juego desde su app. */
     friendChooses(gameId: number) {
       const game = latest?.result.items.find((i) => i.gameId === gameId)
