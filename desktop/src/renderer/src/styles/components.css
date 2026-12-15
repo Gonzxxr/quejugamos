@@ -1,16 +1,16 @@
-/* ---------- Superficie (antes "vidrio"): papel plano con línea fina ---------- */
+/* ---------- Superficie: plana, con borde fino ---------- */
 .glass {
   background: var(--bg-elevated);
-  border: 1px solid var(--hairline);
+  border: 1.5px solid var(--hairline);
 }
 
-/* ---------- Botones ---------- */
+/* ---------- Botones: pastillas ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -24,13 +24,13 @@
   cursor: default;
 }
 .btn-md {
-  height: 34px;
+  height: 36px;
   padding: 0 var(--s-4);
   font-size: 13px;
 }
 .btn-lg {
-  height: 44px;
-  padding: 0 var(--s-5);
+  height: 48px;
+  padding: 0 var(--s-6);
   font-size: 15px;
 }
 .btn-icon {
@@ -40,63 +40,73 @@
   width: 1.1em;
   height: 1.1em;
 }
-/* Primario: tomate con tinta oscura, la única acción que grita */
-.btn-primary,
+/* Primario: lima con tinta oscura, la acción principal */
+.btn-primary {
+  background: var(--lime);
+  color: var(--on-accent);
+}
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--lime) 88%, #fff);
+}
+/* Claro: tinta con texto oscuro ("Ver en Steam") */
 .btn-light {
-  background: var(--tomato);
-  color: var(--bg);
+  background: var(--label);
+  color: var(--on-accent);
 }
-.btn-primary:not(:disabled):hover,
 .btn-light:not(:disabled):hover {
-  background: color-mix(in srgb, var(--tomato) 88%, #fff);
+  background: #fff;
 }
-/* Secundario: contorno fino */
+/* Secundario: contorno */
 .btn-secondary {
   background: transparent;
   color: var(--label);
-  border: 1px solid var(--hairline-strong);
+  border: 1.5px solid var(--hairline-strong);
 }
 .btn-secondary:not(:disabled):hover {
   border-color: var(--label-2);
 }
-/* Simple: un enlace */
+/* Simple: texto */
 .btn-plain {
   color: var(--label-2);
-  padding: 0 var(--s-1);
-  text-decoration: underline;
-  text-decoration-color: var(--hairline-strong);
-  text-underline-offset: 4px;
+  padding: 0 var(--s-2);
 }
 .btn-plain:not(:disabled):hover {
   color: var(--label);
-  text-decoration-color: var(--tomato);
 }
 
-/* ---------- Control segmentado: pestañas de texto con una línea que se desliza ---------- */
+/* ---------- Control segmentado: un grupo de pastillas, la elegida en tinta ---------- */
 .segmented {
   display: inline-flex;
-  gap: var(--s-4);
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .segmented-option {
   position: relative;
-  height: 30px;
-  padding: 0 2px;
-  font-size: 14px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--hairline-strong);
+  font-size: 13px;
   font-weight: 500;
   color: var(--label-2);
-  transition: color var(--t-fast) var(--ease-out);
+  transition:
+    color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out);
 }
-.segmented-option:hover,
-.segmented-option.is-selected {
+.segmented-option:hover {
   color: var(--label);
+  border-color: var(--label-2);
 }
+.segmented-option.is-selected {
+  color: var(--on-accent);
+  border-color: transparent;
+}
+/* La pastilla de tinta se desliza (resorte) detrás de la opción elegida */
 .segmented-thumb {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--tomato);
+  inset: -1.5px;
+  border-radius: var(--r-pill);
+  background: var(--label);
 }
 .segmented-label {
   position: relative;
@@ -117,23 +127,26 @@
 .switch-track {
   position: relative;
   display: flex;
-  width: 36px;
-  height: 20px;
-  padding: 2px;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
   border-radius: var(--r-pill);
   background: var(--fill-1);
   justify-content: flex-start;
   transition: background-color var(--t-base) var(--ease-out);
 }
 .switch-track.is-on {
-  background: var(--tomato);
+  background: var(--lime);
   justify-content: flex-end;
 }
 .switch-knob {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--label);
+}
+.switch-track.is-on .switch-knob {
+  background: var(--on-accent);
 }
 
 /* ---------- Spinner ---------- */
@@ -169,12 +182,10 @@
   flex: none;
   border-radius: 50%;
   overflow: hidden;
-  font-weight: 650;
-  color: #fff;
-  background: var(--bg-elevated-2);
-  color: var(--gold);
-  font-family: var(--serif);
-  box-shadow: 0 0 0 1px var(--hairline-strong);
+  font-weight: 800;
+  font-family: var(--display);
+  background: var(--lime);
+  color: var(--on-accent);
 }
 .avatar img {
   width: 100%;
@@ -219,9 +230,9 @@
   gap: var(--s-3);
   max-width: 520px;
   padding: var(--s-3) var(--s-5);
-  border-radius: var(--r-md);
+  border-radius: var(--r-pill);
   background: var(--bg-elevated-2);
-  border: 1px solid var(--hairline-strong);
+  border: 1.5px solid var(--hairline-strong);
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
 }
@@ -239,7 +250,7 @@
   max-width: 440px;
   margin: var(--s-12) auto;
   padding: var(--s-10) var(--s-8);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   text-align: center;
 }
 .notice-icon {
@@ -248,7 +259,8 @@
   width: 56px;
   height: 56px;
   margin-bottom: var(--s-2);
-  border-radius: 50%;
-  border: 1px solid var(--hairline-strong);
-  color: var(--tomato);
+  border-radius: 18px;
+  background: var(--lime);
+  color: var(--on-accent);
+  transform: rotate(-6deg);
 }

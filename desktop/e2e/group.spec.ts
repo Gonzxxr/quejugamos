@@ -14,7 +14,7 @@ test('crear una sala, ver entrar a un amigo, recomendar para los dos y elegir', 
   const app = await launchApp(backend.url)
   const win = await app.firstWindow()
   await win.getByRole('button', { name: 'Entrar con Steam' }).click()
-  await win.getByRole('button', { name: 'Con amigos' }).click()
+  await win.getByRole('button', { name: 'Grupo' }).click()
 
   await win.getByRole('button', { name: 'Crear sala' }).click()
   await expect(win.getByLabel('Código K 7 M 2 Q X')).toBeVisible()
@@ -45,7 +45,7 @@ test('lo que elige el amigo desde su app se ve en la mía', async () => {
   const app = await launchApp(backend.url)
   const win = await app.firstWindow()
   await win.getByRole('button', { name: 'Entrar con Steam' }).click()
-  await win.getByRole('button', { name: 'Con amigos' }).click()
+  await win.getByRole('button', { name: 'Grupo' }).click()
   await win.getByRole('button', { name: 'Crear sala' }).click()
   await expect(win.getByRole('list', { name: 'Integrantes' })).toContainText('Juan', { timeout: 10_000 })
   await win.getByRole('button', { name: 'Recomendar para el grupo' }).click()
@@ -62,7 +62,7 @@ test('un código que no existe se avisa en la misma pantalla', async () => {
   const app = await launchApp(backend.url)
   const win = await app.firstWindow()
   await win.getByRole('button', { name: 'Entrar con Steam' }).click()
-  await win.getByRole('button', { name: 'Con amigos' }).click()
+  await win.getByRole('button', { name: 'Grupo' }).click()
 
   await win.getByLabel('Carácter 1 de 6').click()
   await win.keyboard.type('abcdef')

@@ -11,17 +11,17 @@ import { api, errorMessage } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useResource } from '../lib/useResource'
 
-/** "Domingo 14" */
-export function today(date = new Date()): string {
-  const s = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric' }).format(date)
-  return s.charAt(0).toUpperCase() + s.slice(1)
+/** El primer nombre para saludar, si es corto y legible (los nombres de Steam pueden ser cualquier cosa). */
+export function firstName(displayName: string | undefined): string | null {
+  const word = displayName?.trim().split(/\s+/)[0] ?? ''
+  return /^[\p{L}\p{N}_.-]{2,14}$/u.test(word) ? word : null
 }
 
 /** Si el usuario cerró la invitación a usar su PC, no se vuelve a mostrar (sigue en "Mi PC"). */
 const PC_PROMPT_KEY = 'qj.pcPromptHidden'
 
 export function Recommendations() {
-  const { pc, askForPc } = useSession()
+  const { me, pc, askForPc } = useSession()
   const [pcPromptHidden, setPcPromptHidden] = useState(() => localStorage.getItem(PC_PROMPT_KEY) === '1')
   const toast = useToast()
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
@@ -65,10 +65,13 @@ export function Recommendations() {
   return (
     <>
       <PageHeader
-        kicker={`${today()} · Cartelera`}
-        title="Para esta noche,"
-        accent="tres que van con vos."
-        subtitle="Elegidos según lo que más jugás. Ninguno lo jugaste todavía."
+        title="¿Qué jugamos hoy?"
+        heading={
+          <>
+            ¿Qué <span className="t-accent">jugamos</span> hoy{firstName(me?.displayName) ? `, ${firstName(me?.displayName)}` : ''}?
+          </>
+        }
+        subtitle="Tres que no probaste y van con lo que más jugás."
       />
 
       <div className="page-body">
@@ -110,7 +113,7 @@ export function Recommendations() {
         {state.status === 'ready' && items.length === 0 && (
           <div className="notice glass">
             <span className="notice-icon"><Compass size={26} aria-hidden="true" /></span>
-            <h2 className="t-title-3">Esta noche no hay nada así</h2>
+            <h2 className="t-title-3">Hoy no hay nada así</h2>
             <p className="secondary t-callout">{state.data.message ?? 'Probá con otro modo o un presupuesto más alto.'}</p>
           </div>
         )}

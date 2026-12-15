@@ -124,8 +124,12 @@ function Lobby({ onEnter }: { onEnter: (room: Room) => void }) {
     <>
       <PageHeader
         kicker="Salas de 24 horas"
-        title="Con amigos,"
-        accent="¿qué jugamos?"
+        title="Con amigos, ¿qué jugamos?"
+        heading={
+          <>
+            Con <span className="t-accent">amigos</span>, ¿qué jugamos?
+          </>
+        }
         subtitle="Juntá al grupo y les recomendamos algo que todos puedan jugar."
       />
       <div className="page-body">
@@ -319,6 +323,11 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
       <PageHeader
         kicker={`Sala ${room.code} · vence en ${formatWait(Math.max(0, expiresIn))}`}
         title="Con amigos"
+        heading={
+          <>
+            Con <span className="t-accent">amigos</span>
+          </>
+        }
         actions={
           <AnimatePresence mode="wait" initial={false}>
             {confirmLeave ? (
@@ -381,7 +390,7 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
         {result && (
           <section className="for-you" aria-labelledby="for-you-title">
             <div className="for-you-header">
-              <h2 id="for-you-title" className="t-large-title">Para ustedes<span className="t-accent">, esta noche.</span></h2>
+              <h2 id="for-you-title" className="t-large-title">Para <span className="t-accent">ustedes</span></h2>
               {room.latest && room.latest.id === result.id && (
                 <span className="t-callout secondary">Lo pidió {room.latest.requestedBy}</span>
               )}

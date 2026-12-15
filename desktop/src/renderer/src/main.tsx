@@ -1,6 +1,5 @@
-import '@fontsource-variable/fraunces/opsz.css'
-import '@fontsource-variable/fraunces/opsz-italic.css'
-import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource-variable/geist'
 import './styles/global.css'
 import './styles/components.css'
 import './styles/app.css'

@@ -12,7 +12,7 @@ interface Props {
   onLoggedIn: (me: Me) => void
 }
 
-/** La portada: un afiche tipográfico, como la tapa de una cartelera (dirección Cartelera, D-21). */
+/** La portada (dirección Club, D-24): título gigante con la palabra resaltada y la marca a la derecha. */
 export function Login({ notice, onLoggedIn }: Props) {
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState<string | null>(notice ?? null)
@@ -34,17 +34,6 @@ export function Login({ notice, onLoggedIn }: Props) {
   return (
     <div className="login">
       <div className="login-titlebar drag" />
-      <motion.div
-        className="login-numerals t-numeral"
-        aria-hidden="true"
-        initial={{ opacity: 0, x: 24 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ ...spring.smooth, delay: 0.2 }}
-      >
-        <span>01</span>
-        <span>02</span>
-        <span>03</span>
-      </motion.div>
       <motion.section
         className="login-poster"
         initial={{ opacity: 0, y: 18 }}
@@ -52,19 +41,12 @@ export function Login({ notice, onLoggedIn }: Props) {
         transition={{ ...spring.smooth, delay: 0.05 }}
         aria-labelledby="login-title"
       >
-        <span className="wordmark login-wordmark">
-          qué jugamos<span className="wordmark-q">?</span>
-        </span>
-        <span className="t-kicker login-kicker">La cartelera de esta noche</span>
+        <span className="t-kicker login-kicker">Para jugar con amigos</span>
         <h1 id="login-title" className="login-title">
-          Tres juegos para vos
-          <br />
-          <span className="t-accent">o para todo el grupo,</span>
-          <br />
-          y por qué.
+          ¿Qué <span className="t-accent">jugamos</span> hoy?
         </h1>
         <p className="login-tagline t-body secondary">
-          Miramos lo que jugás en Steam, lo que tiene cada uno y cuánto sale en pesos. Vos elegís.
+          Tres juegos para vos o para todo el grupo, y por qué. Miramos lo que jugás en Steam, lo que tiene cada uno y cuánto sale en pesos.
         </p>
 
         <div className="login-action">
@@ -129,6 +111,25 @@ export function Login({ notice, onLoggedIn }: Props) {
           </p>
         )}
       </motion.section>
+
+      <motion.div
+        className="login-art"
+        aria-hidden="true"
+        initial={{ opacity: 0, scale: 0.92, rotate: -6 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        transition={{ ...spring.smooth, delay: 0.15 }}
+      >
+        <span className="mark">¿?</span>
+        <span className="login-chip">
+          <b>1</b> Counter-Strike
+        </span>
+        <span className="login-chip">
+          <b>2</b> Risk of Rain
+        </span>
+        <span className="login-chip">
+          <b>3</b> Vampire Survivors
+        </span>
+      </motion.div>
     </div>
   )
 }

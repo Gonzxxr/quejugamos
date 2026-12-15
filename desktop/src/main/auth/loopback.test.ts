@@ -23,7 +23,7 @@ describe('startLoopback', () => {
 
     expect(await waiting).toEqual({ kind: 'code', code: 'abc' })
     expect(page.status).toBe(200)
-    expect(page.body).toContain('ya entraste.')
+    expect(page.body).toContain('<em>entraste</em>')
     expect(page.body).toContain('data:font/woff2;base64,')
     // Sin scripts; solo las tipografías y la textura incrustadas.
     expect(page.csp).toBe("default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:")
@@ -58,7 +58,7 @@ describe('startLoopback', () => {
     const page = await get(`${lb.redirectUri}?error=login_failed&state=${STATE}`)
 
     expect(await waiting).toEqual({ kind: 'error', error: 'login_failed' })
-    expect(page.body).toContain('No se pudo')
+    expect(page.body).toContain('<em>entrar</em>')
   })
 
   it('se corta por tiempo', async () => {

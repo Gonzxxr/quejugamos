@@ -29,7 +29,7 @@ describe('Para vos', () => {
     expect(within(first).getByText('Brotato')).toBeInTheDocument()
     expect(within(first).getByText('$ 16.000')).toBeInTheDocument()
     expect(within(first).getByText('US$ 7,99')).toBeInTheDocument()
-    expect(within(first).getByText('Parecido a Vampire Survivors (47 horas).')).toBeInTheDocument()
+    expect(within(first).getByText('Parecido a Vampire Survivors (47 horas)')).toBeInTheDocument()
     expect(within(first).queryByText(/con impuestos/)).not.toBeInTheDocument()
   })
 
@@ -180,7 +180,7 @@ describe('Para vos', () => {
     installApi({ recommendations: vi.fn().mockResolvedValue(ok(result([], 'No hay juegos nuevos que entren en ese presupuesto.'))) })
     renderRecs()
 
-    expect(await screen.findByText('Esta noche no hay nada así')).toBeInTheDocument()
+    expect(await screen.findByText('Hoy no hay nada así')).toBeInTheDocument()
     expect(screen.getByText('No hay juegos nuevos que entren en ese presupuesto.')).toBeInTheDocument()
   })
 

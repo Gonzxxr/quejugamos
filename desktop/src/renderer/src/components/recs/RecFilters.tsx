@@ -23,8 +23,8 @@ export function resetStylesCache() {
 }
 
 /**
- * Filtros de "Para esta noche" y de la sala: modo, solo gratis, presupuesto y estilos. En una línea de texto, como
- * el índice de una cartelera; los estilos, como etiquetas que se prenden y apagan (varios = cualquiera de ellos).
+ * Filtros de "Vos" y de la sala, en pastillas: modo, de dónde salen los juegos (nuevos o de la biblioteca),
+ * presupuesto, solo gratis y estilos (los estilos se prenden y apagan; varios = cualquiera de ellos).
  */
 export function RecFilters({
   value,
@@ -56,20 +56,22 @@ export function RecFilters({
   return (
     <div className="filters" role="group" aria-label="Filtros">
       <div className="filters-row">
-        <span className="filters-label t-footnote">Modo</span>
-        <SegmentedControl label="Modo de juego" options={MODES} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
-        <span className="filters-sep" aria-hidden="true" />
-        <span className="filters-label t-footnote">Juegos</span>
-        <SegmentedControl
-          label="De dónde salen los juegos"
-          options={group ? OWNERSHIPS_GROUP : OWNERSHIPS_SOLO}
-          value={value.ownership}
-          onChange={(ownership) => onChange({ ...value, ownership })}
-        />
-        <span className="filters-sep" aria-hidden="true" />
+        <div className="filter-group">
+          <span className="filters-label t-footnote">Modo</span>
+          <SegmentedControl label="Modo de juego" options={MODES} value={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
+        </div>
+        <div className="filter-group">
+          <span className="filters-label t-footnote">Juegos</span>
+          <SegmentedControl
+            label="De dónde salen los juegos"
+            options={group ? OWNERSHIPS_GROUP : OWNERSHIPS_SOLO}
+            value={value.ownership}
+            onChange={(ownership) => onChange({ ...value, ownership })}
+          />
+        </div>
         {/* Si ya lo tienen todos, nadie compra nada: ni el presupuesto ni "solo gratis" cuentan. */}
         <div
-          className={`filter-budget ${value.freeOnly || value.ownership === 'ALL_OWN' ? 'is-muted' : ''}`}
+          className={`filter-group filter-budget ${value.freeOnly || value.ownership === 'ALL_OWN' ? 'is-muted' : ''}`}
           aria-disabled={value.freeOnly || value.ownership === 'ALL_OWN'}
         >
           <span className="filters-label t-footnote">Hasta</span>
@@ -80,11 +82,12 @@ export function RecFilters({
             onChange={(budget) => onChange({ ...value, budget })}
           />
         </div>
-        <span className="filters-sep" aria-hidden="true" />
-        <Switch label="Solo gratis" checked={value.freeOnly} onChange={(freeOnly) => onChange({ ...value, freeOnly })} />
-        {runsOnlyLabel && (
-          <Switch label={runsOnlyLabel} checked={value.runsOnly} onChange={(runsOnly) => onChange({ ...value, runsOnly })} />
-        )}
+        <div className="filter-group">
+          <Switch label="Solo gratis" checked={value.freeOnly} onChange={(freeOnly) => onChange({ ...value, freeOnly })} />
+          {runsOnlyLabel && (
+            <Switch label={runsOnlyLabel} checked={value.runsOnly} onChange={(runsOnly) => onChange({ ...value, runsOnly })} />
+          )}
+        </div>
       </div>
       {styles.length > 0 && (
         <div className="filters-row styles-row">

@@ -57,6 +57,11 @@ export function Library() {
       <PageHeader
         kicker="Steam"
         title="Tu biblioteca"
+        heading={
+          <>
+            Tu <span className="t-accent">biblioteca</span>
+          </>
+        }
         subtitle={
           state.status === 'ready' && games.length > 0
             ? `${formatCount(games.length)} ${games.length === 1 ? 'juego' : 'juegos'} · ${formatPlaytime(totalMinutes)} jugadas`

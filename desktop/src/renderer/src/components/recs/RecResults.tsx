@@ -90,7 +90,7 @@ export function RecResults({ result, audience, exhausted, loadingMore, onLoadMor
       {more.length > 0 && (
         <section className="more" aria-labelledby="more-title">
           <div className="more-header">
-            <h2 id="more-title" className="t-title-2">{group ? 'Más para ustedes' : 'Más para esta noche'}</h2>
+            <h2 id="more-title" className="t-title-2">{group ? 'Más para ustedes' : 'Más para vos'}</h2>
             <span className="t-callout secondary tabular">{more.length} juegos</span>
           </div>
           <ol className="more-list glass" aria-label="Más recomendaciones">
@@ -169,9 +169,6 @@ export function PricePill({ item }: { item: RecommendationItem }) {
   )
 }
 
-/** "01", "02"... */
-export const numeral = (n: number) => String(n).padStart(2, '0')
-
 /** Cómo leer el puntaje de cada integrante (afinidad de 0 a 1 con lo que juega). */
 export function fitLabel(score: number): string {
   return score >= 0.6 ? 'Encaja mucho' : score >= 0.3 ? 'Encaja bastante' : 'Encaja poco'
@@ -242,25 +239,16 @@ function RecommendationCard({
       >
         <div className="rec-cover-wrap">
           <Cover url={item.coverUrl} name={item.name} className="rec-cover" />
+          <span className="rank" aria-hidden="true">{rank}</span>
           {chosen && <ChosenBadge />}
         </div>
         <div className="rec-body">
-          <span className="t-numeral rec-numeral" aria-hidden="true">{numeral(rank)}</span>
           <h2 className="rec-title">{item.name}</h2>
-          {feature ? (
-            <p className="rec-prose">
-              {reasons.slice(0, 3).map((r, i) => (
-                <span key={r}>{i === 0 ? <strong>{r}.</strong> : `${r}.`} </span>
-              ))}
-            </p>
-          ) : (
-            reasons[0] && <p className="rec-reason t-callout">{reasons[0]}.</p>
-          )}
-          <div className="rec-meta">
-            <PricePill item={item} />
-            <FitBadge fits={item.hardware} audience={members ? 'group' : 'solo'} />
-            {feature && item.genres.length > 0 && <span className="t-footnote secondary">{item.genres.slice(0, 3).join(' · ')}</span>}
-          </div>
+          <ul className="rec-why">
+            {reasons.slice(0, feature ? 3 : 2).map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
           {members && item.players.length > 1 && <PlayerFit item={item} members={members} />}
           {!members && item.ownedBy.length > 0 && (
             <p className="rec-owned t-footnote">
@@ -268,7 +256,11 @@ function RecommendationCard({
               Ya lo tiene{item.ownedBy.length > 1 ? 'n' : ''}: {item.ownedBy.join(', ')}
             </p>
           )}
-          {feature && <span className="rec-more t-footnote">Ver por qué y abrir en Steam →</span>}
+          <div className="rec-meta">
+            <PricePill item={item} />
+            <FitBadge fits={item.hardware} audience={members ? 'group' : 'solo'} />
+            {feature && <span className="rec-more t-footnote">Ver por qué →</span>}
+          </div>
         </div>
       </motion.button>
     </motion.li>
@@ -307,7 +299,7 @@ function MoreRow({
         transition={spring.smooth}
         aria-label={`${item.name}: ver por qué`}
       >
-        <span className="more-rank t-numeral" aria-hidden="true">{numeral(rank)}</span>
+        <span className="more-rank t-numeral" aria-hidden="true">{rank}</span>
         <div className="more-cover-wrap">
           <Cover url={item.coverUrl} name={item.name} className="more-cover" />
         </div>

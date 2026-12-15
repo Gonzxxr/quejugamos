@@ -1,5 +1,18 @@
 # Progreso
 
+## 15 dic 2026: cambio al diseño "Club" (dirección B, D-24)
+
+**Hecho**
+- Toda la app pasó de Cartelera (A) a **Club (B)**, porque los amigos que la probaron dijeron que pega más y Gonza coincidió: negro azulado, lima eléctrico, Bricolage Grotesque + Geist, pastillas y esquinas amplias, riel lateral (Vos · Grupo · Juegos · PC), título con la palabra resaltada.
+- Pantallas: Vos (grilla 1,35/1/1 con el ranking sobre la portada), Grupo (entrada y sala), Juegos, PC, Métricas, la ficha, el login, la página de vuelta de Steam y el ícono (el "¿?" lima). `tools/icon/` lo regenera.
+
+**Verificación**
+- Escritorio: **132 tests** y **9 pruebas de punta a punta**. Todas las pantallas revisadas en capturas con recomendaciones reales (se corrigieron fichas del login corridas y la etiqueta "Hasta" pisada).
+
+**Qué NO se verificó**
+- Windows: tipografías y esquinas se ven igual por ir empaquetadas, pero falta mirarlo en una PC con Windows.
+- El validador de paleta de la guía de visualización no estaba disponible en esta sesión: para el gráfico se reutilizó el par ya validado y solo se recalculó a mano el contraste sobre la superficie nueva.
+
 ## 15 dic 2026: biblioteca en las recomendaciones y arreglo de la ficha (D-23)
 
 **Hecho**

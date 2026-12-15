@@ -170,7 +170,7 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 
 
 ## D-21: Diseño "Cartelera": que se vea hecho por una persona, no generado
-- **Fecha:** 14 dic 2026 · **Estado:** vigente (reemplaza la parte visual de la estética Apple de D-13; los resortes quedan)
+- **Fecha:** 14 dic 2026 · **Estado:** reemplazada por D-24 (se usó un día, v0.3.0; Gonza pasó a la dirección B). Lo que sigue valiendo de acá: nada de vidrio, desenfoques ni degradés de colores, y los resortes de `lib/motion.ts`.
 - **Problema (Gonza):** las animaciones y la fluidez le gustaban, pero la app "se veía muy IA": vidrio esmerilado, manchas de color desenfocadas, degradés azul-violeta, chispitas, todo centrado en tarjetas iguales.
 - **Se compararon tres direcciones** con datos reales (`docs/diseno/a-cartelera`, `b-club`, `c-sobrio`). Gonza eligió **A, Cartelera**: la cartelera de un cine o una revista, "lo que te recomendamos para esta noche".
 - **Color:** negro cálido `#14110e` con textura de papel muy sutil, tinta crema `#f2e9d8`, un solo acento **tomate** `#ff5b36` (acción principal, volantas, el punto de la navegación) y **dorado** `#f7c873` para las itálicas y los precios. Contraste de texto verificado (tinta 15,6:1, secundaria 7,9:1, tomate 6,1:1); el gris más tenue es solo decorativo.
@@ -196,3 +196,14 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
   - **Alguno lo tiene:** juegos que tiene al menos uno, jugados o no; los demás lo comprarían dentro del presupuesto.
 - **Motivos honestos:** "Lo tienen todos y casi no lo jugaron" ya no se dice si lo jugaron mucho; pasa a "Lo tienen todos: se puede jugar ya" (y solo, "Ya lo tenés: le dedicaste 600 horas").
 - **Efecto en la métrica (D-19), V12:** al abrir o elegir un juego se guarda cuántos minutos tenía la persona (`baseline_minutes`) y las 2 horas se cuentan **desde ahí**. Sin esto, elegir un juego que alguien ya jugó 600 horas contaría como éxito al instante y falsearía la métrica y el empuje colaborativo (D-20). Lo anotado antes se corrigió con la última foto de horas anterior al día de la elección.
+
+## D-24: Diseño "Club" (dirección B): una app de amigos, no un catálogo
+- **Fecha:** 15 dic 2026 · **Estado:** vigente (reemplaza a D-21)
+- **Por qué:** Gonza había elegido Cartelera (A), pero los amigos que la probaron dijeron que la B pega más con la app, y Gonza coincidió. Se vuelve a las mocks de `docs/diseno/b-club.*`.
+- **Color:** negro azulado `#101114`, superficies `#1a1b20` y riel `#16171b`, tinta `#f4f4f0`, **lima eléctrico** `#d4ff3a` como único color de marca (acción principal, ranking, motivos, "Corre"). Contraste verificado: tinta 17,1:1, secundaria 7,8:1, lima 16,3:1; el gris más tenue es solo decorativo. Estados con su color pero siempre con texto o ícono.
+- **Tipografía:** Bricolage Grotesque (títulos, números, precios) y Geist (lectura), las dos con licencia OFL y **empaquetadas** (`@fontsource-variable`), sin pedir nada a internet por la CSP. Salen Fraunces e Instrument Sans.
+- **Forma:** esquinas amplias (tarjetas de 20 px), todo en pastillas (filtros, botones, avisos), borde fino de 1,5 px, sin vidrio ni sombras salvo en lo que flota.
+- **Marca:** un cuadrado lima torcido con "¿?" (logo de la barra, ícono de la app, login y página de vuelta de Steam). El título lleva la **palabra importante resaltada** en lima y un poco torcida: "¿Qué *jugamos* hoy, Gonza?".
+- **Pantalla "Vos":** grilla 1,35 / 1 / 1 (la primera, más grande), el número del ranking en un círculo sobre la portada, motivos con una barra lima a la izquierda, precio en pesos grande con los dólares chicos, "Corre" como pastilla lima, y la lista larga en una tarjeta con filas.
+- **Navegación:** riel angosto de 92 px con palabras cortas: Vos · Grupo · Juegos · PC (y Métricas para administradores).
+- **Se mantiene:** los resortes (aparición escalonada, el fondo que se desliza en la navegación y en las pastillas), la ficha en CSS (D-23) y los colores del gráfico de métricas (dorado `#c98500` y azul `#3987e5`, validados en D-19; sobre la superficie nueva dan 5,6:1 y 4,7:1).

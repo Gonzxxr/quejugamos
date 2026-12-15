@@ -42,7 +42,16 @@ export function MyPc() {
 
   return (
     <>
-      <PageHeader kicker="Solo con tu permiso" title="Tu PC" subtitle="Para avisarte si cada juego corre en tu compu." />
+      <PageHeader
+        kicker="Solo con tu permiso"
+        title="Tu PC"
+        heading={
+          <>
+            Tu <span className="t-accent">PC</span>
+          </>
+        }
+        subtitle="Para avisarte si cada juego corre en tu compu."
+      />
       <div className="page-body">
         {pc === undefined && <div className="center-block"><Spinner size={22} label="Cargando" /></div>}
 

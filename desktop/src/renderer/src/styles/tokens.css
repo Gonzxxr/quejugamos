@@ -1,62 +1,63 @@
 /*
- * QuéJugamos · dirección "Cartelera" (D-21).
- * La idea: la cartelera de un cine o una revista, "lo que te recomendamos para esta noche". Curado por una persona,
- * no generado. Negro cálido con textura de papel, tinta crema, un solo color de acento (tomate) y dorado para las
- * itálicas. Serif con carácter (Fraunces) para títulos y números; Instrument Sans para leer.
- * Sin vidrio ni desenfoques: superficies planas, líneas finas y radios chicos.
+ * QuéJugamos · dirección "Club" (D-24).
+ * La idea: una app de amigos, no un catálogo. Negro azulado, un solo color de marca (lima eléctrico) usado con
+ * intención, tipografía grande y redondeada (Bricolage Grotesque para títulos y números, Geist para leer), esquinas
+ * amplias y chips en forma de pastilla. La palabra importante del título va marcada con un resaltador lima.
+ * Sin vidrio ni desenfoques: superficies planas con un borde fino.
  * Regla: los componentes usan estos tokens, nunca un color suelto.
  *
- * Contraste sobre el fondo (WCAG): tinta 15,6:1 · tinta-2 7,9:1 · tomate 6,1:1 · dorado 12,1:1.
- * tinta-3 (3,9:1) es solo decorativa (números calados, líneas), nunca texto que haya que leer.
+ * Contraste sobre el fondo (WCAG): tinta 17,1:1 · tinta-2 7,8:1 · lima 16,3:1 · oscuro sobre lima 16,3:1.
+ * tinta-3 (3,9:1) es solo decorativa (líneas, números calados), nunca texto que haya que leer.
  */
 :root {
   color-scheme: dark;
 
-  /* Fondos: negro cálido y dos escalones de superficie */
-  --bg: #14110e;
-  --bg-elevated: #1d1915;
-  --bg-elevated-2: #26211b;
+  /* Fondos */
+  --bg: #101114;
+  --bg-elevated: #1a1b20;
+  --bg-elevated-2: #212228;
+  --rail: #16171b;
 
   /* Rellenos (controles, chips, campos) */
-  --fill-1: #3a3229;
-  --fill-2: #2f2922;
-  --fill-3: #26211b;
-  --fill-4: #1f1b16;
+  --fill-1: #34363e;
+  --fill-2: #2a2c33;
+  --fill-3: #22232a;
+  --fill-4: #1c1d22;
 
   /* Tinta */
-  --label: #f2e9d8;
-  --label-2: #b3a693;
-  --label-3: #7d705f;
+  --label: #f4f4f0;
+  --label-2: #a4a6af;
+  --label-3: #6f717b;
 
-  --separator: #2c261f;
-  --hairline: #2c261f;
-  --hairline-strong: #463c31;
+  --separator: #26272e;
+  --hairline: #26272e;
+  --hairline-strong: #2e3038;
 
-  /* Color: un acento y dos de apoyo. Los de estado se usan solo con texto o ícono al lado. */
-  --tomato: #ff5b36;
-  --gold: #f7c873;
-  --accent: var(--tomato);
-  --blue: #8fb3d9;
-  --green: #9fd08b;
-  --orange: #f0a04b;
-  --red: #ff6b5a;
-  --purple: #c9a2d9;
-  --pink: #f08aa0;
-  --teal: #8ecfc4;
-  --indigo: #a7a3e0;
+  /* Color: la marca (lima) y los de estado. Los de estado van siempre con texto o ícono al lado. */
+  --lime: #d4ff3a;
+  --accent: var(--lime);
+  --on-accent: #101114;
+  --blue: #7cb4ff;
+  --green: #7ee08f;
+  --orange: #ffb454;
+  --red: #ff7a6b;
+  --purple: #c9a2ff;
+  --pink: #ff9ac0;
+  --teal: #6fe0d0;
+  --indigo: #a3a8ff;
 
-  /* "Materiales": superficies planas, sin transparencia ni desenfoque */
+  /* "Materiales": planos, sin transparencia ni desenfoque */
   --material-thin: var(--bg-elevated);
   --material: var(--bg-elevated);
   --material-thick: var(--bg-elevated-2);
   --blur: none;
 
-  /* Radios chicos: papel, no burbujas */
-  --r-xs: 3px;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 8px;
-  --r-xl: 10px;
+  /* Radios amplios: tarjetas de 20px, pastillas completas */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 24px;
   --r-pill: 999px;
 
   /* Espaciado (múltiplos de 4) */
@@ -71,14 +72,14 @@
   --s-12: 48px;
   --s-16: 64px;
 
-  /* Sombras: casi no hay; la jerarquía la dan las líneas y la tipografía */
+  /* Sombras: solo para lo que flota */
   --shadow-sm: none;
   --shadow-md: 0 1px 0 rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
 
   /* Tipografía */
-  --font: 'Instrument Sans Variable', system-ui, sans-serif;
-  --serif: 'Fraunces Variable', Georgia, serif;
+  --font: 'Geist Variable', system-ui, sans-serif;
+  --display: 'Bricolage Grotesque Variable', 'Geist Variable', system-ui, sans-serif;
 
   /* Movimiento: lo que no usa resortes (CSS). Las animaciones en JS usan los resortes de lib/motion.ts */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -87,8 +88,5 @@
   --t-base: 260ms;
 
   --titlebar: 52px;
-  --sidebar: 228px;
-
-  /* Textura de papel, muy sutil */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  --sidebar: 92px;
 }

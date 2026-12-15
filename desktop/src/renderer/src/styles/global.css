@@ -14,7 +14,7 @@ body,
 }
 
 body {
-  background: var(--bg) var(--grain);
+  background: var(--bg);
   color: var(--label);
   font-family: var(--font);
   font-size: 15px;
@@ -47,13 +47,13 @@ input {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--lime) 75%, transparent);
   outline-offset: 2px;
   border-radius: var(--r-xs);
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--tomato) 40%, transparent);
+  background: color-mix(in srgb, var(--lime) 40%, transparent);
 }
 
 /* Barra de scroll fina, que aparece al usarla */
@@ -70,58 +70,68 @@ input {
   background-color: var(--fill-1);
 }
 
-/* ---------- Tipografía: títulos y números en serif (Fraunces), lectura en Instrument Sans ---------- */
+/* ---------- Tipografía: títulos y números en Bricolage Grotesque, lectura en Geist ---------- */
 .t-large-title {
-  font-family: var(--serif);
-  font-size: 46px;
-  line-height: 1.02;
-  font-weight: 400;
-  letter-spacing: -0.03em;
-  font-variation-settings: 'opsz' 144;
+  font-family: var(--display);
+  font-size: 54px;
+  line-height: 0.98;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 .t-title-1 {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 32px;
-  line-height: 1.08;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
 .t-title-2 {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 24px;
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 .t-title-3 {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 20px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
-/* La segunda línea del título, en itálica dorada: "Para esta noche, / tres que van con vos." */
+/* La palabra importante del título, con resaltador lima y un poco torcida: "¿Qué [jugamos] hoy?" */
 .t-accent {
-  font-style: italic;
-  color: var(--gold);
+  display: inline-block;
+  padding: 0 0.18em;
+  border-radius: 0.16em;
+  background: var(--lime);
+  color: var(--on-accent);
+  transform: rotate(-1.5deg);
 }
-/* Volanta: la línea chica arriba del título ("DOMINGO 14 · CARTELERA") */
+/* La línea chica arriba del título */
 .t-kicker {
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
   line-height: 16px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tomato);
+  color: var(--label-2);
 }
-/* Números grandes calados (01, 02, 03) */
+.t-kicker::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+/* Números del ranking */
 .t-numeral {
-  font-family: var(--serif);
-  font-weight: 400;
-  line-height: 0.8;
-  color: transparent;
-  -webkit-text-stroke: 1px var(--label-3);
-  font-variant-numeric: lining-nums tabular-nums;
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
 }
 .t-headline {
   font-size: 15px;

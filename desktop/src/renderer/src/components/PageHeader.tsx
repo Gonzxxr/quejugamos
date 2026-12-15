@@ -3,10 +3,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { spring } from '../lib/motion'
 
 interface Props {
+  /** El título en texto: es el de la barra chica cuando se scrollea. */
   title: string
-  /** Segunda línea del título, en itálica dorada ("tres que van con vos."). */
-  accent?: string
-  /** Volanta: la línea chica arriba del título ("Domingo 14 · Cartelera"). */
+  /** El título grande, con la palabra importante en `<span className="t-accent">` (resaltador lima); si no, `title`. */
+  heading?: ReactNode
+  /** La línea chica arriba del título. */
   kicker?: ReactNode
   subtitle?: ReactNode
   actions?: ReactNode
@@ -17,7 +18,7 @@ interface Props {
  * una barra translúcida arriba con el título chico (y las acciones). Así el contenido nunca pasa por debajo
  * de un título "flotando" sin fondo.
  */
-export function PageHeader({ title, accent, kicker, subtitle, actions }: Props) {
+export function PageHeader({ title, heading, kicker, subtitle, actions }: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [compact, setCompact] = useState(false)
 
@@ -50,7 +51,7 @@ export function PageHeader({ title, accent, kicker, subtitle, actions }: Props) 
                 transition={spring.snappy}
                 aria-hidden="true"
               >
-                {title.replace(/[,:]$/, '')}
+                {title}
               </motion.span>
             )}
           </AnimatePresence>
@@ -74,13 +75,7 @@ export function PageHeader({ title, accent, kicker, subtitle, actions }: Props) 
         <div className="page-header-text">
           {kicker && <span className="t-kicker">{kicker}</span>}
           <h1 ref={titleRef} className="t-large-title">
-            {title}
-            {accent && (
-              <>
-                <br />
-                <span className="t-accent">{accent}</span>
-              </>
-            )}
+            {heading ?? title}
           </h1>
           {subtitle && <p className="t-body secondary tabular">{subtitle}</p>}
         </div>

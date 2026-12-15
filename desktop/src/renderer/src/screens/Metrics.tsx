@@ -31,7 +31,16 @@ export function Metrics() {
 
   return (
     <>
-      <PageHeader kicker="Solo para vos" title="Métricas" accent="¿la app sirve?" subtitle="De lo que abren o eligen, cuánto terminan jugando." />
+      <PageHeader
+        kicker="Solo para vos"
+        title="Métricas"
+        heading={
+          <>
+            ¿La app <span className="t-accent">sirve</span>?
+          </>
+        }
+        subtitle="De lo que abren o eligen, cuánto terminan jugando."
+      />
       <div className="page-body">
         {state.status === 'loading' && <div className="center-block"><Spinner size={22} label="Cargando" /></div>}
         {state.status === 'error' && state.error.kind !== 'unauthenticated' && (
