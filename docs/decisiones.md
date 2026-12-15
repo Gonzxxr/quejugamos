@@ -185,7 +185,7 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **19 estilos** con nombre en castellano (`Style`), cada uno agrupando las grafías de Steam ("Rogue-like", "Rogue-lite", "Action Roguelike"...). La lista sale del backend (`GET /api/v1/styles`): la app no tiene copia.
 - **Cuándo un juego "es" de un estilo:** si ese tag tiene **al menos la mitad de los votos del tag más votado del juego**, mirando los **votos crudos**. Con el peso por rareza que usa el gusto (D-14) un tag raro poco votado pesaba fuerte, y "Granja" traía Crime Scene Cleaner y "Carreras" GTA V. Con votos crudos: Granja = Forager, Stardew; Carreras = Forza Horizon 5.
 - **Varios estilos = cualquiera de ellos** (unión). Sirve igual para vos y para la sala. En la app son etiquetas que se prenden y apagan, con "Limpiar".
-- **Pendiente de ajuste con uso:** "Estrategia" todavía trae algo de ruido (Arma 2, Persona 5 Royal); se corrige sumando o sacando tags en `Style` sin tocar el resto.
+- **"Estrategia" pide además el género "Strategy" de Steam** (15 dic): la comunidad vota "Strategy" casi parejo con todo, y el tag solo traía JRPGs (Persona 5 Royal, Metaphor), terror (Ultimate Custom Night) o shooters (World of Tanks). El género lo pone el estudio. En el catálogo real saca 50 de 619 juegos, casi todo ruido; se pierden pocos legítimos (Bad North, Mount & Blade: Warband). Arma 2 queda: tiene el género y es táctico. Los demás estilos siguen solo con tags; si otro se ensucia, se le pide un género igual.
 
 ## D-23: "Lo tenemos todos" y "Alguno lo tiene": recomendar de las bibliotecas
 - **Fecha:** 15 dic 2026 · **Estado:** vigente

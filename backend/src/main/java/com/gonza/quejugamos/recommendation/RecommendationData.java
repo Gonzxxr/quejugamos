@@ -139,13 +139,15 @@ public class RecommendationData {
                 .param("fromLibraries", fromLibraries)
                 .param("popularLimit", POPULAR_LIMIT)
                 .param("region", region)
-                .query((rs, i) -> new Candidate(
+                .query((rs, i) -> {
+                    Set<String> genres = strings(rs.getArray("genres"));
+                    return new Candidate(
                         rs.getLong("id"),
                         rs.getString("name"),
                         rs.getBoolean("is_free"),
                         rs.getString("cover_url"),
                         rs.getObject("metacritic_score", Integer.class),
-                        strings(rs.getArray("genres")),
+                        genres,
                         tags(rs, rarity),
                         new GameModes(rs.getBoolean("singleplayer"), rs.getBoolean("multiplayer"), rs.getBoolean("coop"),
                                 rs.getBoolean("coop_online"), rs.getBoolean("coop_local"), rs.getBoolean("pvp"),
@@ -156,7 +158,8 @@ public class RecommendationData {
                         rs.getObject("positive_reviews", Integer.class),
                         rs.getObject("negative_reviews", Integer.class),
                         specs(rs),
-                        Style.of(rawTags(rs))))
+                        Style.of(rawTags(rs), genres));
+                })
                 .list();
     }
 

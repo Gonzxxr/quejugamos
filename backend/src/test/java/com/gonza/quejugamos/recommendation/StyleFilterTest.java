@@ -47,9 +47,29 @@ class StyleFilterTest {
 
     @Test
     void theSteamSpellingsAreGroupedUnderOneStyle() {
-        assertThat(Style.ROGUELIKE.matches(tags("Rogue-like"))).isTrue();
-        assertThat(Style.ROGUELIKE.matches(tags("Action Roguelike"))).isTrue();
-        assertThat(Style.FARMING.matches(tags("Farming Sim"))).isTrue();
-        assertThat(Style.SHOOTER.matches(tags("Puzzle"))).isFalse();
+        assertThat(Style.ROGUELIKE.matches(tags("Rogue-like"), Set.of())).isTrue();
+        assertThat(Style.ROGUELIKE.matches(tags("Action Roguelike"), Set.of())).isTrue();
+        assertThat(Style.FARMING.matches(tags("Farming Sim"), Set.of())).isTrue();
+        assertThat(Style.SHOOTER.matches(tags("Puzzle"), Set.of())).isFalse();
+    }
+
+    @Test
+    void strategyAlsoNeedsTheSteamGenre() {
+        // Persona 5 Royal: "Strategy" bien votado, pero Steam lo pone solo en RPG.
+        assertThat(Style.STRATEGY.matches(tags("Strategy", "JRPG"), Set.of("RPG"))).isFalse();
+        assertThat(Style.STRATEGY.matches(tags("Strategy", "RTS"), Set.of("Strategy", "Indie"))).isTrue();
+        // Con el genero pero sin el tag fuerte tampoco alcanza.
+        assertThat(Style.STRATEGY.matches(tags("FPS"), Set.of("Strategy"))).isFalse();
+        // Los demas estilos no piden genero.
+        assertThat(Style.ROGUELIKE.matches(tags("Rogue-lite"), Set.of())).isTrue();
+    }
+
+    @Test
+    void theFilterDropsStrategyTaggedGamesWithoutTheGenre() {
+        Candidate jrpg = game(5, "JRPG", COOP_ONLINE, tags("Strategy", "JRPG"), "RPG");
+        Candidate rts = game(6, "RTS", COOP_ONLINE, tags("RTS", "Strategy"), "Strategy");
+        RecommendationFilters f = new RecommendationFilters(Mode.ANY, false, null, false, Set.of(Style.STRATEGY));
+        assertThat(RecommendationEngine.recommend(List.of(ME), List.of(jrpg, rts), f, 10).stream()
+                .map(s -> s.game().name())).containsExactly("RTS");
     }
 }

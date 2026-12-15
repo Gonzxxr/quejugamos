@@ -33,7 +33,7 @@ public record Candidate(
         genres = Set.copyOf(genres);
         tags = tags == null ? TagVector.EMPTY : tags;
         // Sin estilos calculados desde los votos crudos, se toman de los tags tal como vienen.
-        styles = styles == null ? Style.of(tags) : Set.copyOf(styles);
+        styles = styles == null ? Style.of(tags, genres) : Set.copyOf(styles);
     }
 
     /** Sin requisitos conocidos. */

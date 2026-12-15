@@ -1,5 +1,17 @@
 # Progreso
 
+## 15 dic 2026: "Estrategia" sin ruido (D-22)
+
+**Hecho**
+- El estilo **Estrategia** ahora pide, además del tag fuerte, el **género "Strategy" de Steam**. Los demás estilos no cambian.
+
+**Verificación**
+- Backend: **548 tests** (dos nuevos: el estilo con y sin género, y el filtro de punta a punta en el motor).
+- Contra el catálogo real (consulta directa a Postgres): de 619 juegos que entraban, quedan 569. Salen Persona 5 Royal, Metaphor: ReFantazio, Shin Megami Tensei III, Buckshot Roulette, Ultimate Custom Night, World of Tanks, Totally Accurate Battlegrounds, buscaminas e incrementales.
+
+**Qué NO se verificó**
+- La app con el backend nuevo: el backend local corriendo es el de antes; el cambio se ve al reiniciarlo.
+
 ## 15 dic 2026: cambio al diseño "Club" (dirección B, D-24)
 
 **Hecho**

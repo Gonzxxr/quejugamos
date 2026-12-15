@@ -15,7 +15,17 @@ public enum Style {
     SURVIVAL("Supervivencia", "Survival", "Open World Survival Craft"),
     SOULSLIKE("Souls-like", "Souls-like"),
     HORROR("Terror", "Horror", "Psychological Horror", "Survival Horror"),
-    STRATEGY("Estrategia", "Strategy", "Turn-Based Strategy", "Grand Strategy", "Strategy RPG", "RTS", "4X"),
+    /**
+     * La comunidad vota "Strategy" casi parejo con todo lo demas, asi que el tag solo traia JRPGs (Persona 5 Royal),
+     * terror (Ultimate Custom Night) o shooters (World of Tanks). Se pide ademas el genero "Strategy" que pone el
+     * estudio en Steam: saca 50 de 619 juegos del catalogo y casi todos eran ruido.
+     */
+    STRATEGY("Estrategia", "Strategy", "Turn-Based Strategy", "Grand Strategy", "Strategy RPG", "RTS", "4X") {
+        @Override
+        String requiredGenre() {
+            return "Strategy";
+        }
+    },
     BUILDING("Construcción", "Building", "Base-Building", "City Builder", "Automation", "Colony Sim"),
     SHOOTER("Shooters", "FPS", "Shooter", "Third-Person Shooter", "Hero Shooter", "Arena Shooter", "Looter Shooter",
             "Extraction Shooter", "Boomer Shooter"),
@@ -45,11 +55,11 @@ public enum Style {
         this.tags = Set.of(tags).stream().map(t -> t.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
     }
 
-    /** Los estilos de un juego segun sus tags con votos crudos. */
-    public static Set<Style> of(TagVector rawTags) {
+    /** Los estilos de un juego segun sus tags con votos crudos y sus generos de Steam. */
+    public static Set<Style> of(TagVector rawTags, Set<String> genres) {
         java.util.EnumSet<Style> out = java.util.EnumSet.noneOf(Style.class);
         for (Style s : values()) {
-            if (s.matches(rawTags)) {
+            if (s.matches(rawTags, genres)) {
                 out.add(s);
             }
         }
@@ -60,8 +70,22 @@ public enum Style {
         return label;
     }
 
-    /** Si el juego es de este estilo. @param rawTags los tags con votos relativos al principal (sin rareza) */
-    public boolean matches(TagVector rawTags) {
+    /** El genero de Steam que el juego tambien tiene que tener, o null si alcanza con los tags. */
+    String requiredGenre() {
+        return null;
+    }
+
+    /**
+     * Si el juego es de este estilo.
+     *
+     * @param rawTags los tags con votos relativos al principal (sin rareza)
+     * @param genres  los generos de Steam del juego
+     */
+    public boolean matches(TagVector rawTags, Set<String> genres) {
+        String genre = requiredGenre();
+        if (genre != null && genres.stream().noneMatch(genre::equalsIgnoreCase)) {
+            return false;
+        }
         return rawTags.weights().entrySet().stream()
                 .anyMatch(e -> e.getValue() >= STRONG_TAG && tags.contains(e.getKey().toLowerCase(Locale.ROOT)));
     }
