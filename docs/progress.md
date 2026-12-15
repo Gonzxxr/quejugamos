@@ -1,5 +1,20 @@
 # Progreso
 
+## 15 dic 2026: el backend queda prendido (D-25)
+
+**Hecho**
+- QuéJugamos corre como **servicio de systemd** (API y worker) en el **puerto 8085**, abierto siempre por Funnel en el 10000. Arranca con la PC sin iniciar sesión y se relanza solo si se cae.
+- `scripts/desplegar.sh` (subir cambios, con vuelta atrás) y `scripts/servidor.sh` (`estado`, `logs`, `apagar`, `prender`, `instalar`). Se borró `probar-con-amigos.sh`.
+
+**Verificación**
+- Por la URL pública: salud `UP`, `/api/v1/me` sin token da 401 y el login de Steam usa `realm` público.
+- Matando el proceso con `kill -9`, systemd lo relanzó y respondió a los 13 s.
+- Desplegando un JAR roto, detectó la caída y volvió al anterior en 15 s (la primera versión tardaba 2 minutos: con `Restart=on-failure` el servicio nunca figura "failed"; ahora mira el contador de reinicios). Un despliegue normal tarda unos 20 s.
+- El Funnel del webhook del taller (8443 → 8080) sigue igual.
+
+**Qué NO se verificó**
+- Un reinicio real de la PC: el arranque sin sesión quedó activado (`Linger=yes`) y los servicios habilitados, pero no se reinició para verlo.
+
 ## 15 dic 2026: primera prueba real con un amigo
 
 - Con `./scripts/probar-con-amigos.sh` (Funnel en el 10000, backend con el arreglo de "Estrategia"), un amigo instaló la v0.4.0, inició sesión con Steam y probó la app con Gonza: según Gonza, **todo funcionó**. Antes de abrirlo se comprobó por la URL pública: salud `UP`, 401 sin token y login de Steam con `realm` y `return_to` públicos.

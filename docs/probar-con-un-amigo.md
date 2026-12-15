@@ -4,10 +4,9 @@
 
 1. Pasale a tu amigo el link de la última versión: **https://github.com/Gonzxxr/quejugamos-releases/releases/latest**.
    De ahí en adelante la app se actualiza sola; para publicar una versión nueva: `./scripts/publicar-version.sh X.Y.Z "notas"`.
-2. El día de la prueba: `./scripts/probar-con-amigos.sh`. Levanta todo y abre el backend a internet con Tailscale
-   Funnel. **Ctrl+C lo cierra.** La PC tiene que quedar prendida mientras prueban.
-3. Si el backend ya estaba corriendo, cortarlo antes: el script usa el puerto 8080 (el mismo que el agente del taller).
-4. No hace falta tocar el `.env`: el script pone la URL pública solo mientras corre.
+2. El backend ya está prendido como servicio (D-25): no hay que correr nada. Solo la PC tiene que estar prendida.
+   Para ver que todo ande: `./scripts/servidor.sh estado` (las dos "salud" en `UP`).
+3. Si subiste cambios del backend: `./scripts/desplegar.sh`. Para cortar el acceso desde afuera: `./scripts/servidor.sh apagar`.
 
 ## Lo que tiene que hacer tu amigo
 

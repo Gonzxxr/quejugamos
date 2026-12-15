@@ -119,7 +119,7 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 
 ## D-16: Probar con amigos: Tailscale Funnel e instaladores sin firma
 - **Fecha:** 14 dic 2026 · **Estado:** vigente (hasta tener un servidor propio)
-- **Decisión de Gonza:** el backend se abre a internet con **Tailscale Funnel**, desde su PC, solo mientras prueban (`scripts/probar-con-amigos.sh` lo abre y lo cierra con Ctrl+C). Gratis y sin servidor; la contra es que la PC tiene que estar prendida.
+- **Decisión de Gonza:** (reemplazado en parte por D-25: ahora el backend queda prendido) el backend se abre a internet con **Tailscale Funnel**, desde su PC, solo mientras prueban (`scripts/probar-con-amigos.sh` lo abre y lo cierra con Ctrl+C). Gratis y sin servidor; la contra es que la PC tiene que estar prendida.
 - **Puerto 10000 de Funnel:** el 8443 ya lo usa el webhook de WhatsApp del agente del taller, que también apunta a `127.0.0.1:8080`. Los dos proyectos no pueden correr a la vez en ese puerto; el script lo verifica antes de arrancar.
 - **`PUBLIC_BASE_URL` = la URL de Funnel, solo mientras corre el script:** el login de Steam (OpenID) vuelve a esa dirección, que tiene que ser alcanzable desde la máquina del amigo. El script la calcula desde Tailscale y la exporta; el `.env` queda con `localhost` para desarrollar solo (si no, el login no vuelve cuando Funnel está cerrado).
 - **Superficie pública:** solo `/api/v1/auth/**` y `/actuator/health` responden sin token; el resto da 401. Verificado por el camino público real (DNS externo → relay de Funnel).
@@ -207,3 +207,14 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Pantalla "Vos":** grilla 1,35 / 1 / 1 (la primera, más grande), el número del ranking en un círculo sobre la portada, motivos con una barra lima a la izquierda, precio en pesos grande con los dólares chicos, "Corre" como pastilla lima, y la lista larga en una tarjeta con filas.
 - **Navegación:** riel angosto de 92 px con palabras cortas: Vos · Grupo · Juegos · PC (y Métricas para administradores).
 - **Se mantiene:** los resortes (aparición escalonada, el fondo que se desliza en la navegación y en las pastillas), la ficha en CSS (D-23) y los colores del gráfico de métricas (dorado `#c98500` y azul `#3987e5`, validados en D-19; sobre la superficie nueva dan 5,6:1 y 4,7:1).
+
+## D-25: El backend queda prendido como servicio en la PC de Gonza
+- **Fecha:** 15 dic 2026 · **Estado:** vigente
+- **Pedido de Gonza:** después de la primera prueba con un amigo (salió bien), que la app ande sin tener que correr un script cada vez.
+- **Dos servicios de usuario de systemd** (`deploy/quejugamos-web.service` y `quejugamos-worker.service`): arrancan con la PC, aun sin iniciar sesión (`loginctl enable-linger`), y si se caen systemd los relanza a los 5 s. Postgres y Redis ya se reinician solos con Docker. Corren un JAR copiado a `~/.local/share/quejugamos/`: compilar en el repo no toca lo que está andando.
+- **Puerto 8085**, no 8080: el 8080 es del webhook de WhatsApp del agente del taller; así los dos pueden correr a la vez. Funnel sigue en el **10000** (ahora apunta al 8085), así que las apps instaladas no cambian.
+- **`PUBLIC_BASE_URL`** del servicio sale de `~/.config/quejugamos/servicio.env` (lo escribe `servidor.sh instalar` desde Tailscale). El `.env` sigue con `localhost` para desarrollar con `mvnw` en el 8080 al mismo tiempo (comparten base; dos workers a la vez no se pisan por `SKIP LOCKED`).
+- **Desplegar = `./scripts/desplegar.sh`:** compila (sin tests: los corre CI), reemplaza el JAR, reinicia y espera la salud. Si el proceso se cae (lo ve en el contador de reinicios de systemd) o no responde en 2 minutos, vuelve al JAR anterior.
+- **`./scripts/servidor.sh apagar`** cierra Funnel y apaga el backend (queda apagado aunque se reinicie la PC) hasta `prender`.
+- **Por qué no un VPS todavía:** cuesta plata y para un grupo de amigos alcanza. La contra: con la PC apagada no anda. Pasar a un VPS cuando haya usuarios fuera del grupo o cuando la PC apagada empiece a molestar.
+- **Abierto a internet todo el tiempo:** sin token solo responden el login de Steam y `/actuator/health`. Si se abre a más gente, sumar un límite de pedidos por IP.

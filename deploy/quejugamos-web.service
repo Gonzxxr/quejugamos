@@ -1,0 +1,17 @@
+# Backend de QuéJugamos (API). Lo instala ./scripts/servidor.sh instalar; ver D-25.
+[Unit]
+Description=QuéJugamos web (API en el puerto 8085)
+After=network-online.target
+
+[Service]
+# Desde backend/ para que la app lea ../.env como siempre.
+WorkingDirectory=%h/Projects/quejugamos/backend
+Environment=SERVER_PORT=8085
+EnvironmentFile=%h/.config/quejugamos/servicio.env
+ExecStart=/usr/bin/java -jar %h/.local/share/quejugamos/quejugamos.jar --spring.profiles.active=web
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

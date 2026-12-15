@@ -1,0 +1,15 @@
+# Sincronización en segundo plano de QuéJugamos. Lo instala ./scripts/servidor.sh instalar; ver D-25.
+[Unit]
+Description=QuéJugamos worker (sincronización)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/Projects/quejugamos/backend
+EnvironmentFile=%h/.config/quejugamos/servicio.env
+ExecStart=/usr/bin/java -jar %h/.local/share/quejugamos/quejugamos.jar --spring.profiles.active=worker
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
