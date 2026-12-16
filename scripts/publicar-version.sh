@@ -53,7 +53,11 @@ gh run watch "$RUN_ID" -R "$PRIVATE_REPO" --exit-status --interval 20 >/dev/null
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 gh run download "$RUN_ID" -R "$PRIVATE_REPO" -D "$WORK"
-mapfile -t FILES < <(find "$WORK" -type f \( -name "*$VERSION*" -o -name "latest*.yml" \) | sort)
+# El paquete de la Store no va al release público: se sube a mano al Partner Center.
+mapfile -t FILES < <(find "$WORK" -type f \( -name "*$VERSION*" -o -name "latest*.yml" \) ! -name "*.appx" | sort)
+STORE_DIR=desktop/dist/store
+mkdir -p "$STORE_DIR"
+find "$WORK" -type f -name "*.appx" -exec cp {} "$STORE_DIR/" \;
 for f in "QueJugamos-Setup-$VERSION.exe" "QueJugamos-$VERSION.AppImage" latest.yml latest-linux.yml; do
   printf '%s\n' "${FILES[@]}" | grep -q "/$f$" || { echo "Falta $f en los instaladores." >&2; exit 1; }
 done
@@ -63,3 +67,8 @@ gh release create "v$VERSION" "${FILES[@]}" -R "$RELEASES_REPO" --title "QuéJug
 echo
 echo "Publicada: https://github.com/$RELEASES_REPO/releases/tag/v$VERSION"
 echo "Las apps instaladas la bajan solas (al abrir o en hasta 4 horas)."
+if ls "$STORE_DIR"/*"$VERSION"*.appx >/dev/null 2>&1; then
+  echo
+  echo "Paquete para la Microsoft Store: $(ls "$STORE_DIR"/*"$VERSION"*.appx)"
+  echo "Subilo en Partner Center > la app > nueva presentación > Paquetes."
+fi

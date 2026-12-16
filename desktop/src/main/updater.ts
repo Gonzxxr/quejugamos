@@ -12,6 +12,15 @@ export interface UpdaterLike {
 export const CHECK_EVERY_MS = 4 * 60 * 60 * 1000
 
 /**
+ * Si la app se actualiza sola desde el repo de instaladores. No en desarrollo ni en las pruebas, ni si se pidió
+ * apagarlo (QJ_DISABLE_UPDATES=1), ni instalada desde la Microsoft Store: ahí la actualiza la Store, y un instalador
+ * bajado de afuera no puede reemplazar un paquete de la Store.
+ */
+export function autoUpdateEnabled(env: { isPackaged: boolean; windowsStore?: boolean; disableFlag?: string }): boolean {
+  return env.isPackaged && env.windowsStore !== true && env.disableFlag !== '1'
+}
+
+/**
  * Autoactualización (D-18): al abrir y cada 4 horas busca una versión nueva en el repo público de instaladores,
  * la baja en segundo plano y avisa a la ventana. Se instala al tocar "Reiniciar" o, si no, al cerrar la app.
  * Solo en la app instalada: en desarrollo y en las pruebas no hace nada.

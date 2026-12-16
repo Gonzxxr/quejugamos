@@ -33,6 +33,17 @@ win:
   target: nsis
   artifactName: QueJugamos-Setup-${version}.${ext}
   icon: build/icon.png
+# Paquete para la Microsoft Store (MSIX). La Store lo firma: se instala sin el aviso de "Windows protegió tu PC".
+# La identidad (identityName, publisher, publisherDisplayName) sale del Partner Center al reservar el nombre; la pasa
+# el CI desde las variables del repo APPX_IDENTITY_NAME, APPX_PUBLISHER y APPX_PUBLISHER_DISPLAY_NAME.
+# Las imágenes están en build/appx (scripts/appx-assets.sh).
+appx:
+  applicationId: QueJugamos
+  displayName: QuéJugamos
+  backgroundColor: "#101114"
+  languages:
+    - es-AR
+  showNameOnTiles: false
 nsis:
   oneClick: true
   perMachine: false

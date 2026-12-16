@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import type { UpdateState } from '../shared/api'
-import { CHECK_EVERY_MS, Updates, type UpdaterLike } from './updater'
+import { autoUpdateEnabled, CHECK_EVERY_MS, Updates, type UpdaterLike } from './updater'
 
 function fakeUpdater() {
   const em = new EventEmitter()
@@ -69,5 +69,18 @@ describe('Updates', () => {
 
     expect(log).toHaveBeenCalledWith(expect.stringContaining('ERR_INTERNET_DISCONNECTED'))
     expect(updates.current().kind).toBe('idle')
+  })
+})
+
+describe('autoUpdateEnabled', () => {
+  it('solo en la app instalada fuera de la Store', () => {
+    expect(autoUpdateEnabled({ isPackaged: true })).toBe(true)
+    expect(autoUpdateEnabled({ isPackaged: true, windowsStore: false })).toBe(true)
+  })
+
+  it('nunca en desarrollo, con QJ_DISABLE_UPDATES=1 ni desde la Microsoft Store', () => {
+    expect(autoUpdateEnabled({ isPackaged: false })).toBe(false)
+    expect(autoUpdateEnabled({ isPackaged: true, disableFlag: '1' })).toBe(false)
+    expect(autoUpdateEnabled({ isPackaged: true, windowsStore: true })).toBe(false)
   })
 })

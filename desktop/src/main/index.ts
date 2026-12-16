@@ -7,7 +7,7 @@ import { AppService } from './app'
 import { TokenStore } from './auth/tokenStore'
 import { apiUrl } from './config'
 import { INVITE_PROTOCOL, Invites } from './invites'
-import { Updates } from './updater'
+import { autoUpdateEnabled, Updates } from './updater'
 import { installedRamMb } from './ramRound'
 
 const DEV_URL = process.env['ELECTRON_RENDERER_URL']
@@ -135,13 +135,14 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault()
     invites.receive(url)
   })
-  // Solo en la app instalada: en desarrollo el protocolo apuntaría al ejecutable de Electron a secas.
-  if (app.isPackaged) app.setAsDefaultProtocolClient(INVITE_PROTOCOL)
+  // Solo en la app instalada: en desarrollo el protocolo apuntaría al ejecutable de Electron a secas. Desde la
+  // Microsoft Store lo registra el paquete (electron-builder.yml, protocols).
+  if (app.isPackaged && !process.windowsStore) app.setAsDefaultProtocolClient(INVITE_PROTOCOL)
   invites.receiveFromArgv(process.argv)
 
   void app.whenReady().then(async () => {
     lockDown()
-    // Solo en la app instalada (no en desarrollo ni en las pruebas). QJ_DISABLE_UPDATES=1 la apaga.
+    // Ver autoUpdateEnabled: ni en desarrollo, ni en las pruebas, ni desde la Microsoft Store.
     // electron-updater es CommonJS: según cómo lo empaquete Node, llega como export con nombre o dentro de default.
     const updaterModule = (await import('electron-updater')) as unknown as {
       autoUpdater?: import('electron-updater').AppUpdater
@@ -151,7 +152,7 @@ if (!app.requestSingleInstanceLock()) {
     const updates = new Updates(
       autoUpdater,
       app.getVersion(),
-      app.isPackaged && process.env['QJ_DISABLE_UPDATES'] !== '1',
+      autoUpdateEnabled({ isPackaged: app.isPackaged, windowsStore: process.windowsStore, disableFlag: process.env['QJ_DISABLE_UPDATES'] }),
       (state) => win?.webContents.send(Events.updateStatus, state),
       (message) => console.warn(message)
     )

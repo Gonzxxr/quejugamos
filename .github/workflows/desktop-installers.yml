@@ -75,3 +75,48 @@ jobs:
           path: ${{ matrix.path }}
           if-no-files-found: error
           retention-days: 14
+
+  # Paquete para la Microsoft Store. Se sube a mano al Partner Center (la Store lo revisa y lo firma).
+  # Sin las variables APPX_* (todavía no se reservó el nombre) se arma igual con una identidad de prueba, para
+  # verificar el empaquetado; ese paquete lleva "PRUEBA" en el nombre y la Store lo rechazaría.
+  store:
+    needs: checks
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Compilar con la URL del backend
+        run: npx electron-vite build
+        env:
+          MAIN_VITE_API_URL: ${{ vars.QJ_API_URL }}
+      - name: Empaquetar para la Store
+        shell: bash
+        env:
+          APPX_IDENTITY_NAME: ${{ vars.APPX_IDENTITY_NAME }}
+          APPX_PUBLISHER: ${{ vars.APPX_PUBLISHER }}
+          APPX_PUBLISHER_DISPLAY_NAME: ${{ vars.APPX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          if [ -n "$APPX_IDENTITY_NAME" ]; then
+            name="QueJugamos-Store"
+          else
+            echo "::warning::Sin identidad de la Store (variables APPX_*): paquete de PRUEBA"
+            APPX_IDENTITY_NAME="QueJugamos.Prueba"; APPX_PUBLISHER="CN=QueJugamosPrueba"; APPX_PUBLISHER_DISPLAY_NAME="Prueba"
+            name="QueJugamos-Store-PRUEBA"
+          fi
+          npx electron-builder --win appx --publish never \
+            -c.appx.identityName="$APPX_IDENTITY_NAME" \
+            -c.appx.publisher="$APPX_PUBLISHER" \
+            -c.appx.publisherDisplayName="$APPX_PUBLISHER_DISPLAY_NAME" \
+            -c.appx.artifactName="$name-\${version}.\${ext}"
+          ls dist/*.appx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QueJugamos-Store
+          path: desktop/dist/*.appx
+          if-no-files-found: error
+          retention-days: 30
