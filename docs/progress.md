@@ -1,5 +1,14 @@
 # Progreso
 
+## 16 dic 2026: app v0.5.0 publicada
+
+- **Publicada la v0.5.0** con "¿Les gustó?" (D-26): https://github.com/Gonzxxr/quejugamos-releases/releases/tag/v0.5.0. Con `scripts/publicar-version.sh`: tag `desktop-v0.5.0`, GitHub Actions (tipos, tests e instaladores) y release con el `.exe` de Windows, el AppImage de Linux y los `latest*.yml` de la autoactualización.
+- El backend con los endpoints de feedback ya estaba desplegado desde el día anterior, así que la app nueva encuentra todo del otro lado.
+- El script exige que `main` ya esté en origin antes de publicar: hay que hacer `git push` primero.
+
+**Qué NO se verificó**
+- Que una app ya instalada (v0.4.0) se actualice sola y muestre la tarjeta. Falta mirarlo en la PC de Gonza o en la del amigo.
+
 ## 15 dic 2026: "¿Les gustó?" (D-26)
 
 **Hecho**
