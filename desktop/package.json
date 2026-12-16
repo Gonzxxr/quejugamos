@@ -1,7 +1,7 @@
 {
   "name": "quejugamos-desktop",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "QuéJugamos: descubrí qué jugar, solo o con amigos",
   "main": "./out/main/index.js",
   "type": "module",
