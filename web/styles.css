@@ -489,6 +489,14 @@ h3 {
   font-size: 14px !important;
   color: var(--ink-3) !important;
 }
+.note code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-2);
+  font: 13px/1.6 ui-monospace, 'SF Mono', Menlo, monospace;
+  white-space: nowrap;
+}
 pre {
   margin: 12px 0 0;
   padding: 14px 16px;
