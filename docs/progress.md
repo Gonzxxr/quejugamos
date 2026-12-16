@@ -1,5 +1,20 @@
 # Progreso
 
+## 16 dic 2026: página de descarga publicada (D-28)
+
+**Hecho**
+- **Página en línea:** https://gonzxxr.github.io/quejugamos-releases/ (`web/`, se publica con `scripts/publicar-web.sh`). Mismo diseño que la app, botón de descarga según el sistema, aviso de Windows explicado, FUSE 2 para Linux, privacidad, preguntas y "gratis siempre".
+- **Clips de la app real** grabados con `npm run capture` dentro de un sway sin pantalla: cursor que sigue al mouse real por una curva, clic real (se ve el hover), scroll con rueda, tiempos muertos acortados y fundidos para el bucle.
+- **Backend desplegado** (733caa2): el link de invitación lleva a quien no tiene la app a la página.
+
+**Verificación**
+- En la URL pública: la página, los estilos, el script, los videos y las fuentes responden 200. Con un navegador simulando Windows, el botón apunta al `.exe` de la v0.6.0 (que responde 200, 115 MB); desde un celular, lleva a la sección de descargas.
+- `/unirme/...` en el backend público: el link de descarga apunta a la página.
+- Los clips se revisaron cuadro a cuadro: el cursor se mueve de forma continua (antes saltaba porque se movía con una animación CSS que no llegaba entera a la grabación).
+
+**Qué NO se verificó**
+- La página en un Windows y un Mac reales, y en Safari (se probó con Chromium simulando cada sistema).
+
 ## 16 dic 2026: backend desplegado y app v0.6.0 publicada (invitaciones, D-27)
 
 - **Backend desplegado** (e93ed3e, migraciones V14 y V15). Por la URL pública: salud `UP`; `/me/invites` y `/rooms/{id}/invitables` dan 401 sin token; `/unirme/ABC234?de=1` responde la página con el botón `quejugamos://join/ABC234?de=1`, el link al instalador, `no-store` y la política sin scripts; un código inválido muestra "Este link no sirve".

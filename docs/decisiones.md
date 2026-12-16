@@ -251,3 +251,12 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
   - Aceptar usa **las mismas reglas que el link**: sala llena (409), quién invitó en `room_member.invited_by` y, si es una cuenta nueva, `referred_by`.
 - **Métricas (paso 3, solo administradores):** sección "Invitaciones" con cuentas nuevas traídas, entradas por invitación (link o app), invitaciones de la app (aceptadas y rechazadas) y quiénes trajeron más gente. Una app nueva contra un backend viejo no muestra la sección (no se rompe la pantalla).
 - **Fuera de esta versión:** avisos del sistema operativo cuando la app está minimizada (el cartel aparece al volver), y el beneficio en sí.
+
+## D-28: Página de descarga en GitHub Pages, con clips de la app real
+- **Fecha:** 16 dic 2026 · **Estado:** vigente
+- **Por qué:** el video de promoción necesita adónde mandar a la gente; la página de releases de GitHub no explica nada y asusta.
+- **Dónde:** https://gonzxxr.github.io/quejugamos-releases/, rama `gh-pages` del repo público de instaladores (no toca `main`, de donde la app busca las actualizaciones). Gratis y prendida aunque la PC de Gonza esté apagada. Si se compra un dominio, se apunta ahí. Se publica con `scripts/publicar-web.sh`.
+- **Qué tiene:** el mismo diseño que la app (D-24); el botón detecta Windows o Linux y baja el instalador de la última versión (API de GitHub; si falla, lleva a la página de la versión); el aviso de Windows explicado; FUSE 2 para el AppImage; qué ve el grupo de tus datos; "no afiliado a Valve ni a Steam".
+- **Decisión de Gonza:** QuéJugamos es **gratis siempre**, y la página lo dice.
+- **Clips en vez de GIFs:** MP4 grabados de la app real con datos de demo (juegos, portadas y precios reales; jugadores inventados), con un cursor que sigue al mouse de verdad (`desktop/e2e/capture`, ver `web/README.md`). Pesan mucho menos que un GIF y se ven nítidos.
+- **El link de invitación** (`/unirme/...`) lleva a quien no tiene la app a esta página.
