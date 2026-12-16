@@ -607,3 +607,36 @@ pre {
     padding: 24px;
   }
 }
+
+/* ---------- Páginas de texto (privacidad) ---------- */
+.legal-page {
+  max-width: 760px;
+  padding: 72px 0 0;
+}
+.legal-page .updated {
+  margin: 14px 0 32px;
+  color: var(--ink-3);
+  font-size: 15px;
+}
+.legal-page h2 {
+  margin: 40px 0 0;
+  font: 700 24px/1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+.legal-page p,
+.legal-page li {
+  color: var(--ink-2);
+}
+.legal-page strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.legal-page ul {
+  padding-left: 20px;
+}
+.legal-page li + li {
+  margin-top: 8px;
+}
+.legal-page a {
+  color: var(--lime);
+}

@@ -44,6 +44,9 @@ appx:
   languages:
     - es-AR
   showNameOnTiles: false
+  # Windows 10 1809 en adelante (lo que soporta Electron); probada en Windows 11 24H2.
+  minVersion: 10.0.17763.0
+  maxVersionTested: 10.0.26100.0
 nsis:
   oneClick: true
   perMachine: false
