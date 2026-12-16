@@ -31,7 +31,7 @@ public class InvitePageController {
     private final String downloadUrl;
 
     public InvitePageController(
-            @Value("${quejugamos.invites.download-url:https://github.com/Gonzxxr/quejugamos-releases/releases/latest}")
+            @Value("${quejugamos.invites.download-url:https://gonzxxr.github.io/quejugamos-releases/#descargar}")
             String downloadUrl) {
         this.downloadUrl = downloadUrl;
     }

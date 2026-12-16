@@ -26,7 +26,7 @@ class InvitePageTest extends IntegrationTestBase {
         String html = page("/unirme/abc234?de=7");
 
         assertThat(html).contains("href=\"quejugamos://join/ABC234?de=7\"");
-        assertThat(html).contains("https://github.com/Gonzxxr/quejugamos-releases/releases/latest");
+        assertThat(html).contains("https://gonzxxr.github.io/quejugamos-releases/#descargar");
         assertThat(html).contains("ABC234");
     }
 
