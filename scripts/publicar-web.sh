@@ -19,7 +19,7 @@ if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
 else
   git checkout -q --orphan gh-pages
 fi
-git rm -rq --ignore-unmatch . >/dev/null
+git rm -rqf --ignore-unmatch . >/dev/null
 cd "$ROOT"
 # Todo menos el README (es para el repo, no para la página).
 rsync -a --exclude README.md web/ "$WORK/site/"
