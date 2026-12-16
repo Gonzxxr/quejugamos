@@ -10,7 +10,6 @@ import { startFakeBackend, type FakeBackend } from '../fakeBackend'
  */
 const OUT = join(import.meta.dirname, 'out')
 const FIXTURES = join(import.meta.dirname, 'fixtures')
-const SIZE = { width: 1240, height: 820 }
 
 async function launch(backend: FakeBackend, name: string): Promise<{ app: ElectronApplication; win: Page; start: () => void; save: () => Promise<void> }> {
   const dir = join(OUT, name)
