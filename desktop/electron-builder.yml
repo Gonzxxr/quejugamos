@@ -6,6 +6,12 @@ executableName: quejugamos
 directories:
   output: dist
   buildResources: build
+# Los links de invitación (quejugamos://join/CODIGO, D-27) abren la app: en Windows se registra al instalar y en Linux
+# queda en el .desktop (el AppImage solo lo registra si el escritorio lo integra, por ejemplo con AppImageLauncher).
+protocols:
+  name: QuéJugamos
+  schemes:
+    - quejugamos
 files:
   - out/**/*
   - package.json

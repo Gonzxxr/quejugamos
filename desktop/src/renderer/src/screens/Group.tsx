@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Copy, Gamepad2, LogOut, Plus, ShieldCheck, Users, WifiOff } from 'lucide-react'
+import { Check, Copy, Gamepad2, Link2, LogOut, Plus, ShieldCheck, Users, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ApiError, RecommendationItem, RecommendationResult, Room } from '@shared/api'
 import { Avatar } from '../components/Avatar'
@@ -24,10 +24,12 @@ const MAX_MEMBERS = 8
 
 type Screen = { kind: 'loading' } | { kind: 'offline'; error: ApiError } | { kind: 'lobby' } | { kind: 'room'; room: Room }
 
-/** @param pollMs cada cuánto consultar la sala (los tests usan menos para no esperar 3 s) */
-export function Group({ pollMs = ROOM_POLL_MS }: { pollMs?: number } = {}) {
+/**
+ * @param pollMs cada cuánto consultar la sala (los tests usan menos para no esperar 3 s)
+ * @param initialRoom una sala a la que se acaba de entrar (por una invitación): se muestra directo, sin buscarla. */
+export function Group({ pollMs = ROOM_POLL_MS, initialRoom }: { pollMs?: number; initialRoom?: Room } = {}) {
   const { onApiError } = useSession()
-  const [screen, setScreen] = useState<Screen>({ kind: 'loading' })
+  const [screen, setScreen] = useState<Screen>(initialRoom ? { kind: 'room', room: initialRoom } : { kind: 'loading' })
 
   const load = useCallback(async () => {
     setScreen({ kind: 'loading' })
@@ -40,8 +42,8 @@ export function Group({ pollMs = ROOM_POLL_MS }: { pollMs?: number } = {}) {
   }, [onApiError])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    if (!initialRoom) void load()
+  }, [load, initialRoom])
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -437,11 +439,11 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
 }
 
 function CodeCard({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    if (await api().copyRoomCode(code)) {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null)
+  async function copy(what: 'code' | 'link') {
+    if (await (what === 'code' ? api().copyRoomCode(code) : api().copyInviteLink(code))) {
+      setCopied(what)
+      setTimeout(() => setCopied(null), 1800)
     }
   }
   return (
@@ -452,9 +454,14 @@ function CodeCard({ code }: { code: string }) {
           <span key={i}>{c}</span>
         ))}
       </span>
-      <Button variant="secondary" onClick={() => void copy()} icon={copied ? <Check /> : <Copy />} aria-live="polite">
-        {copied ? 'Copiado' : 'Copiar'}
-      </Button>
+      <div className="code-card-actions">
+        <Button variant="secondary" onClick={() => void copy('code')} icon={copied === 'code' ? <Check /> : <Copy />} aria-live="polite">
+          {copied === 'code' ? 'Copiado' : 'Copiar'}
+        </Button>
+        <Button variant="primary" onClick={() => void copy('link')} icon={copied === 'link' ? <Check /> : <Link2 />} aria-live="polite">
+          {copied === 'link' ? 'Link copiado' : 'Copiar link'}
+        </Button>
+      </div>
     </div>
   )
 }

@@ -43,7 +43,7 @@ public class RoomController {
 
     @PostMapping("/join")
     public RoomView join(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody JoinRoom body) {
-        return rooms.join(userId(jwt), body.code());
+        return rooms.join(userId(jwt), body.code(), body.invitedBy());
     }
 
     @GetMapping("/{id}")
@@ -92,6 +92,7 @@ public class RoomController {
         return Long.parseLong(jwt.getSubject());
     }
 
-    public record JoinRoom(@NotBlank @Size(max = 16) String code) {
+    /** invitedBy: quien compartio el link (opcional, D-27). */
+    public record JoinRoom(@NotBlank @Size(max = 16) String code, @Positive Long invitedBy) {
     }
 }

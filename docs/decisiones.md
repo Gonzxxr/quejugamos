@@ -229,3 +229,17 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Métricas (solo administradores):** cuántos dijeron cada cosa sobre los que respondieron, los motivos de los que no llegaron de más a menos, y cuántos prefirieron no decir. Pocos números: tarjetas y tabla, sin gráfico.
 - **La ventana suma tres funciones** (`pendingFeedback`, `answerFeedback`, `snoozeFeedback`): solo ids numéricos y respuestas de una lista cerrada; el proceso principal descarta lo demás sin llamar al backend.
 - **Fuera de esta versión:** avisos fuera de la app y una vista de "al grupo le gustó" (las respuestas se guardan por persona).
+
+## D-27: Invitaciones por link, y anotar quién trajo a quién
+- **Fecha:** 16 dic 2026 · **Estado:** vigente (primera parte: el link; falta la invitación en vivo dentro de la app)
+- **Pedido de Gonza:** que invitar sea parte de la app y no pasarse un código a mano; si no se puede, un link. Más adelante, algún beneficio según cuánta gente trajo cada uno.
+- **El link:** `https://<backend público>/unirme/K7M2QX?de=7`. La página la sirve el backend, sin sesión y **sin consultar la base**: con un código bien formado arma el botón "Abrir en QuéJugamos" (`quejugamos://join/K7M2QX?de=7`) y el link al instalador (`releases/latest` del repo público). Nunca dice si la sala existe (no sirve para averiguar qué salas hay); eso lo valida la app al intentar entrar. En la página solo entra lo que pasó un filtro estricto (seis caracteres del alfabeto de los códigos y un número), más una política que prohíbe scripts.
+- **Quien no tiene la app:** instala, inicia sesión y **vuelve a tocar el botón** (o abre la app y escribe el código, que la página le muestra). El link no sobrevive a la instalación: no hay forma confiable de arrastrarlo, y prometerlo sería mentir.
+- **La app:** registra `quejugamos://` (Windows al instalar; Linux en el `.desktop`) y toma el link de los argumentos o de `second-instance`. **Nunca entra sola:** muestra una hoja "Te invitaron a una sala" con el aviso de D-11 (el grupo ve tus horas) y "Entrar a la sala" / "Ahora no". Si el link llega antes del login, espera. Si la sala venció o está llena, lo dice y deja cerrar.
+- **Seguridad del link entrante:** el proceso principal lo acepta solo si es exactamente `quejugamos://join/<código válido>[?de=<entero>]`; cualquier otra cosa (otro esquema, otra ruta, parámetros extra, números enormes) se descarta. La ventana recibe un código y un número ya revisados. "Copiar link" lo arma el proceso principal con su dirección y mi id.
+- **Quién trajo a quién (V14), solo se anota:**
+  - `room_member.invited_by`: quién compartió el link con el que entró ese integrante. Solo se toma si esa persona **ya está en la sala** y no es la misma que entra; si no, se ignora sin error.
+  - `app_user.referred_by` / `referred_at`: quién trajo a la cuenta. Una sola vez, en la **primera sala a la que entra** una cuenta **de la última semana**, y no cambia después. Una cuenta vieja o que ya usó salas no cuenta como traída.
+  - Escribir el código a mano no anota a nadie.
+- **Todavía no hay ningún beneficio.** Qué se da y cuándo se cuenta (registrados, o los que siguen usando la app) se decide cuando se defina el beneficio. Ojo al decidirlo: el login es solo con Steam, lo que dificulta inflar el número, pero no lo impide.
+- **Fuera de esta parte:** la lista "Gente para invitar" (con quienes compartiste sala y amigos de Steam con la lista pública) y el cartel en vivo; es el paso 2.

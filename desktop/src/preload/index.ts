@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { Channels, Events, type QueJugamosApi, type UpdateState } from '../shared/api'
+import { Channels, Events, type Invite, type QueJugamosApi, type UpdateState } from '../shared/api'
 
 // Lista cerrada: la ventana no recibe ipcRenderer ni nada genérico, solo estas funciones.
 const api: QueJugamosApi = {
@@ -13,13 +13,16 @@ const api: QueJugamosApi = {
   recommendations: (filters, limit) => ipcRenderer.invoke(Channels.recommendations, filters, limit),
   myRooms: () => ipcRenderer.invoke(Channels.myRooms),
   createRoom: () => ipcRenderer.invoke(Channels.createRoom),
-  joinRoom: (code) => ipcRenderer.invoke(Channels.joinRoom, code),
+  joinRoom: (code, invitedBy) => ipcRenderer.invoke(Channels.joinRoom, code, invitedBy),
   room: (roomId) => ipcRenderer.invoke(Channels.room, roomId),
   leaveRoom: (roomId) => ipcRenderer.invoke(Channels.leaveRoom, roomId),
   roomRecommendations: (roomId, filters, limit) => ipcRenderer.invoke(Channels.roomRecommendations, roomId, filters, limit),
   latestRoomRecommendation: (roomId) => ipcRenderer.invoke(Channels.latestRoomRecommendation, roomId),
   chooseGame: (roomId, recommendationId, gameId) => ipcRenderer.invoke(Channels.chooseGame, roomId, recommendationId, gameId),
   copyRoomCode: (code) => ipcRenderer.invoke(Channels.copyRoomCode, code),
+  copyInviteLink: (code) => ipcRenderer.invoke(Channels.copyInviteLink, code),
+  pendingInvite: () => ipcRenderer.invoke(Channels.pendingInvite),
+  dismissInvite: () => ipcRenderer.invoke(Channels.dismissInvite),
   localSystem: () => ipcRenderer.invoke(Channels.localSystem),
   myHardware: () => ipcRenderer.invoke(Channels.myHardware),
   saveHardware: (input) => ipcRenderer.invoke(Channels.saveHardware, input),
@@ -38,6 +41,11 @@ const api: QueJugamosApi = {
     const handler = (_event: unknown, state: UpdateState) => listener(state)
     ipcRenderer.on(Events.updateStatus, handler)
     return () => ipcRenderer.removeListener(Events.updateStatus, handler)
+  },
+  onInvite: (listener) => {
+    const handler = (_event: unknown, invite: Invite) => listener(invite)
+    ipcRenderer.on(Events.invite, handler)
+    return () => ipcRenderer.removeListener(Events.invite, handler)
   }
 }
 

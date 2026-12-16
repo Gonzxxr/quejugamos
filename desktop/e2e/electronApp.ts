@@ -5,9 +5,10 @@ import { join } from 'node:path'
  * Abre la app compilada contra el backend falso. El navegador del sistema se reemplaza por un fetch desde
  * el proceso principal, que sigue la redirección del login hasta el loopback de la app.
  */
-export async function launchApp(apiUrl: string): Promise<ElectronApplication> {
+export async function launchApp(apiUrl: string, extraArgs: string[] = []): Promise<ElectronApplication> {
   const app = await electron.launch({
-    args: [join(import.meta.dirname, '..')],
+    // extraArgs: lo que el sistema le pasa a la app al abrir un link (quejugamos://join/...).
+    args: [join(import.meta.dirname, '..'), ...extraArgs],
     env: { ...process.env, QJ_API_URL: apiUrl, ELECTRON_RENDERER_URL: '' }
   })
   await app.evaluate(({ shell }, api) => {

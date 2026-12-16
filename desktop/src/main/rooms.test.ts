@@ -38,6 +38,20 @@ describe('salas en AppService', () => {
     expect(backend.requests.at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/rooms/join', body: { code: 'K7M2QX' } })
   })
 
+  it('entrar desde una invitación manda también quien compartió el link', async () => {
+    const s = await service()
+    await s.joinRoom('k7m2qx', 7)
+    expect(backend.requests.at(-1)).toMatchObject({ path: '/api/v1/rooms/join', body: { code: 'K7M2QX', invitedBy: 7 } })
+  })
+
+  it('un "quien invita" que no es un id válido se ignora y se entra igual', async () => {
+    const s = await service()
+    for (const bad of [0, -3, 1.5, Number.NaN, '7' as unknown as number, null, undefined]) {
+      await s.joinRoom('k7m2qx', bad)
+      expect(backend.requests.at(-1)?.body, String(bad)).toEqual({ code: 'K7M2QX' })
+    }
+  })
+
   it('un código inválido no llega al backend', async () => {
     const s = await service()
     expect((await s.joinRoom('hola')).ok).toBe(false)
@@ -111,5 +125,58 @@ describe('Ver en Steam', () => {
 describe('recommendationBody', () => {
   it('sin filtros es un cuerpo vacío', () => {
     expect(recommendationBody({ mode: 'ANY', freeOnly: false, maxPriceArs: null })).toEqual({})
+  })
+})
+
+describe('link de invitación', () => {
+  async function withMe(copied: string[], me: number | null) {
+    backend = await fakeBackend((req, res) => {
+      if (req.path === '/api/v1/auth/refresh') return json(res, 200, { accessToken: 'a', refreshToken: 'r', expiresInSeconds: 900 })
+      if (req.path === '/api/v1/me') return me === null ? json(res, 500, {}) : json(res, 200, { id: me, displayName: 'Gonza', avatarUrl: null, accounts: [] })
+      json(res, 200, { ok: true })
+    })
+    const session = new Session(backend.url, new TokenStore(memoryBox(), tempFile()))
+    await session.adopt({ accessToken: 'a', refreshToken: 'r', expiresInSeconds: 900 })
+    return new AppService(session, { apiUrl: backend.url, openExternal: async () => {} }, () => true, () => {}, (t) => copied.push(t))
+  }
+
+  it('lo arma el proceso principal con la dirección del backend y mi id', async () => {
+    const copied: string[] = []
+    const s = await withMe(copied, 7)
+
+    expect(await s.copyInviteLink('k7m 2qx')).toBe(true)
+
+    expect(copied).toEqual([`${backend.url}/unirme/K7M2QX?de=7`])
+  })
+
+  it('si no se puede saber quién soy, el link sale igual, sin quien invita', async () => {
+    const copied: string[] = []
+    const s = await withMe(copied, null)
+
+    expect(await s.copyInviteLink('K7M2QX')).toBe(true)
+
+    expect(copied).toEqual([`${backend.url}/unirme/K7M2QX`])
+  })
+
+  it('no copia nada que no tenga forma de código', async () => {
+    const copied: string[] = []
+    const s = await withMe(copied, 7)
+
+    expect(await s.copyInviteLink('../../etc/passwd')).toBe(false)
+    expect(await s.copyInviteLink('K7M2QO')).toBe(false)
+
+    expect(copied).toEqual([])
+  })
+
+  it('la invitación pendiente se lee y se descarta por el servicio', async () => {
+    const pending = { code: 'K7M2QX', invitedBy: 7 as number | null }
+    const holder = { pending: pending as typeof pending | null, dismiss: () => { holder.pending = null } }
+    backend = await fakeBackend((_req, res) => json(res, 200, {}))
+    const session = new Session(backend.url, new TokenStore(memoryBox(), tempFile()))
+    const s = new AppService(session, { apiUrl: backend.url, openExternal: async () => {} }, () => true, () => {}, () => {}, undefined, undefined, undefined, holder)
+
+    expect(await s.pendingInvite()).toEqual(pending)
+    await s.dismissInvite()
+    expect(await s.pendingInvite()).toBeNull()
   })
 })

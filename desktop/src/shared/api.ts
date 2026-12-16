@@ -24,6 +24,12 @@ export interface LinkedAccount {
   lastSyncedAt: string | null
 }
 
+/** Una invitación a una sala que llegó por un link (D-27). `invitedBy`: quien compartió el link, si lo dice. */
+export interface Invite {
+  code: string
+  invitedBy: number | null
+}
+
 export interface Me {
   id: number
   displayName: string
@@ -254,8 +260,11 @@ export interface QueJugamosApi {
   /** Salas abiertas en las que estoy (para volver a la sala al abrir la app). */
   myRooms(): Promise<Result<Room[]>>
   createRoom(): Promise<Result<Room>>
-  /** `code`: 6 caracteres; mayúsculas o minúsculas, con o sin espacios. */
-  joinRoom(code: string): Promise<Result<Room>>
+  /**
+   * `code`: 6 caracteres; mayúsculas o minúsculas, con o sin espacios. `invitedBy`: quien compartió el link, cuando
+   * se entra desde una invitación (D-27).
+   */
+  joinRoom(code: string, invitedBy?: number | null): Promise<Result<Room>>
   room(roomId: number): Promise<Result<Room>>
   leaveRoom(roomId: number): Promise<Result<void>>
   /** Pide recomendaciones para todos los de la sala; pasan a ser "la última" que ven todos. */
@@ -266,6 +275,11 @@ export interface QueJugamosApi {
   chooseGame(roomId: number, recommendationId: number, gameId: number): Promise<Result<Room>>
   /** Copia el código de la sala (lo hace el proceso principal: la ventana no tiene permiso de portapapeles). */
   copyRoomCode(code: string): Promise<boolean>
+  /** Copia el link de invitación de la sala, con mi id para que se sepa quién invitó (D-27). */
+  copyInviteLink(code: string): Promise<boolean>
+  /** La invitación que llegó por un link y todavía no se aceptó ni se descartó. */
+  pendingInvite(): Promise<Invite | null>
+  dismissInvite(): Promise<void>
 
   // --- Mi PC (solo con permiso) ---
   /** Procesador, RAM y fabricantes de placas, leídos localmente. No manda nada. */
@@ -298,10 +312,12 @@ export interface QueJugamosApi {
   installUpdate(): Promise<void>
   /** Avisos del proceso principal cuando cambia el estado. Devuelve cómo dejar de escuchar. */
   onUpdateStatus(listener: (state: UpdateState) => void): () => void
+  /** Avisa cuando llega una invitación con la app ya abierta. Devuelve cómo dejar de escuchar. */
+  onInvite(listener: (invite: Invite) => void): () => void
 }
 
 /** Lo que implementa el proceso principal: todo menos las suscripciones a eventos, que arma el preload. */
-export type MainApi = Omit<QueJugamosApi, 'onUpdateStatus'>
+export type MainApi = Omit<QueJugamosApi, 'onUpdateStatus' | 'onInvite'>
 
 /** Nombres de los canales IPC. Un canal por función, nada genérico. */
 export const Channels = {
@@ -322,6 +338,9 @@ export const Channels = {
   latestRoomRecommendation: 'qj:latest-room-recommendation',
   chooseGame: 'qj:choose-game',
   copyRoomCode: 'qj:copy-room-code',
+  copyInviteLink: 'qj:copy-invite-link',
+  pendingInvite: 'qj:pending-invite',
+  dismissInvite: 'qj:dismiss-invite',
   localSystem: 'qj:local-system',
   myHardware: 'qj:my-hardware',
   saveHardware: 'qj:save-hardware',
@@ -339,5 +358,6 @@ export const Channels = {
 
 /** Avisos del proceso principal a la ventana (no son pedidos). */
 export const Events = {
-  updateStatus: 'qj:event-update-status'
+  updateStatus: 'qj:event-update-status',
+  invite: 'qj:event-invite'
 } as const

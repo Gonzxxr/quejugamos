@@ -87,6 +87,9 @@ export type FakeApi = Record<keyof QueJugamosApi, Mock>
 /** Para simular avisos de actualización desde el proceso principal en los tests. */
 export const updateListeners: ((s: unknown) => void)[] = []
 
+/** Para simular una invitación que llega con la app abierta. */
+export const inviteListeners: ((i: unknown) => void)[] = []
+
 export function installApi(over: Partial<FakeApi> = {}): FakeApi {
   const api: FakeApi = {
     session: vi.fn().mockResolvedValue(ok(ME)),
@@ -106,6 +109,10 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     latestRoomRecommendation: vi.fn().mockResolvedValue(ok(result([rec(1, 'Brotato'), rec(2, 'Risk of Rain Returns'), rec(3, 'Deep Rock Galactic')]))),
     chooseGame: vi.fn().mockResolvedValue(ok(room())),
     copyRoomCode: vi.fn().mockResolvedValue(true),
+    copyInviteLink: vi.fn().mockResolvedValue(true),
+    // Sin invitación pendiente por defecto: los tests que la quieren la configuran.
+    pendingInvite: vi.fn().mockResolvedValue(null),
+    dismissInvite: vi.fn().mockResolvedValue(undefined),
     localSystem: vi.fn().mockResolvedValue({ cpu: 'AMD Ryzen 5 5500', ramMb: 16384, gpuVendors: ['AMD'] }),
     myHardware: vi.fn().mockResolvedValue(ok(null)),
     saveHardware: vi.fn().mockResolvedValue(ok(PC)),
@@ -126,6 +133,10 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     onUpdateStatus: vi.fn((listener: (s: unknown) => void) => {
       updateListeners.push(listener)
       return () => updateListeners.splice(updateListeners.indexOf(listener), 1)
+    }),
+    onInvite: vi.fn((listener: (i: unknown) => void) => {
+      inviteListeners.push(listener)
+      return () => inviteListeners.splice(inviteListeners.indexOf(listener), 1)
     }),
     gpuCatalog: vi.fn().mockResolvedValue(ok([
       { tier: 8, vendor: 'NVIDIA', name: 'GeForce GTX 980/1060/1650 Super/1660' },

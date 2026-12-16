@@ -6,6 +6,7 @@ import { Session } from './api/session'
 import { AppService } from './app'
 import { TokenStore } from './auth/tokenStore'
 import { apiUrl } from './config'
+import { INVITE_PROTOCOL, Invites } from './invites'
 import { Updates } from './updater'
 import { installedRamMb } from './ramRound'
 
@@ -18,6 +19,19 @@ if (process.platform === 'linux' && !app.commandLine.hasSwitch('password-store')
   app.commandLine.appendSwitch('password-store', 'gnome-libsecret')
 }
 let win: BrowserWindow | null = null
+
+/** Trae la ventana al frente (por ejemplo, cuando llega una invitación desde el navegador). */
+function showWindow() {
+  if (win?.isMinimized()) win.restore()
+  win?.show()
+  win?.focus()
+}
+
+// Las invitaciones llegan como quejugamos://join/CODIGO. Se guarda la última: puede llegar antes de iniciar sesión.
+const invites = new Invites((invite) => {
+  win?.webContents.send(Events.invite, invite)
+  showWindow()
+})
 
 function createWindow(): BrowserWindow {
   const w = new BrowserWindow({
@@ -112,10 +126,18 @@ async function openInBrowser(url: string) {
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (win?.isMinimized()) win.restore()
-    win?.focus()
+  // Windows y Linux abren una segunda copia con el link en los argumentos; esa copia se cierra sola y avisa a esta.
+  app.on('second-instance', (_event, argv) => {
+    if (!invites.receiveFromArgv(argv)) showWindow()
   })
+  // macOS entrega el link con este evento.
+  app.on('open-url', (event, url) => {
+    event.preventDefault()
+    invites.receive(url)
+  })
+  // Solo en la app instalada: en desarrollo el protocolo apuntaría al ejecutable de Electron a secas.
+  if (app.isPackaged) app.setAsDefaultProtocolClient(INVITE_PROTOCOL)
+  invites.receiveFromArgv(process.argv)
 
   void app.whenReady().then(async () => {
     lockDown()
@@ -146,7 +168,8 @@ if (!app.requestSingleInstanceLock()) {
       (text) => clipboard.writeText(text),
       readLocalSystem,
       updates,
-      openSteamStore
+      openSteamStore,
+      invites
     )
     registerIpc(service)
     win = createWindow()

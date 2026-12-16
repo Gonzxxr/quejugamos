@@ -25,6 +25,8 @@ export async function startFakeBackend(
   let latest: null | { result: { id: number; items: { gameId: number; name: string }[] }; requestedBy: string; createdAt: string; chosen: Chosen | null } = null
   let nextRecId = 100
   const openedGames: number[] = []
+  /** Los cuerpos con los que la app pidió entrar a una sala (D-27: el código y quien compartió el link). */
+  const joinBodies: Record<string, unknown>[] = []
   // --- "¿Les gustó?" (D-26): sin pregunta hasta que el test la pida ---
   let pendingFeedback: null | Record<string, unknown> = null
   const feedbackAnswers: { gameId: number; answer: string }[] = []
@@ -148,6 +150,7 @@ export async function startFakeBackend(
       return send(201, roomView())
     }
     if (url.pathname === '/api/v1/rooms/join') {
+      joinBodies.push(body)
       if (String(body['code']) !== 'K7M2QX') return send(404, { detail: 'Sala con código no encontrado' })
       room = { id: 7, code: 'K7M2QX', ownerId: FRIEND.userId, expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(), members: [FRIEND, ME], polls: 0 }
       return send(200, roomView())
@@ -206,6 +209,7 @@ export async function startFakeBackend(
     url: `http://127.0.0.1:${port}`,
     calls,
     openedGames,
+    joinBodies,
     feedbackAnswers,
     snoozedGames,
     /** Para las pruebas: que la próxima vez que se abra la app haya una pregunta de "¿Les gustó?". */

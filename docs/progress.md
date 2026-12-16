@@ -1,5 +1,23 @@
 # Progreso
 
+## 16 dic 2026: invitaciones por link (D-27, paso 1)
+
+**Hecho**
+- **Backend:** página pública `/unirme/<código>?de=<id>` (sin sesión, sin consultar la base, con política que prohíbe scripts) y `POST /rooms/join` acepta `invitedBy`. Migración **V14**: `room_member.invited_by` y `app_user.referred_by`/`referred_at`. Solo se anota; no hay ningún beneficio.
+- **App:** registra `quejugamos://`, toma el link de los argumentos o de una segunda copia y muestra la hoja **"Te invitaron a una sala"** con el aviso de las horas (nunca entra sola). Si llega antes del login, espera. En la sala, botón **"Copiar link"** junto al de copiar el código.
+
+**Verificación**
+- Backend: **574 tests** (15 nuevos): se anota quién invitó y quién trajo la cuenta; un invitador que no está en la sala, uno mismo o un id inexistente se ignoran; solo cuenta la primera sala, y solo en cuentas de la última semana; la página no copia nada raro (código o `de` con HTML) y no cambia según exista la sala. Se rompió a propósito la regla "el invitador tiene que estar en la sala" y el test lo detectó.
+- Escritorio: **173 tests** y **15 pruebas de punta a punta** (4 nuevas con Electron real: abrir con el link, esperar el login, preguntar y entrar; un link que llega con la app abierta; argumentos que no son invitación; "Copiar link"). Se miró la captura de la hoja y de la sala.
+
+**Qué NO se verificó**
+- **El protocolo `quejugamos://` en un sistema real.** Las pruebas le pasan el link a la app como lo haría el sistema, pero no se probó que Windows ni Linux lo abran al tocar un link en el navegador. En Windows se registra al instalar (no hay uno a mano). En Linux, el AppImage solo lo registra si el escritorio lo integra (por ejemplo con AppImageLauncher); sin eso, el botón de la página no abre la app y queda escribir el código.
+- Tocar el link desde WhatsApp (los esquemas propios no son links tocables ahí; por eso el link compartido es `https://`).
+
+**Pendiente**
+- Publicar la versión con esto (la app instalada no tiene ni el botón ni la hoja).
+- Paso 2: lista "Gente para invitar" y cartel de invitación en vivo.
+
 ## 16 dic 2026: app v0.5.0 publicada
 
 - **Publicada la v0.5.0** con "¿Les gustó?" (D-26): https://github.com/Gonzxxr/quejugamos-releases/releases/tag/v0.5.0. Con `scripts/publicar-version.sh`: tag `desktop-v0.5.0`, GitHub Actions (tipos, tests e instaladores) y release con el `.exe` de Windows, el AppImage de Linux y los `latest*.yml` de la autoactualización.

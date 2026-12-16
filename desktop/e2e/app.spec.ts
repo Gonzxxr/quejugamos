@@ -75,10 +75,13 @@ test('la ventana no tiene acceso a Node ni a los tokens', async () => {
   expect(exposed.process).toBe('undefined')
   // Lista explícita a propósito: sumar una función a la ventana tiene que ser una decisión revisada.
   // D-26 sumó pendingFeedback, answerFeedback y snoozeFeedback: solo ids numéricos y respuestas de una lista cerrada.
+  // D-27 sumó copyInviteLink, pendingInvite, dismissInvite y onInvite: el link lo arma el proceso principal y el que
+  // llega de afuera se valida ahí; la ventana solo recibe un código y un número ya revisados.
   expect(exposed.apiKeys).toEqual([
-    'adminMetrics', 'answerFeedback', 'cancelLogin', 'chooseGame', 'copyRoomCode', 'createRoom', 'forgetHardware',
-    'gpuCatalog', 'installUpdate', 'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem',
-    'login', 'logout', 'myHardware', 'myRooms', 'onUpdateStatus', 'openGame', 'pendingFeedback', 'recommendations',
+    'adminMetrics', 'answerFeedback', 'cancelLogin', 'chooseGame', 'copyInviteLink', 'copyRoomCode', 'createRoom',
+    'dismissInvite', 'forgetHardware', 'gpuCatalog', 'installUpdate', 'joinRoom', 'latestRoomRecommendation',
+    'leaveRoom', 'library', 'localSystem', 'login', 'logout', 'myHardware', 'myRooms', 'onInvite', 'onUpdateStatus',
+    'openGame', 'pendingFeedback', 'pendingInvite', 'recommendations',
     'room', 'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'snoozeFeedback', 'styles',
     'syncLibrary', 'updateStatus'
   ])

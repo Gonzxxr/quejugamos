@@ -57,6 +57,15 @@ public class RoomService {
      */
     @Transactional
     public RoomView join(long userId, String rawCode) {
+        return join(userId, rawCode, null);
+    }
+
+    /**
+     * Igual que {@link #join(long, String)}, con quien compartio el link (D-27). Ese dato solo se toma si es alguien
+     * que ya esta en la sala y no es el mismo que entra: de lo contrario se ignora, sin error.
+     */
+    @Transactional
+    public RoomView join(long userId, String rawCode, Long invitedBy) {
         String failKey = "roomjoin:fail:" + userId;
         String fails = redis.opsForValue().get(failKey);
         if (fails != null && Integer.parseInt(fails) >= MAX_FAILED_JOINS) {
@@ -82,9 +91,24 @@ public class RoomService {
             if (members >= MAX_MEMBERS) {
                 throw new ConflictException("La sala está llena (máximo " + MAX_MEMBERS + ")");
             }
-            jdbc.sql("INSERT INTO room_member (room_id, user_id) VALUES (:r, :u)").param("r", roomId).param("u", userId).update();
+            boolean firstRoom = !jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_member WHERE user_id = :u)")
+                    .param("u", userId).query(Boolean.class).single();
+            Long inviter = invitedBy != null && invitedBy != userId && isMember(roomId, invitedBy) ? invitedBy : null;
+            jdbc.sql("INSERT INTO room_member (room_id, user_id, invited_by) VALUES (:r, :u, :i)")
+                    .param("r", roomId).param("u", userId).param("i", inviter).update();
+            if (inviter != null && firstRoom) {
+                markReferred(userId, inviter);
+            }
         }
         return view(roomId, userId);
+    }
+
+    /** Anota quien trajo a una cuenta nueva: solo la primera vez y solo si la cuenta es de la ultima semana. */
+    private void markReferred(long userId, long inviter) {
+        jdbc.sql("""
+                UPDATE app_user SET referred_by = :i, referred_at = now()
+                WHERE id = :u AND referred_by IS NULL AND created_at > now() - interval '7 days'
+                """).param("u", userId).param("i", inviter).update();
     }
 
     @Transactional(readOnly = true)

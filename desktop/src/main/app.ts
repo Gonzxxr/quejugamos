@@ -4,6 +4,7 @@ import type {
   FeedbackAnswer,
   GpuOption,
   HardwareInput,
+  Invite,
   LibraryItem,
   LocalSystem,
   PcHardware,
@@ -21,6 +22,7 @@ import type {
 } from '../shared/api'
 import type { Session } from './api/session'
 import { loginWithSteam, type LoginDeps } from './auth/login'
+import type { Invites } from './invites'
 
 /**
  * Implementación de `window.api` en el proceso principal, sin depender de Electron (se prueba con un backend falso).
@@ -41,7 +43,8 @@ export class AppService implements MainApi {
       current: () => ({ kind: 'idle', currentVersion: '0.0.0', enabled: false }),
       install: () => {}
     },
-    private readonly openSteam: (appId: string) => Promise<void> = async () => {}
+    private readonly openSteam: (appId: string) => Promise<void> = async () => {},
+    private readonly invites: Pick<Invites, 'pending' | 'dismiss'> = { pending: null, dismiss: () => {} }
   ) {}
 
   /**
@@ -122,10 +125,11 @@ export class AppService implements MainApi {
 
   createRoom = (): Promise<Result<Room>> => this.http.post<Room>('/api/v1/rooms')
 
-  joinRoom = async (code: string): Promise<Result<Room>> => {
+  joinRoom = async (code: string, invitedBy?: number | null): Promise<Result<Room>> => {
     const normalized = normalizeRoomCode(code)
     if (!normalized) return invalid('El código tiene 6 letras y números.')
-    return this.http.post<Room>('/api/v1/rooms/join', { code: normalized })
+    // Quien compartió el link solo viaja si es un id válido; si no, se entra igual, sin anotar a nadie.
+    return this.http.post<Room>('/api/v1/rooms/join', isId(invitedBy) ? { code: normalized, invitedBy } : { code: normalized })
   }
 
   room = async (roomId: number): Promise<Result<Room>> =>
@@ -160,6 +164,21 @@ export class AppService implements MainApi {
     this.writeClipboard(normalized)
     return true
   }
+
+  /** El link de invitación lo arma el proceso principal con su dirección y mi id: la ventana solo pasa el código. */
+  copyInviteLink = async (code: string): Promise<boolean> => {
+    const normalized = normalizeRoomCode(code)
+    if (!normalized) return false
+    const me = await this.me()
+    const url = new URL(`/unirme/${normalized}`, this.loginDeps.apiUrl)
+    if (me.ok) url.searchParams.set('de', String(me.data.id))
+    this.writeClipboard(url.toString())
+    return true
+  }
+
+  pendingInvite = async (): Promise<Invite | null> => this.invites.pending
+
+  dismissInvite = async (): Promise<void> => this.invites.dismiss()
 
   // --- Mi PC ---
 

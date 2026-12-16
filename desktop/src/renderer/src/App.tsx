@@ -1,8 +1,9 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { ApiError, Me, PcHardware } from '@shared/api'
+import type { ApiError, Invite, Me, PcHardware, Room } from '@shared/api'
 import { Button } from './components/Button'
+import { InviteSheet } from './components/InviteSheet'
 import { PcSheet } from './components/PcSheet'
 import { UpdateBanner, useUpdates } from './components/UpdateBanner'
 import { Sidebar, type Route } from './components/Sidebar'
@@ -30,6 +31,10 @@ export function App() {
   const [pc, setPc] = useState<PcHardware | null | undefined>(undefined)
   const [pcSheet, setPcSheet] = useState(false)
   const updates = useUpdates()
+  /** Invitación que llegó por un link y espera respuesta (D-27). */
+  const [invite, setInvite] = useState<Invite | null>(null)
+  /** La sala a la que se entró desde una invitación: "Con amigos" abre directo ahí. */
+  const [joinedRoom, setJoinedRoom] = useState<Room | null>(null)
 
   const boot = useCallback(async () => {
     setAuth({ status: 'booting' })
@@ -48,6 +53,28 @@ export function App() {
     if (!signedIn) return setPc(undefined)
     void api().myHardware().then((r) => setPc(r.ok ? r.data : null))
   }, [signedIn])
+
+  // La invitación puede haber llegado antes de abrir la ventana (o antes de iniciar sesión): se pide al entrar, y
+  // las que lleguen después avisan solas.
+  useEffect(() => {
+    let alive = true
+    if (signedIn) void api().pendingInvite().then((i) => alive && i && setInvite(i))
+    const stop = api().onInvite((i) => setInvite(i))
+    return () => {
+      alive = false
+      stop()
+    }
+  }, [signedIn])
+
+  const dismissInvite = useCallback(() => {
+    setInvite(null)
+    void api().dismissInvite()
+  }, [])
+
+  const navigate = useCallback((next: Route) => {
+    setJoinedRoom(null)
+    setRoute(next)
+  }, [])
 
   const askForPc = useCallback(() => setPcSheet(true), [])
 
@@ -95,7 +122,7 @@ export function App() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={spring.smooth}
               >
-                <Sidebar me={auth.me} route={route} onNavigate={setRoute} onLogout={() => void logout()} version={updates?.currentVersion} />
+                <Sidebar me={auth.me} route={route} onNavigate={navigate} onLogout={() => void logout()} version={updates?.currentVersion} />
                 <main className="content">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -106,7 +133,7 @@ export function App() {
                       exit={{ opacity: 0, y: -6, transition: { duration: 0.14 } }}
                       transition={spring.smooth}
                     >
-                      {route === 'for-you' ? <Recommendations /> : route === 'group' ? <Group /> : route === 'pc' ? <MyPc /> : route === 'metrics' ? <Metrics /> : <Library />}
+                      {route === 'for-you' ? <Recommendations /> : route === 'group' ? <Group key={joinedRoom?.id ?? 'group'} initialRoom={joinedRoom ?? undefined} /> : route === 'pc' ? <MyPc /> : route === 'metrics' ? <Metrics /> : <Library />}
                     </motion.div>
                   </AnimatePresence>
                 </main>
@@ -114,6 +141,16 @@ export function App() {
             )}
           </AnimatePresence>
           <UpdateBanner state={updates} />
+          <InviteSheet
+            invite={auth.status === 'in' ? invite : null}
+            onApiError={onApiError}
+            onDismiss={dismissInvite}
+            onJoined={(room) => {
+              dismissInvite()
+              setJoinedRoom(room)
+              setRoute('group')
+            }}
+          />
           <PcSheet
             open={pcSheet && auth.status === 'in'}
             onClose={() => setPcSheet(false)}

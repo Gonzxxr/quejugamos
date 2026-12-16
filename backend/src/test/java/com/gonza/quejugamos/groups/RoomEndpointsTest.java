@@ -80,6 +80,93 @@ class RoomEndpointsTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.members[1].displayName").value("Juan"));
     }
 
+    private ResultActions joinInvitedBy(long userId, String code, Long invitedBy) throws Exception {
+        return mvc.perform(post("/api/v1/rooms/join").header("Authorization", bearer(userId))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + code + "\",\"invitedBy\":" + invitedBy + "}"));
+    }
+
+    private Long invitedBy(long roomUserId) {
+        return jdbc.queryForObject("SELECT invited_by FROM room_member WHERE user_id = ?", Long.class, roomUserId);
+    }
+
+    private Long referredBy(long userId) {
+        return jdbc.queryForObject("SELECT referred_by FROM app_user WHERE id = ?", Long.class, userId);
+    }
+
+    @Test
+    void joiningByLinkRecordsWhoInvitedAndWhoBroughtTheNewAccount() throws Exception {
+        String code = createRoom(gonza).get("code").asText();
+
+        joinInvitedBy(juan, code, gonza).andExpect(status().isOk());
+
+        assertThat(invitedBy(juan)).isEqualTo(gonza);
+        assertThat(referredBy(juan)).isEqualTo(gonza);
+        assertThat(jdbc.queryForObject("SELECT referred_at IS NOT NULL FROM app_user WHERE id = ?", Boolean.class, juan)).isTrue();
+    }
+
+    @Test
+    void typingTheCodeByHandRecordsNoInviter() throws Exception {
+        String code = createRoom(gonza).get("code").asText();
+
+        join(juan, code).andExpect(status().isOk());
+
+        assertThat(invitedBy(juan)).isNull();
+        assertThat(referredBy(juan)).isNull();
+    }
+
+    @Test
+    void anInviterWhoIsNotInTheRoomOrIsTheSamePersonIsIgnored() throws Exception {
+        String code = createRoom(gonza).get("code").asText();
+
+        // Pedro no esta en la sala: no puede figurar como quien invito.
+        joinInvitedBy(juan, code, pedro).andExpect(status().isOk());
+        // Y nadie se invita a si mismo.
+        joinInvitedBy(gonza, code, gonza).andExpect(status().isOk());
+        // Un id que no existe tampoco rompe nada.
+        joinInvitedBy(pedro, code, 999_999L).andExpect(status().isOk());
+
+        assertThat(invitedBy(juan)).isNull();
+        assertThat(referredBy(juan)).isNull();
+        assertThat(referredBy(pedro)).isNull();
+        assertThat(referredBy(gonza)).isNull();
+    }
+
+    @Test
+    void anAccountIsOnlyBroughtInOnceEvenIfItJoinsAnotherRoomLater() throws Exception {
+        String roomOfGonza = createRoom(gonza).get("code").asText();
+        String roomOfPedro = createRoom(pedro).get("code").asText();
+
+        joinInvitedBy(juan, roomOfGonza, gonza).andExpect(status().isOk());
+        joinInvitedBy(juan, roomOfPedro, pedro).andExpect(status().isOk());
+
+        assertThat(referredBy(juan)).isEqualTo(gonza);
+        // Pero cada entrada a una sala si anota quien compartio ese link.
+        assertThat(jdbc.queryForObject("SELECT invited_by FROM room_member m JOIN room r ON r.id = m.room_id WHERE m.user_id = ? AND r.owner_id = ?",
+                Long.class, juan, pedro)).isEqualTo(pedro);
+    }
+
+    @Test
+    void anOldAccountThatAlreadyUsedRoomsIsNotCountedAsBroughtIn() throws Exception {
+        String roomOfPedro = createRoom(pedro).get("code").asText();
+        join(juan, roomOfPedro).andExpect(status().isOk());
+        String roomOfGonza = createRoom(gonza).get("code").asText();
+
+        joinInvitedBy(juan, roomOfGonza, gonza).andExpect(status().isOk());
+
+        assertThat(referredBy(juan)).isNull();
+    }
+
+    @Test
+    void anAccountOlderThanAWeekIsNotCountedAsBroughtIn() throws Exception {
+        jdbc.update("UPDATE app_user SET created_at = now() - interval '8 days' WHERE id = ?", juan);
+        String code = createRoom(gonza).get("code").asText();
+
+        joinInvitedBy(juan, code, gonza).andExpect(status().isOk());
+
+        assertThat(referredBy(juan)).isNull();
+    }
+
     @Test
     void joiningTwiceDoesNotDuplicateTheMember() throws Exception {
         String code = createRoom(gonza).get("code").asText();

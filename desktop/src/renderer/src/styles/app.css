@@ -1123,6 +1123,17 @@
   color: var(--green);
 }
 
+.invite-code {
+  margin-top: var(--s-5);
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated-2);
+  color: var(--lime);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
 /* ---------- PC ---------- */
 .pc-cards {
   list-style: none;
@@ -1341,6 +1352,11 @@
   gap: var(--s-3);
   padding: var(--s-6);
   border-radius: var(--r-lg);
+}
+.code-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
 }
 .code-card-label {
   font-weight: 600;
