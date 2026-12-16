@@ -1,5 +1,15 @@
 # Progreso
 
+## 16 dic 2026: paquete para la Microsoft Store (QuéJugamos 0.6.0)
+
+- Cuenta individual creada y nombre **QuéJugamos** reservado en Partner Center. La identidad (`GonzaHidalgo.QuJugamos`, el `CN=` del editor y "Gonza Hidalgo") quedó en las variables del repo `APPX_*`.
+- El CI arma el `.appx` con esa identidad; se revisó el manifiesto (identidad, versión 0.6.0.0, Windows 10 1809 a 11 24H2, protocolo `quejugamos://`, 25 imágenes propias con `resources.pri`).
+- Política de privacidad publicada: https://gonzxxr.github.io/quejugamos-releases/privacidad.html (contacto quejugamos.off@gmail.com). Guía de la presentación, textos y capturas: `docs/microsoft-store.md` y `docs/store/`.
+- El paquete sale de `main`, que respecto del release 0.6.0 de GitHub solo suma apagar el actualizador propio cuando la app viene de la Store.
+
+**Qué NO se verificó**
+- Instalar el `.appx` en un Windows real (no hay uno a mano; tampoco se puede instalar sin firmar, lo firma la Store). La certificación de la Store es la primera prueba real.
+
 ## 16 dic 2026: página de descarga publicada (D-28)
 
 **Hecho**
