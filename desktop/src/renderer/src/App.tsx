@@ -1,9 +1,9 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { WifiOff } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
-import type { ApiError, Invite, Me, PcHardware, Room } from '@shared/api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ApiError, IncomingInvite, Invite, Me, PcHardware, Room } from '@shared/api'
 import { Button } from './components/Button'
-import { InviteSheet } from './components/InviteSheet'
+import { InviteSheet, type PendingInvite } from './components/InviteSheet'
 import { PcSheet } from './components/PcSheet'
 import { UpdateBanner, useUpdates } from './components/UpdateBanner'
 import { Sidebar, type Route } from './components/Sidebar'
@@ -12,6 +12,7 @@ import { ToastProvider } from './components/Toast'
 import { api, errorMessage } from './lib/api'
 import { spring } from './lib/motion'
 import { SessionContext } from './lib/session'
+import { usePolling } from './lib/usePolling'
 import { Group } from './screens/Group'
 import { Library } from './screens/Library'
 import { Metrics } from './screens/Metrics'
@@ -25,7 +26,11 @@ type Auth =
   | { status: 'out'; notice?: string }
   | { status: 'in'; me: Me }
 
-export function App() {
+/** Cada cuánto se fija si un amigo me invitó a su sala (D-27). */
+export const INVITE_POLL_MS = 10_000
+
+/** @param invitePollMs cada cuánto buscar invitaciones (los tests usan menos para no esperar 10 s) */
+export function App({ invitePollMs = INVITE_POLL_MS }: { invitePollMs?: number } = {}) {
   const [auth, setAuth] = useState<Auth>({ status: 'booting' })
   const [route, setRoute] = useState<Route>('for-you')
   const [pc, setPc] = useState<PcHardware | null | undefined>(undefined)
@@ -33,6 +38,10 @@ export function App() {
   const updates = useUpdates()
   /** Invitación que llegó por un link y espera respuesta (D-27). */
   const [invite, setInvite] = useState<Invite | null>(null)
+  /** Invitaciones que mandaron amigos desde su app (D-27), la más nueva primero. */
+  const [liveInvites, setLiveInvites] = useState<IncomingInvite[]>([])
+  /** Las que ya rechacé en esta sesión: no vuelven a aparecer aunque el pedido tarde en llegar. */
+  const declined = useRef(new Set<number>())
   /** La sala a la que se entró desde una invitación: "Con amigos" abre directo ahí. */
   const [joinedRoom, setJoinedRoom] = useState<Room | null>(null)
 
@@ -66,10 +75,43 @@ export function App() {
     }
   }, [signedIn])
 
-  const dismissInvite = useCallback(() => {
-    setInvite(null)
-    void api().dismissInvite()
+  const checkInvites = useCallback(async () => {
+    const r = await api().myInvites()
+    if (r.ok) setLiveInvites(r.data.filter((i) => !declined.current.has(i.id)))
   }, [])
+  useEffect(() => {
+    if (signedIn) void checkInvites()
+    else setLiveInvites([])
+  }, [signedIn, checkInvites])
+  usePolling(checkInvites, invitePollMs, signedIn)
+
+  // Primero la del link (la acaba de tocar), después la más nueva de los amigos.
+  const pendingInvite: PendingInvite | null = !signedIn
+    ? null
+    : invite
+      ? { kind: 'link', invite }
+      : liveInvites[0]
+        ? { kind: 'live', invite: liveInvites[0] }
+        : null
+
+  const forget = useCallback((p: PendingInvite) => {
+    if (p.kind === 'link') {
+      setInvite(null)
+      void api().dismissInvite()
+    } else {
+      declined.current.add(p.invite.id)
+      setLiveInvites((list) => list.filter((i) => i.id !== p.invite.id))
+    }
+  }, [])
+
+  const dismissInvite = useCallback(
+    (p: PendingInvite) => {
+      forget(p)
+      // Rechazar la de un amigo: no se la vuelve a mandar para esa sala.
+      if (p.kind === 'live') void api().declineInvite(p.invite.id)
+    },
+    [forget]
+  )
 
   const navigate = useCallback((next: Route) => {
     setJoinedRoom(null)
@@ -142,11 +184,11 @@ export function App() {
           </AnimatePresence>
           <UpdateBanner state={updates} />
           <InviteSheet
-            invite={auth.status === 'in' ? invite : null}
+            invite={pendingInvite}
             onApiError={onApiError}
             onDismiss={dismissInvite}
             onJoined={(room) => {
-              dismissInvite()
+              if (pendingInvite) forget(pendingInvite)
               setJoinedRoom(room)
               setRoute('group')
             }}

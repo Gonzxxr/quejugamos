@@ -22,7 +22,29 @@ public class MetricsService {
 
     @Transactional(readOnly = true)
     public MetricsReport report() {
-        return MetricsReport.of(cases(), answers(), clock);
+        return MetricsReport.of(cases(), answers(), clock).withInvites(invites());
+    }
+
+    /** Invitaciones (D-27): cuantas entradas y cuentas nuevas trajeron, y como les fue a las de la app. */
+    MetricsReport.InviteTally invites() {
+        int joins = jdbc.sql("SELECT count(*) FROM room_member WHERE invited_by IS NOT NULL").query(Integer.class).single();
+        int broughtIn = jdbc.sql("SELECT count(*) FROM app_user WHERE referred_by IS NOT NULL").query(Integer.class).single();
+        int[] live = jdbc.sql("""
+                SELECT count(*), count(*) FILTER (WHERE status = 'ACCEPTED'), count(*) FILTER (WHERE status = 'DECLINED')
+                FROM room_invite
+                """).query((rs, i) -> new int[] {rs.getInt(1), rs.getInt(2), rs.getInt(3)}).single();
+        List<MetricsReport.InviteTally.Inviter> top = jdbc.sql("""
+                SELECT u.display_name,
+                       (SELECT count(*) FROM app_user b WHERE b.referred_by = u.id) AS brought,
+                       (SELECT count(*) FROM room_member m WHERE m.invited_by = u.id) AS joins
+                FROM app_user u
+                WHERE EXISTS (SELECT 1 FROM room_member m WHERE m.invited_by = u.id)
+                ORDER BY brought DESC, joins DESC, lower(u.display_name)
+                LIMIT 5
+                """)
+                .query((rs, i) -> new MetricsReport.InviteTally.Inviter(rs.getString(1), rs.getInt(2), rs.getInt(3)))
+                .list();
+        return new MetricsReport.InviteTally(joins, broughtIn, live[0], live[1], live[2], top);
     }
 
     /** Las respuestas de "¿Les gustó?" de todos (D-26). */

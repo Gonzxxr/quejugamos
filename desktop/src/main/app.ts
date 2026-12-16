@@ -4,6 +4,8 @@ import type {
   FeedbackAnswer,
   GpuOption,
   HardwareInput,
+  IncomingInvite,
+  Invitables,
   Invite,
   LibraryItem,
   LocalSystem,
@@ -179,6 +181,22 @@ export class AppService implements MainApi {
   pendingInvite = async (): Promise<Invite | null> => this.invites.pending
 
   dismissInvite = async (): Promise<void> => this.invites.dismiss()
+
+  invitables = async (roomId: number): Promise<Result<Invitables>> =>
+    isId(roomId) ? this.http.get<Invitables>(`/api/v1/rooms/${roomId}/invitables`) : invalid('Sala inválida')
+
+  inviteToRoom = async (roomId: number, userId: number): Promise<Result<void>> =>
+    isId(roomId) && isId(userId)
+      ? this.http.post<void>(`/api/v1/rooms/${roomId}/invites`, { userId })
+      : invalid('Datos inválidos')
+
+  myInvites = (): Promise<Result<IncomingInvite[]>> => this.http.get<IncomingInvite[]>('/api/v1/me/invites')
+
+  acceptInvite = async (inviteId: number): Promise<Result<Room>> =>
+    isId(inviteId) ? this.http.post<Room>(`/api/v1/me/invites/${inviteId}/accept`) : invalid('Invitación inválida')
+
+  declineInvite = async (inviteId: number): Promise<Result<void>> =>
+    isId(inviteId) ? this.http.post<void>(`/api/v1/me/invites/${inviteId}/decline`) : invalid('Invitación inválida')
 
   // --- Mi PC ---
 

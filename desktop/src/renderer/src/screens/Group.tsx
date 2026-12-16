@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Copy, Gamepad2, Link2, LogOut, Plus, ShieldCheck, Users, WifiOff } from 'lucide-react'
+import { Check, Copy, Gamepad2, Link2, LogOut, Plus, Send, ShieldCheck, Users, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ApiError, RecommendationItem, RecommendationResult, Room } from '@shared/api'
+import type { ApiError, Invitables, InvitablePerson, RecommendationItem, RecommendationResult, Room } from '@shared/api'
 import { Avatar } from '../components/Avatar'
 import { Button } from '../components/Button'
 import { CodeInput, CODE_LENGTH } from '../components/CodeInput'
@@ -351,6 +351,7 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
         <section className="room-top" aria-label="Sala">
           <CodeCard code={room.code} />
           <Members room={room} />
+          <InvitePeople roomId={room.id} memberCount={room.members.length} full={room.members.length >= MAX_MEMBERS} />
         </section>
 
         <div className="room-ask">
@@ -466,6 +467,101 @@ function CodeCard({ code }: { code: string }) {
   )
 }
 
+/**
+ * "Gente para invitar" (D-27): quienes jugaron conmigo en una sala o recomendación, y mis amigos de Steam que usan
+ * la app. Se vuelve a pedir cuando entra alguien (el que entró deja de estar en la lista).
+ */
+function InvitePeople({ roomId, memberCount, full }: { roomId: number; memberCount: number; full: boolean }) {
+  const { onApiError } = useSession()
+  const toast = useToast()
+  const [data, setData] = useState<Invitables | null>(null)
+  const [sending, setSending] = useState<number | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void api().invitables(roomId).then((r) => {
+      if (!alive) return
+      if (r.ok) setData(r.data)
+      else onApiError(r.error)
+    })
+    return () => {
+      alive = false
+    }
+  }, [roomId, memberCount, onApiError])
+
+  async function invite(person: InvitablePerson) {
+    setSending(person.userId)
+    const r = await api().inviteToRoom(roomId, person.userId)
+    setSending(null)
+    if (r.ok) {
+      setData((d) => d && { ...d, people: d.people.map((p) => (p.userId === person.userId ? { ...p, invited: true } : p)) })
+      return
+    }
+    onApiError(r.error)
+    if (r.error.kind === 'unauthenticated') return
+    toast(
+      r.error.kind === 'rate_limited'
+        ? 'Mandaste muchas invitaciones. Probá de nuevo en un rato.'
+        : r.error.kind === 'http' && r.error.status === 409
+          ? 'La sala venció o se cerró.'
+          : errorMessage(r.error)
+    )
+  }
+
+  if (!data) return null
+  return (
+    <section className="invite-people glass" aria-labelledby="invite-people-title">
+      <div className="members-header">
+        <h2 id="invite-people-title" className="t-headline">Invitar</h2>
+        {data.people.length > 0 && <span className="t-callout secondary">Les aparece en su app (en segundos)</span>}
+      </div>
+      {data.people.length === 0 ? (
+        <p className="t-subhead secondary">
+          Cuando juegues con alguien en una sala, va a aparecer acá para invitarlo con un toque. Mientras, copiá el link
+          y pasáselo.
+        </p>
+      ) : (
+        <ul className="invite-list" aria-label="Gente para invitar">
+          <AnimatePresence initial={false}>
+            {data.people.map((p) => (
+              <motion.li key={p.userId} className="invite-row" layout exit={{ opacity: 0, height: 0 }} transition={spring.smooth}>
+                <Avatar name={p.displayName} url={p.avatarUrl} size={36} />
+                <span className="invite-row-text">
+                  <span className="t-subhead invite-row-name">{p.displayName}</span>
+                  <span className="t-footnote secondary">
+                    {[p.playedTogether && 'Jugaron juntos', p.steamFriend && 'Amigo en Steam'].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                {p.invited ? (
+                  <span className="invite-sent t-footnote" aria-label={`${p.displayName}: invitado`}>
+                    <Check size={14} aria-hidden="true" /> Invitado
+                  </span>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    icon={sending === p.userId ? <Spinner size={14} /> : <Send />}
+                    disabled={full || sending !== null}
+                    aria-label={`Invitar a ${p.displayName}`}
+                    onClick={() => void invite(p)}
+                  >
+                    Invitar
+                  </Button>
+                )}
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ul>
+      )}
+      {data.steamFriendsPrivate && (
+        <p className="t-footnote secondary invite-note">
+          Tu lista de amigos de Steam es privada: solo vemos a los amigos que tienen la suya pública. Si querés que
+          aparezcan todos, cambiala en Steam, en Perfil › Privacidad › Lista de amigos.
+        </p>
+      )}
+    </section>
+  )
+}
+
 function Members({ room }: { room: Room }) {
   return (
     <div className="members glass">
@@ -492,7 +588,7 @@ function Members({ room }: { room: Room }) {
         </AnimatePresence>
       </ul>
       {room.members.length < 2 && (
-        <p className="t-subhead secondary members-hint">Pasales el código a tus amigos. Cuando entren, aparecen acá.</p>
+        <p className="t-subhead secondary members-hint">Invitá a tus amigos o pasales el link. Cuando entren, aparecen acá.</p>
       )}
     </div>
   )

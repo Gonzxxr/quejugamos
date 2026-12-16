@@ -85,6 +85,15 @@ public class RoomService {
             throw new NotFoundException("Sala con código", code);
         }
         long roomId = room.get();
+        enter(roomId, userId, invitedBy);
+        return view(roomId, userId);
+    }
+
+    /**
+     * Entra a una sala abierta y vigente por su id: para aceptar una invitacion (D-27). Las mismas reglas que con el
+     * codigo; la sala tiene que estar bloqueada por el que llama ({@link #lockOpen}).
+     */
+    void enter(long roomId, long userId, Long invitedBy) {
         if (!isMember(roomId, userId)) {
             int members = jdbc.sql("SELECT count(*) FROM room_member WHERE room_id = :r").param("r", roomId)
                     .query(Integer.class).single();
@@ -100,7 +109,13 @@ public class RoomService {
                 markReferred(userId, inviter);
             }
         }
-        return view(roomId, userId);
+    }
+
+    /** Bloquea la sala si esta abierta y vigente; vacio si no (vencio, se cerro o no existe). */
+    java.util.Optional<Long> lockOpen(long roomId) {
+        return jdbc.sql("SELECT id FROM room WHERE id = :r AND status = 'OPEN' AND expires_at > :now FOR UPDATE")
+                .param("r", roomId).param("now", Timestamp.from(clock.instant()))
+                .query(Long.class).optional();
     }
 
     /** Anota quien trajo a una cuenta nueva: solo la primera vez y solo si la cuenta es de la ultima semana. */
@@ -220,7 +235,7 @@ public class RoomService {
         return sb.toString();
     }
 
-    private boolean isMember(long roomId, long userId) {
+    boolean isMember(long roomId, long userId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM room_member WHERE room_id = :r AND user_id = :u)")
                 .param("r", roomId).param("u", userId).query(Boolean.class).single();
     }

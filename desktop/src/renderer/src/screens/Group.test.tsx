@@ -52,7 +52,7 @@ describe('Grupo: entrada', () => {
 
     expect(await screen.findByLabelText('Código K 7 M 2 Q X')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Recomendar para el grupo' })).toBeDisabled()
-    expect(screen.getByText(/Pasales el código/)).toBeInTheDocument()
+    expect(screen.getByText(/pasales el link/)).toBeInTheDocument()
   })
 
   it('unirse con el código completo entra a la sala', async () => {

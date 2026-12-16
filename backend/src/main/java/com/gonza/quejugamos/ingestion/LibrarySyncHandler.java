@@ -1,6 +1,8 @@
 package com.gonza.quejugamos.ingestion;
 
 import com.gonza.quejugamos.common.NotFoundException;
+import com.gonza.quejugamos.identity.FriendsSource;
+import com.gonza.quejugamos.identity.FriendsUpdater;
 import com.gonza.quejugamos.identity.LinkedAccount;
 import com.gonza.quejugamos.identity.LinkedAccountRepository;
 import com.gonza.quejugamos.identity.ProfileSource;
@@ -29,6 +31,8 @@ public class LibrarySyncHandler implements SyncJobHandler {
     private final List<LibrarySource> sources;
     private final List<ProfileSource> profiles;
     private final ProfileUpdater profileUpdater;
+    private final List<FriendsSource> friends;
+    private final FriendsUpdater friendsUpdater;
 
     public LibrarySyncHandler(
             LinkedAccountRepository accounts,
@@ -36,13 +40,17 @@ public class LibrarySyncHandler implements SyncJobHandler {
             LibrarySyncService syncService,
             List<LibrarySource> sources,
             List<ProfileSource> profiles,
-            ProfileUpdater profileUpdater) {
+            ProfileUpdater profileUpdater,
+            List<FriendsSource> friends,
+            FriendsUpdater friendsUpdater) {
         this.accounts = accounts;
         this.rateLimiter = rateLimiter;
         this.syncService = syncService;
         this.sources = sources;
         this.profiles = profiles;
         this.profileUpdater = profileUpdater;
+        this.friends = friends;
+        this.friendsUpdater = friendsUpdater;
     }
 
     private Optional<LibrarySource> sourceFor(Provider provider) {
@@ -66,6 +74,22 @@ public class LibrarySyncHandler implements SyncJobHandler {
         LibraryFetchResult result = source.fetch(account.getExternalId());
         syncService.apply(account.getId(), result);
         refreshProfile(account);
+        refreshFriends(account);
+    }
+
+    /** Amigos, para "Gente para invitar" (D-27): otro extra, con las mismas reglas que el perfil. */
+    private void refreshFriends(LinkedAccount account) {
+        Optional<FriendsSource> source = friends.stream()
+                .filter(f -> f.provider() == account.getProvider())
+                .findFirst();
+        if (source.isEmpty() || !rateLimiter.tryAcquire(account.getProvider().name())) {
+            return;
+        }
+        try {
+            friendsUpdater.apply(account.getId(), source.get().fetch(account.getExternalId()));
+        } catch (ExternalApiException e) {
+            log.warn("No se pudieron traer los amigos de la cuenta {}: {}", account.getId(), e.getMessage());
+        }
     }
 
     /**

@@ -27,6 +27,10 @@ export async function startFakeBackend(
   const openedGames: number[] = []
   /** Los cuerpos con los que la app pidió entrar a una sala (D-27: el código y quien compartió el link). */
   const joinBodies: Record<string, unknown>[] = []
+  // --- Invitaciones dentro de la app (D-27, paso 2) ---
+  const invitesSent: { roomId: number; userId: number }[] = []
+  const declinedInvites: number[] = []
+  let incoming: Record<string, unknown>[] = []
   // --- "¿Les gustó?" (D-26): sin pregunta hasta que el test la pida ---
   let pendingFeedback: null | Record<string, unknown> = null
   const feedbackAnswers: { gameId: number; answer: string }[] = []
@@ -140,8 +144,23 @@ export async function startFakeBackend(
           { userName: 'Juan', gameName: 'Brotato', kind: 'CHOSEN', acceptedAt: '2026-12-14T20:00:00Z', minutesNow: 185, status: 'REACHED' },
           { userName: ME.displayName, gameName: 'Deep Rock Galactic', kind: 'OPENED', acceptedAt: '2026-12-13T18:00:00Z', minutesNow: 40, status: 'PENDING' }
         ],
-        feedback: { loved: 2, ok: 1, notForMe: 1, reasons: [{ answer: 'NO_ONE', count: 2 }], declined: 0 }
+        feedback: { loved: 2, ok: 1, notForMe: 1, reasons: [{ answer: 'NO_ONE', count: 2 }], declined: 0 },
+        invites: { joinsByInvite: 3, broughtIn: 1, sent: 2, accepted: 1, declined: 0, topInviters: [{ displayName: 'Juan', broughtIn: 1, joins: 2 }] }
       })
+    }
+    if (url.pathname === '/api/v1/me/invites') return send(200, incoming)
+    const answer = url.pathname.match(/^\/api\/v1\/me\/invites\/(\d+)\/(accept|decline)$/)
+    if (answer && req.method === 'POST') {
+      const invite = incoming.find((i) => i['id'] === Number(answer[1]))
+      if (!invite) return send(404, { detail: 'Invitación no encontrada' })
+      incoming = incoming.filter((i) => i !== invite)
+      if (answer[2] === 'decline') {
+        declinedInvites.push(Number(answer[1]))
+        return send(204)
+      }
+      room = { id: 9, code: 'ABC234', ownerId: FRIEND.userId, expiresAt: new Date(Date.now() + 24 * 3600_000).toISOString(), members: [FRIEND, ME], polls: 0 }
+      latest = null
+      return send(200, roomView())
     }
     if (url.pathname === '/api/v1/me/rooms') return send(200, room ? [roomView()] : [])
     if (url.pathname === '/api/v1/rooms' && req.method === 'POST') {
@@ -161,6 +180,18 @@ export async function startFakeBackend(
       if (rest === '') {
         if (++room.polls >= friendJoinsAfterPolls && !room.members.some((m) => m.userId === FRIEND.userId)) room.members.push(FRIEND)
         return send(200, roomView())
+      }
+      if (rest === '/invitables') {
+        const inRoom = room.members.some((m) => m.userId === FRIEND.userId)
+        const invited = invitesSent.some((i) => i.roomId === room!.id && i.userId === FRIEND.userId)
+        return send(200, {
+          people: inRoom ? [] : [{ ...FRIEND, playedTogether: true, steamFriend: true, invited }],
+          steamFriendsPrivate: false
+        })
+      }
+      if (rest === '/invites' && req.method === 'POST') {
+        invitesSent.push({ roomId: room.id, userId: Number(body['userId']) })
+        return send(204)
       }
       if (rest === '/leave') {
         room = null
@@ -210,6 +241,12 @@ export async function startFakeBackend(
     calls,
     openedGames,
     joinBodies,
+    invitesSent,
+    declinedInvites,
+    /** Para las pruebas: que Juan me invite a su sala desde su app. */
+    friendInvitesMe() {
+      incoming = [{ id: 41, roomId: 9, code: 'ABC234', from: FRIEND, members: 2, createdAt: new Date().toISOString() }]
+    },
     feedbackAnswers,
     snoozedGames,
     /** Para las pruebas: que la próxima vez que se abra la app haya una pregunta de "¿Les gustó?". */

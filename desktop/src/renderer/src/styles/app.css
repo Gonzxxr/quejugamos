@@ -1123,6 +1123,24 @@
   color: var(--green);
 }
 
+.invite-from {
+  position: relative;
+  display: inline-grid;
+  margin-bottom: var(--s-4);
+}
+.invite-from-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 3px var(--bg-elevated);
+}
 .invite-code {
   margin-top: var(--s-5);
   padding: var(--s-3) var(--s-5);
@@ -1404,6 +1422,49 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.invite-people {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-6);
+  border-radius: var(--r-lg);
+}
+.invite-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s-2) var(--s-5);
+}
+.invite-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 52px;
+}
+.invite-row-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.invite-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.invite-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--s-3);
+  color: var(--lime);
+  font-weight: 600;
+}
+.invite-note {
+  max-width: 640px;
 }
 .room-ask {
   display: flex;

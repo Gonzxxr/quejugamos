@@ -67,7 +67,8 @@ export const METRICS: MetricsReport = {
       { answer: 'TOO_EXPENSIVE', count: 1 }
     ],
     declined: 1
-  }
+  },
+  invites: { joinsByInvite: 4, broughtIn: 2, sent: 5, accepted: 3, declined: 1, topInviters: [{ displayName: 'Gonza', broughtIn: 2, joins: 3 }] }
 }
 
 export const GONZA: RoomMember = { userId: 1, displayName: 'Jugador de Prueba', avatarUrl: null }
@@ -113,6 +114,11 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     // Sin invitación pendiente por defecto: los tests que la quieren la configuran.
     pendingInvite: vi.fn().mockResolvedValue(null),
     dismissInvite: vi.fn().mockResolvedValue(undefined),
+    invitables: vi.fn().mockResolvedValue(ok({ people: [], steamFriendsPrivate: false })),
+    inviteToRoom: vi.fn().mockResolvedValue(ok(undefined)),
+    myInvites: vi.fn().mockResolvedValue(ok([])),
+    acceptInvite: vi.fn().mockResolvedValue(ok(room({ members: [JUAN, GONZA], ownerId: 2 }))),
+    declineInvite: vi.fn().mockResolvedValue(ok(undefined)),
     localSystem: vi.fn().mockResolvedValue({ cpu: 'AMD Ryzen 5 5500', ramMb: 16384, gpuVendors: ['AMD'] }),
     myHardware: vi.fn().mockResolvedValue(ok(null)),
     saveHardware: vi.fn().mockResolvedValue(ok(PC)),

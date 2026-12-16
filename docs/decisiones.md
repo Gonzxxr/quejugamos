@@ -231,7 +231,7 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Fuera de esta versión:** avisos fuera de la app y una vista de "al grupo le gustó" (las respuestas se guardan por persona).
 
 ## D-27: Invitaciones por link, y anotar quién trajo a quién
-- **Fecha:** 16 dic 2026 · **Estado:** vigente (primera parte: el link; falta la invitación en vivo dentro de la app)
+- **Fecha:** 16 dic 2026 · **Estado:** vigente
 - **Pedido de Gonza:** que invitar sea parte de la app y no pasarse un código a mano; si no se puede, un link. Más adelante, algún beneficio según cuánta gente trajo cada uno.
 - **El link:** `https://<backend público>/unirme/K7M2QX?de=7`. La página la sirve el backend, sin sesión y **sin consultar la base**: con un código bien formado arma el botón "Abrir en QuéJugamos" (`quejugamos://join/K7M2QX?de=7`) y el link al instalador (`releases/latest` del repo público). Nunca dice si la sala existe (no sirve para averiguar qué salas hay); eso lo valida la app al intentar entrar. En la página solo entra lo que pasó un filtro estricto (seis caracteres del alfabeto de los códigos y un número), más una política que prohíbe scripts.
 - **Quien no tiene la app:** instala, inicia sesión y **vuelve a tocar el botón** (o abre la app y escribe el código, que la página le muestra). El link no sobrevive a la instalación: no hay forma confiable de arrastrarlo, y prometerlo sería mentir.
@@ -242,4 +242,12 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
   - `app_user.referred_by` / `referred_at`: quién trajo a la cuenta. Una sola vez, en la **primera sala a la que entra** una cuenta **de la última semana**, y no cambia después. Una cuenta vieja o que ya usó salas no cuenta como traída.
   - Escribir el código a mano no anota a nadie.
 - **Todavía no hay ningún beneficio.** Qué se da y cuándo se cuenta (registrados, o los que siguen usando la app) se decide cuando se defina el beneficio. Ojo al decidirlo: el login es solo con Steam, lo que dificulta inflar el número, pero no lo impide.
-- **Fuera de esta parte:** la lista "Gente para invitar" (con quienes compartiste sala y amigos de Steam con la lista pública) y el cartel en vivo; es el paso 2.
+- **Invitar dentro de la app (paso 2):**
+  - **"Invitar"** en la sala lista a la **gente conocida**: quien compartió una sala o una recomendación de grupo conmigo (la recomendación queda aunque alguien salga de la sala), y mis **amigos de Steam que usan la app**. Primero los que jugaron conmigo. Quien ya está en la sala no aparece.
+  - **Amigos de Steam:** el worker los copia junto con la biblioteca (`GetFriendList`, V15 `account_friend`), como extra: si falla o no hay cupo, la biblioteca igual se sincroniza. La amistad es mutua, así que **alcanza con que uno de los dos tenga la lista pública**. Con la lista privada Steam responde 401: se anota (`friends_private`), no se borra lo que había y la app explica cómo hacerla pública.
+  - **Solo se puede invitar a gente conocida.** A un desconocido, a uno mismo o a un id que no existe se responde igual (404): no sirve para averiguar quién usa la app. Solo invita quien está en la sala, y la sala tiene que estar vigente.
+  - **Sin spam:** una invitación pendiente por persona y sala (invitar dos veces no la duplica), **30 por hora** por persona y, si alguien rechaza, **no se le vuelve a mandar para esa sala** (y a quien invitó no se le dice).
+  - **El cartel:** la app consulta cada **10 s** (solo con la ventana a la vista) y muestra "**Juan te invitó a su sala** · Ya son 3", con la misma hoja y el mismo aviso de las horas que el link. "Entrar a la sala" acepta y abre la sala; "Ahora no" la **rechaza**. Si hay un link y una invitación, primero el link. Si varios me invitaron a la misma sala, aceptar resuelve todas.
+  - Aceptar usa **las mismas reglas que el link**: sala llena (409), quién invitó en `room_member.invited_by` y, si es una cuenta nueva, `referred_by`.
+- **Métricas (paso 3, solo administradores):** sección "Invitaciones" con cuentas nuevas traídas, entradas por invitación (link o app), invitaciones de la app (aceptadas y rechazadas) y quiénes trajeron más gente. Una app nueva contra un backend viejo no muestra la sección (no se rompe la pantalla).
+- **Fuera de esta versión:** avisos del sistema operativo cuando la app está minimizada (el cartel aparece al volver), y el beneficio en sí.

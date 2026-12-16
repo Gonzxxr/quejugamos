@@ -180,6 +180,29 @@ class MetricsEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void theReportCountsInvitesAndWhoBroughtMostPeople() throws Exception {
+        long room = jdbc.queryForObject("INSERT INTO room (owner_id, code, expires_at) VALUES (?, 'ABC234', now() + interval '1 day') RETURNING id",
+                Long.class, gonza);
+        jdbc.update("INSERT INTO room_member (room_id, user_id) VALUES (?, ?)", room, gonza);
+        jdbc.update("INSERT INTO room_member (room_id, user_id, invited_by) VALUES (?, ?, ?), (?, ?, ?)", room, juan, gonza, room, pedro, juan);
+        jdbc.update("UPDATE app_user SET referred_by = ? WHERE id = ?", gonza, juan);
+        jdbc.update("INSERT INTO room_invite (room_id, from_user, to_user, status) VALUES (?, ?, ?, 'ACCEPTED'), (?, ?, ?, 'DECLINED')",
+                room, gonza, juan, room, juan, pedro);
+
+        mvc.perform(get("/api/v1/admin/metrics").header("Authorization", bearer(gonza)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invites.joinsByInvite").value(2))
+                .andExpect(jsonPath("$.invites.broughtIn").value(1))
+                .andExpect(jsonPath("$.invites.sent").value(2))
+                .andExpect(jsonPath("$.invites.accepted").value(1))
+                .andExpect(jsonPath("$.invites.declined").value(1))
+                .andExpect(jsonPath("$.invites.topInviters[0].displayName").value("Gonza"))
+                .andExpect(jsonPath("$.invites.topInviters[0].broughtIn").value(1))
+                .andExpect(jsonPath("$.invites.topInviters[1].displayName").value("Juan"))
+                .andExpect(jsonPath("$.invites.topInviters[1].joins").value(1));
+    }
+
+    @Test
     void onlyAdminsSeeTheMetricsAndOthersGetANotFound() throws Exception {
         mvc.perform(get("/api/v1/admin/metrics").header("Authorization", bearer(juan))).andExpect(status().isNotFound());
 

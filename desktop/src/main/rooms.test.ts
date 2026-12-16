@@ -52,6 +52,32 @@ describe('salas en AppService', () => {
     }
   })
 
+  it('invitar desde la app usa las rutas de la sala y de mis invitaciones', async () => {
+    const s = await service()
+    await s.invitables(7)
+    expect(backend.requests.at(-1)).toMatchObject({ method: 'GET', path: '/api/v1/rooms/7/invitables' })
+    await s.inviteToRoom(7, 3)
+    expect(backend.requests.at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/rooms/7/invites', body: { userId: 3 } })
+    await s.myInvites()
+    expect(backend.requests.at(-1)).toMatchObject({ method: 'GET', path: '/api/v1/me/invites' })
+    await s.acceptInvite(41)
+    expect(backend.requests.at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/me/invites/41/accept' })
+    await s.declineInvite(41)
+    expect(backend.requests.at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/me/invites/41/decline' })
+  })
+
+  it('las invitaciones solo aceptan ids enteros positivos', async () => {
+    const s = await service()
+    for (const bad of [0, -1, 1.5, Number.NaN, '41/../../admin' as unknown as number]) {
+      expect((await s.invitables(bad)).ok).toBe(false)
+      expect((await s.inviteToRoom(7, bad)).ok).toBe(false)
+      expect((await s.inviteToRoom(bad, 3)).ok).toBe(false)
+      expect((await s.acceptInvite(bad)).ok).toBe(false)
+      expect((await s.declineInvite(bad)).ok).toBe(false)
+    }
+    expect(backend.requests).toHaveLength(0)
+  })
+
   it('un código inválido no llega al backend', async () => {
     const s = await service()
     expect((await s.joinRoom('hola')).ok).toBe(false)

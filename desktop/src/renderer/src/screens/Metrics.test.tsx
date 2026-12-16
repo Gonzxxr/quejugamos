@@ -63,6 +63,32 @@ describe('Métricas', () => {
     expect(within(section).queryByRole('table')).not.toBeInTheDocument()
   })
 
+  it('Invitaciones: cuentas nuevas, entradas, las de la app y quién trajo más', async () => {
+    installApi()
+    renderMetrics()
+
+    const section = await screen.findByRole('region', { name: 'Invitaciones' })
+    expect(within(section).getByText('Cuentas nuevas que trajeron').parentElement).toHaveTextContent('2')
+    expect(within(section).getByText('3 aceptadas · 1 rechazadas')).toBeInTheDocument()
+    expect(within(section).getByRole('table')).toHaveTextContent('Gonza')
+  })
+
+  it('Invitaciones sin datos lo dice en vez de mostrar ceros', async () => {
+    installApi({ adminMetrics: vi.fn().mockResolvedValue(ok({ ...METRICS, invites: { joinsByInvite: 0, broughtIn: 0, sent: 0, accepted: 0, declined: 0, topInviters: [] } })) })
+    renderMetrics()
+
+    expect(await screen.findByText('Todavía nadie entró por un link ni por una invitación.')).toBeInTheDocument()
+  })
+
+  it('con un backend que todavía no cuenta invitaciones, la pantalla anda igual sin esa sección', async () => {
+    const { invites: _omit, ...old } = METRICS
+    installApi({ adminMetrics: vi.fn().mockResolvedValue(ok(old)) })
+    renderMetrics()
+
+    expect(await screen.findByRole('region', { name: '¿Les gustó?' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Invitaciones' })).not.toBeInTheDocument()
+  })
+
   it('el gráfico por semana tiene leyenda y la misma información como tabla', async () => {
     installApi()
     renderMetrics()

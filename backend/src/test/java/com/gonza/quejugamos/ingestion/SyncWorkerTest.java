@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.gonza.quejugamos.identity.Provider;
 import com.gonza.quejugamos.identity.PlayerProfile;
+import com.gonza.quejugamos.ingestion.steam.SteamFriendsSource;
 import com.gonza.quejugamos.ingestion.steam.SteamLibrarySource;
 import com.gonza.quejugamos.ingestion.steam.SteamProfileSource;
 import com.gonza.quejugamos.library.LibraryFetchResult;
@@ -36,6 +37,9 @@ class SyncWorkerTest extends IntegrationTestBase {
     SteamProfileSource profiles;
 
     @MockitoBean
+    SteamFriendsSource friends;
+
+    @MockitoBean
     ProviderRateLimiter rateLimiter;
 
     long accountId;
@@ -44,6 +48,8 @@ class SyncWorkerTest extends IntegrationTestBase {
     void setUp() {
         when(steam.provider()).thenReturn(Provider.STEAM);
         when(profiles.provider()).thenReturn(Provider.STEAM);
+        when(friends.provider()).thenReturn(Provider.STEAM);
+        when(friends.fetch(anyString())).thenReturn(java.util.Optional.of(List.of()));
         when(rateLimiter.tryAcquire(anyString())).thenReturn(true);
         accountId = createSteamAccount(createUser("gonza"), "76561198000000001");
     }
@@ -64,6 +70,59 @@ class SyncWorkerTest extends IntegrationTestBase {
         assertThat(jobStatus()).isEqualTo("DONE");
         assertThat(jdbc.queryForObject("SELECT playtime_minutes FROM library_entry", Integer.class)).isEqualTo(600);
         assertThat(jdbc.queryForObject("SELECT sync_status FROM linked_account", String.class)).isEqualTo("OK");
+    }
+
+    private List<String> storedFriends() {
+        return jdbc.queryForList("SELECT friend_external_id FROM account_friend ORDER BY 1", String.class);
+    }
+
+    private Boolean friendsPrivate() {
+        return jdbc.queryForObject("SELECT friends_private FROM linked_account WHERE id = ?", Boolean.class, accountId);
+    }
+
+    @Test
+    void theSyncAlsoBringsTheSteamFriendsReplacingTheOldOnes() {
+        when(steam.fetch(anyString())).thenReturn(LibraryFetchResult.publicProfile(List.of()));
+        when(friends.fetch("76561198000000001")).thenReturn(java.util.Optional.of(List.of("76561198000000002", "76561198000000003")));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+        worker.processOne();
+        assertThat(storedFriends()).containsExactly("76561198000000002", "76561198000000003");
+        assertThat(friendsPrivate()).isFalse();
+
+        when(friends.fetch("76561198000000001")).thenReturn(java.util.Optional.of(List.of("76561198000000004")));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+        worker.processOne();
+
+        assertThat(storedFriends()).containsExactly("76561198000000004");
+    }
+
+    @Test
+    void aPrivateFriendsListKeepsWhatWeHadAndIsMarked() {
+        when(steam.fetch(anyString())).thenReturn(LibraryFetchResult.publicProfile(List.of()));
+        when(friends.fetch(anyString())).thenReturn(java.util.Optional.of(List.of("76561198000000002")));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+        worker.processOne();
+
+        when(friends.fetch(anyString())).thenReturn(java.util.Optional.empty());
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+        worker.processOne();
+
+        assertThat(storedFriends()).containsExactly("76561198000000002");
+        assertThat(friendsPrivate()).isTrue();
+    }
+
+    @Test
+    void ifTheFriendsFailTheLibraryIsStillSynced() {
+        when(steam.fetch(anyString())).thenReturn(
+                LibraryFetchResult.publicProfile(List.of(new OwnedGame("730", "CS2", 600, 0, null))));
+        when(friends.fetch(anyString())).thenThrow(new ExternalApiException("Steam respondio HTTP 503", true));
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+
+        worker.processOne();
+
+        assertThat(jobStatus()).isEqualTo("DONE");
+        assertThat(jdbc.queryForObject("SELECT playtime_minutes FROM library_entry", Integer.class)).isEqualTo(600);
+        assertThat(friendsPrivate()).isNull();
     }
 
     @Test

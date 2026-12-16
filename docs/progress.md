@@ -1,5 +1,23 @@
 # Progreso
 
+## 16 dic 2026: invitaciones dentro de la app y métricas de invitaciones (D-27, pasos 2 y 3)
+
+**Hecho**
+- **Backend:** el worker copia los **amigos de Steam** junto con la biblioteca (V15: `account_friend`, `friends_private`); `GET /rooms/{id}/invitables`, `POST /rooms/{id}/invites`, `GET /me/invites`, `POST /me/invites/{id}/accept|decline` (V15: `room_invite`). Solo se invita a gente conocida, 30 por hora, y no se reinvita a quien rechazó. El reporte de métricas suma `invites`.
+- **App:** sección **"Invitar"** en la sala (con por qué se conoce a cada uno y el aviso si la lista de Steam es privada), cartel **"Juan te invitó a su sala"** (consulta cada 10 s) y sección **"Invitaciones"** en Métricas.
+
+**Verificación**
+- Backend: **603 tests** (29 nuevos): quién aparece para invitar (sala o recomendación compartida, amigos de Steam en las dos direcciones, sin los que ya están), invitar (desconocidos, uno mismo e ids inexistentes dan lo mismo; solo integrantes; sala vencida; sin duplicados; no reinvitar al que rechazó; límite por hora), recibir, aceptar (anota quién invitó y quién trajo la cuenta; resuelve todas las de la sala; sala vencida o llena), rechazar, la fuente de amigos de Steam con WireMock (lista privada = 401, ids raros afuera, errores reintentables sin filtrar la key), el worker (reemplaza amigos, una lista privada no borra, un fallo no frena la biblioteca) y las métricas. Se rompieron a propósito "solo gente conocida" y "Steam en las dos direcciones" y un test detectó cada una.
+- Escritorio: **191 tests** y **19 pruebas de punta a punta** (3 nuevas con Electron real: invitar desde la sala, aceptar el cartel y rechazarlo). Se rompió a propósito "lo que rechacé no vuelve" y el test lo detectó. Capturas revisadas del cartel y de la sala.
+- **Defecto encontrado por el e2e, corregido:** con un backend que todavía no manda `invites`, la pantalla de Métricas se rompía entera. Ahora esa sección simplemente no aparece.
+
+**Qué NO se verificó**
+- **`GetFriendList` contra Steam real:** está hecho según el comportamiento documentado (lista privada = 401) y probado con WireMock. Se confirma con el primer sync real después de desplegar.
+- Dos personas reales invitándose entre sí.
+
+**Pendiente**
+- Desplegar el backend (V14 y V15) y publicar una versión de la app con los pasos 1 a 3.
+
 ## 16 dic 2026: invitaciones por link (D-27, paso 1)
 
 **Hecho**
@@ -16,7 +34,6 @@
 
 **Pendiente**
 - Publicar la versión con esto (la app instalada no tiene ni el botón ni la hoja).
-- Paso 2: lista "Gente para invitar" y cartel de invitación en vivo.
 
 ## 16 dic 2026: app v0.5.0 publicada
 

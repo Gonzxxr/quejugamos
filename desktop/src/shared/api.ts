@@ -30,6 +30,33 @@ export interface Invite {
   invitedBy: number | null
 }
 
+/** Alguien a quien puedo invitar a la sala (D-27): conocido por una sala o recomendación compartida, o amigo de Steam. */
+export interface InvitablePerson {
+  userId: number
+  displayName: string
+  avatarUrl: string | null
+  playedTogether: boolean
+  steamFriend: boolean
+  /** Ya tiene una invitación pendiente a esta sala. */
+  invited: boolean
+}
+
+export interface Invitables {
+  people: InvitablePerson[]
+  /** Mi lista de amigos de Steam es privada: solo aparecen los amigos que tienen la suya pública. */
+  steamFriendsPrivate: boolean
+}
+
+/** Una invitación que me mandó alguien desde la app (D-27). `members`: cuántos hay en la sala ahora. */
+export interface IncomingInvite {
+  id: number
+  roomId: number
+  code: string
+  from: { userId: number; displayName: string; avatarUrl: string | null }
+  members: number
+  createdAt: string
+}
+
 export interface Me {
   id: number
   displayName: string
@@ -216,6 +243,15 @@ export interface MetricsReport {
     reasons: { answer: WhyNotAnswer; count: number }[]
     declined: number
   }
+  /** Invitaciones (D-27). Todavía no hay ningún beneficio atado. */
+  invites: {
+    joinsByInvite: number
+    broughtIn: number
+    sent: number
+    accepted: number
+    declined: number
+    topInviters: { displayName: string; broughtIn: number; joins: number }[]
+  }
 }
 
 // --- "¿Les gustó?" (D-26) ---
@@ -280,6 +316,14 @@ export interface QueJugamosApi {
   /** La invitación que llegó por un link y todavía no se aceptó ni se descartó. */
   pendingInvite(): Promise<Invite | null>
   dismissInvite(): Promise<void>
+  /** Gente que puedo invitar a la sala. */
+  invitables(roomId: number): Promise<Result<Invitables>>
+  inviteToRoom(roomId: number, userId: number): Promise<Result<void>>
+  /** Invitaciones que me mandaron desde la app y siguen pendientes. */
+  myInvites(): Promise<Result<IncomingInvite[]>>
+  /** Acepta: entra a la sala y la devuelve. */
+  acceptInvite(inviteId: number): Promise<Result<Room>>
+  declineInvite(inviteId: number): Promise<Result<void>>
 
   // --- Mi PC (solo con permiso) ---
   /** Procesador, RAM y fabricantes de placas, leídos localmente. No manda nada. */
@@ -341,6 +385,11 @@ export const Channels = {
   copyInviteLink: 'qj:copy-invite-link',
   pendingInvite: 'qj:pending-invite',
   dismissInvite: 'qj:dismiss-invite',
+  invitables: 'qj:invitables',
+  inviteToRoom: 'qj:invite-to-room',
+  myInvites: 'qj:my-invites',
+  acceptInvite: 'qj:accept-invite',
+  declineInvite: 'qj:decline-invite',
   localSystem: 'qj:local-system',
   myHardware: 'qj:my-hardware',
   saveHardware: 'qj:save-hardware',

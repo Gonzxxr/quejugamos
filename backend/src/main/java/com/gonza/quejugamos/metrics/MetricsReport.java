@@ -28,7 +28,8 @@ public record MetricsReport(
         GroupTally groups,
         List<Week> weeks,
         List<Recent> recent,
-        FeedbackTally feedback) {
+        FeedbackTally feedback,
+        InviteTally invites) {
 
     public static final int WINDOW_DAYS = 14;
     public static final int THRESHOLD_MINUTES = 120;
@@ -82,6 +83,29 @@ public record MetricsReport(
                     counts.getOrDefault(Feedback.Answer.NOT_FOR_ME, 0), reasons,
                     counts.getOrDefault(Feedback.Answer.DECLINED, 0));
         }
+    }
+
+    /**
+     * Invitaciones (D-27). Solo cuenta; todavia no hay ningun beneficio atado.
+     *
+     * @param joinsByInvite entradas a una sala por un link o una invitacion (con quien invito anotado)
+     * @param broughtIn     cuentas nuevas que llegaron por un link o una invitacion de alguien
+     * @param sent          invitaciones mandadas desde la app
+     * @param accepted      de esas, aceptadas
+     * @param declined      de esas, rechazadas
+     * @param topInviters   quienes mas gente trajeron (hasta 5)
+     */
+    public record InviteTally(int joinsByInvite, int broughtIn, int sent, int accepted, int declined, List<Inviter> topInviters) {
+
+        public static final InviteTally EMPTY = new InviteTally(0, 0, 0, 0, 0, List.of());
+
+        public record Inviter(String displayName, int broughtIn, int joins) {
+        }
+    }
+
+    /** El mismo reporte con las invitaciones contadas. */
+    public MetricsReport withInvites(InviteTally tally) {
+        return new MetricsReport(windowDays, thresholdMinutes, overall, opened, chosen, groups, weeks, recent, feedback, tally);
     }
 
     public static Status status(MetricCase c, Instant now) {
@@ -147,6 +171,6 @@ public record MetricsReport(
                 .toList();
 
         return new MetricsReport(WINDOW_DAYS, THRESHOLD_MINUTES, overall, opened, chosen, groups, weeks, recent,
-                FeedbackTally.of(answers));
+                FeedbackTally.of(answers), InviteTally.EMPTY);
     }
 }

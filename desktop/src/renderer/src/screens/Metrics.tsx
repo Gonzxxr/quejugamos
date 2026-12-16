@@ -91,6 +91,8 @@ function Report({ report: r }: { report: MetricsReport }) {
       </ul>
 
       <FeedbackSection feedback={r.feedback} />
+      {/* Un backend anterior a D-27 no lo manda: la sección no aparece, el resto sigue andando. */}
+      {r.invites && <InvitesSection invites={r.invites} />}
 
       <WeeklyChart weeks={r.weeks} />
 
@@ -169,6 +171,52 @@ function FeedbackSection({ feedback: f }: { feedback: MetricsReport['feedback'] 
             <p className="t-footnote secondary metric-footnote">
               {f.declined === 1 ? '1 persona prefirió no decir' : `${f.declined} personas prefirieron no decir`} por qué no llegó.
             </p>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Invitaciones (D-27): cuánta gente entró y llegó por invitación, y quiénes traen más. Todavía sin beneficios. */
+function InvitesSection({ invites: v }: { invites: MetricsReport['invites'] }) {
+  const empty = v.joinsByInvite === 0 && v.sent === 0
+  return (
+    <section className="metric-section" aria-labelledby="invites-title">
+      <h2 id="invites-title" className="t-title-3">Invitaciones</h2>
+      {empty ? (
+        <p className="t-callout secondary">Todavía nadie entró por un link ni por una invitación.</p>
+      ) : (
+        <>
+          <ul className="metric-tiles" aria-label="Invitaciones">
+            <Tile label="Cuentas nuevas que trajeron" value={v.broughtIn} />
+            <Tile label="Entradas por invitación" value={v.joinsByInvite} hint="por link o desde la app" />
+            <Tile
+              label="Invitaciones desde la app"
+              value={v.sent}
+              hint={v.sent === 0 ? undefined : `${v.accepted} aceptadas · ${v.declined} rechazadas`}
+            />
+          </ul>
+          {v.topInviters.length > 0 && (
+            <table className="metric-table glass">
+              <caption className="visually-hidden">Quiénes trajeron más gente</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Quién invitó</th>
+                  <th scope="col" className="num">Cuentas nuevas</th>
+                  <th scope="col" className="num">Entradas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.topInviters.map((x) => (
+                  <tr key={x.displayName}>
+                    <td>{x.displayName}</td>
+                    <td className="num tabular">{x.broughtIn}</td>
+                    <td className="num tabular">{x.joins}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </>
       )}
