@@ -35,7 +35,8 @@ el ícono.
 - **Precios y disponibilidad:** gratis. Mercados: **Argentina** para empezar (los precios se muestran en pesos con los
   impuestos de acá; en otros países confundiría). Se pueden sumar más después.
 - **Propiedades:** categoría **Entretenimiento**. Política de privacidad:
-  https://gonzxxr.github.io/quejugamos-releases/privacidad.html. Sitio web: https://gonzxxr.github.io/quejugamos-releases/
+  https://gonzxxr.github.io/quejugamos-releases/privacidad.html. Sitio web: https://gonzxxr.github.io/quejugamos-releases/.
+  Contacto de soporte: quejugamos.off@gmail.com
 - **Clasificación por edad (cuestionario IARC):** no tiene chat ni texto libre entre usuarios; muestra nombres,
   avatares y horas de juego de la gente de la misma sala; no tiene compras, publicidad ni ubicación. Responder eso.
 - **Paquetes:** subir el `.appx` de `desktop/dist/store/`.
