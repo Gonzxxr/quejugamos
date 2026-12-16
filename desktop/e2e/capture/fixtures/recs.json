@@ -1,0 +1,339 @@
+{
+  "id": 1,
+  "mode": "SOLO",
+  "message": null,
+  "items": [
+    {
+      "gameId": 100,
+      "steamAppId": "1966720",
+      "name": "Lethal Company",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1966720/header.jpg?t=1775380053",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Horror",
+        "Comedy",
+        "Survival"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 579,
+        "discountPercent": 0,
+        "ars": 11560
+      },
+      "ownedBy": [],
+      "score": 0.91,
+      "reasons": [
+        "Parecido a Content Warning (31 horas)",
+        "Tiene lo que más jugás: Horror, Survival",
+        "Corre en tu PC",
+        "US$ 5,79 · ≈ $ 11.560 con impuestos",
+        "Cooperativo online",
+        "97% de reseñas positivas (412.884)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "gameId": 101,
+      "steamAppId": "548430",
+      "name": "Deep Rock Galactic",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/548430/2e3c0c2ba6b6262eed4bca508314158815b5623b/header_alt_assets_31.jpg?t=1796390924",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "FPS",
+        "Space",
+        "Procedural Generation"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 449,
+        "discountPercent": 70,
+        "ars": 8964
+      },
+      "ownedBy": [],
+      "score": 0.86,
+      "reasons": [
+        "Parecido a Left 4 Dead 2 (120 horas)",
+        "Tiene lo que más jugás: FPS, Shooter",
+        "Corre en tu PC",
+        "US$ 4,49 · ≈ $ 8.964 con impuestos",
+        "En oferta: -70%",
+        "Cooperativo online",
+        "97% de reseñas positivas (285.610)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.86
+        }
+      ]
+    },
+    {
+      "gameId": 102,
+      "steamAppId": "892970",
+      "name": "Valheim",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/892970/df65cafab20dae97a243c7cc988e8bf959e4b906/header.jpg?t=1791544831",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Survival",
+        "Open World",
+        "Crafting"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 1499,
+        "discountPercent": 0,
+        "ars": 29928
+      },
+      "ownedBy": [],
+      "score": 0.82,
+      "reasons": [
+        "Parecido a Terraria (210 horas)",
+        "Tiene lo que más jugás: Survival, Crafting",
+        "Corre en tu PC",
+        "US$ 14,99 · ≈ $ 29.928 con impuestos",
+        "Cooperativo online",
+        "92% de reseñas positivas (218.437)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.82
+        }
+      ]
+    },
+    {
+      "gameId": 103,
+      "steamAppId": "3241660",
+      "name": "R.E.P.O.",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3241660/62177765c05399116f0453fe1177b00ceed698c4/header_alt_assets_3.jpg?t=1796910897",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Horror",
+        "Physics",
+        "Comedy"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 324,
+        "discountPercent": 35,
+        "ars": 6469
+      },
+      "ownedBy": [],
+      "score": 0.8,
+      "reasons": [
+        "Parecido a Lethal Company",
+        "Tiene lo que más jugás: Horror, Comedy",
+        "Corre en tu PC",
+        "US$ 3,24 · ≈ $ 6.469 con impuestos",
+        "En oferta: -35%",
+        "Cooperativo online",
+        "95% de reseñas positivas (166.020)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.8
+        }
+      ]
+    },
+    {
+      "gameId": 104,
+      "steamAppId": "739630",
+      "name": "Phasmophobia",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/739630/b43d958e243f086ae7c1903d17e30cc9edd0baaa/header_alt_assets_15.jpg?t=1796737201",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Horror",
+        "Psychological Horror",
+        "Investigation"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 664,
+        "discountPercent": 30,
+        "ars": 13257
+      },
+      "ownedBy": [],
+      "score": 0.77,
+      "reasons": [
+        "Tiene lo que más jugás: Horror",
+        "Corre en tu PC",
+        "US$ 6,64 · ≈ $ 13.257 con impuestos",
+        "En oferta: -30%",
+        "Cooperativo online",
+        "95% de reseñas positivas (602.411)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.77
+        }
+      ]
+    },
+    {
+      "gameId": 105,
+      "steamAppId": "632360",
+      "name": "Risk of Rain 2",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/632360/header.jpg?t=1791475448",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Roguelike",
+        "Third-Person Shooter",
+        "Loot"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 1249,
+        "discountPercent": 0,
+        "ars": 24936
+      },
+      "ownedBy": [],
+      "score": 0.74,
+      "reasons": [
+        "Parecido a Vampire Survivors (47 horas)",
+        "Tiene lo que más jugás: Roguelike",
+        "Corre en tu PC",
+        "US$ 12,49 · ≈ $ 24.936 con impuestos",
+        "Cooperativo online",
+        "90% de reseñas positivas (24.897)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.74
+        }
+      ]
+    },
+    {
+      "gameId": 106,
+      "steamAppId": "728880",
+      "name": "Overcooked! 2",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/728880/9305414f49b2f7aee7f7198dc507d6b66383fdd6/header.jpg?t=1789548883",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Cooking",
+        "Party",
+        "Local Co-Op"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 1249,
+        "discountPercent": 0,
+        "ars": 24936
+      },
+      "ownedBy": [],
+      "score": 0.7,
+      "reasons": [
+        "Tiene lo que más jugás: Party",
+        "Corre en tu PC",
+        "US$ 12,49 · ≈ $ 24.936 con impuestos",
+        "Cooperativo online y local",
+        "93% de reseñas positivas (58.700)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.7
+        }
+      ]
+    },
+    {
+      "gameId": 107,
+      "steamAppId": "3527290",
+      "name": "PEAK",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3527290/31bac6b2eccf09b368f5e95ce510bae2baf3cfcd/header.jpg?t=1797261619",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Climbing",
+        "Comedy",
+        "Physics"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 399,
+        "discountPercent": 0,
+        "ars": 7966
+      },
+      "ownedBy": [],
+      "score": 0.68,
+      "reasons": [
+        "Tiene lo que más jugás: Comedy",
+        "Corre en tu PC",
+        "US$ 3,99 · ≈ $ 7.966 con impuestos",
+        "Cooperativo online",
+        "95% de reseñas positivas (98.310)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.68
+        }
+      ]
+    },
+    {
+      "gameId": 108,
+      "steamAppId": "322330",
+      "name": "Don't Starve Together",
+      "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/322330/51e5f44e4e38ce02a985687df4fdc8feb678219b/header.jpg?t=1793044716",
+      "genres": [
+        "Action"
+      ],
+      "tags": [
+        "Survival",
+        "Crafting",
+        "Difficult"
+      ],
+      "price": {
+        "free": false,
+        "usdCents": 659,
+        "discountPercent": 0,
+        "ars": 13157
+      },
+      "ownedBy": [],
+      "score": 0.66,
+      "reasons": [
+        "Parecido a Terraria (210 horas)",
+        "Corre en tu PC",
+        "US$ 6,59 · ≈ $ 13.157 con impuestos",
+        "Cooperativo online",
+        "93% de reseñas positivas (310.004)"
+      ],
+      "players": [
+        {
+          "userId": 1,
+          "displayName": "Fede",
+          "score": 0.66
+        }
+      ]
+    }
+  ]
+}

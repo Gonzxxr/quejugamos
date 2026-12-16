@@ -1,0 +1,26 @@
+[
+  {
+    "gameId": 1,
+    "name": "Counter-Strike 2",
+    "coverUrl": null,
+    "playtimeMinutes": 39300,
+    "playtime2WeeksMinutes": 0,
+    "lastPlayedAt": null
+  },
+  {
+    "gameId": 2,
+    "name": "Vampire Survivors",
+    "coverUrl": null,
+    "playtimeMinutes": 2820,
+    "playtime2WeeksMinutes": 120,
+    "lastPlayedAt": null
+  },
+  {
+    "gameId": 3,
+    "name": "Aimlabs",
+    "coverUrl": null,
+    "playtimeMinutes": 33,
+    "playtime2WeeksMinutes": 0,
+    "lastPlayedAt": null
+  }
+]

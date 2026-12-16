@@ -16,3 +16,4 @@ out/
 .vscode/
 *.iml
 .DS_Store
+desktop/e2e/capture/out/

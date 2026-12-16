@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
@@ -54,7 +54,8 @@ export async function startFakeBackend(
   }
   /** Lo que devolveria el backend para la sala: los juegos con el puntaje de cada integrante. */
   const groupItems = (limit: number) =>
-    load('recs').items.slice(0, limit).map((it: { gameId: number; score: number }, i: number) => ({
+    // Con datos de demo, el grupo puede tener sus propias razones ("lo que más juegan").
+    load(existsSync(join(fixturesDir, 'recs-group.json')) ? 'recs-group' : 'recs').items.slice(0, limit).map((it: { gameId: number; score: number }, i: number) => ({
       ...it,
       hardware: [],
       players: room!.members.map((m) => ({ userId: m.userId, displayName: m.displayName, score: m.userId === FRIEND.userId ? Math.max(0.12, 0.85 - i * 0.07) : it.score }))

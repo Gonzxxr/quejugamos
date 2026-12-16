@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuéJugamos · Qué jugar con tus amigos, en un minuto</title>
+  <meta name="description" content="Juntás al grupo en una sala y QuéJugamos cruza las bibliotecas de Steam de todos: qué juegan, qué corre en cada PC y cuánto sale en pesos. Te devuelve tres juegos, con el porqué de cada uno.">
+  <meta name="theme-color" content="#101114">
+  <link rel="icon" type="image/png" href="icon.png">
+  <meta property="og:title" content="QuéJugamos">
+  <meta property="og:description" content="Qué jugar con tus amigos, en un minuto. Cruza las bibliotecas de Steam de todo el grupo.">
+  <meta property="og:image" content="media/para-ustedes.webp">
+  <meta property="og:type" content="website">
+  <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#" aria-label="QuéJugamos, inicio">
+        <img src="icon.png" alt="" width="32" height="32">
+        <span>QuéJugamos</span>
+      </a>
+      <nav class="nav-links" aria-label="Secciones">
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#preguntas">Preguntas</a>
+      </nav>
+      <a class="btn btn-small" href="#descargar">Descargar</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <!-- Portada -->
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span>Para grupos que juegan en PC</p>
+        <h1 class="display">¿Qué <mark>jugamos</mark> hoy?</h1>
+        <p class="lead">
+          Armás una sala con tus amigos y QuéJugamos cruza las bibliotecas de Steam de todos: qué juegan, cuántas horas,
+          qué corre en cada PC y cuánto sale en pesos. Te devuelve tres juegos, con el porqué de cada uno.
+        </p>
+        <div class="cta">
+          <a class="btn btn-primary btn-large" href="https://github.com/Gonzxxr/quejugamos-releases/releases/latest" data-download="primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 21h14" /></svg>
+            <span data-download-label>Descargar</span>
+          </a>
+          <p class="cta-meta">
+            <span data-download-meta>Gratis · Windows y Linux</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <a href="#descargar" data-download-other>Otras versiones</a>
+          </p>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <figure class="window hero-window">
+          <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <video class="window-media" autoplay muted loop playsinline preload="metadata" poster="media/grupo.jpg"
+            aria-label="La app en uso: se crea una sala, se invita a Juan, entra, se piden recomendaciones para los dos y eligen Lethal Company.">
+            <source src="media/grupo.mp4" type="video/mp4">
+          </video>
+        </figure>
+        <p class="caption">La app de verdad, con datos de demo. Los juegos, precios y portadas son reales.</p>
+      </div>
+    </section>
+
+    <!-- Cómo funciona -->
+    <section id="como-funciona" class="section">
+      <div class="wrap">
+        <p class="section-label">Cómo funciona</p>
+        <h2 class="title">Tres pasos, y nadie más pregunta «¿y a qué jugamos?»</h2>
+
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <span class="step-num" aria-hidden="true">1</span>
+              <h3>Entrás con Steam</h3>
+              <p>
+                Con el inicio de sesión oficial de Steam: no hay usuario ni contraseña nuevos. Tu perfil tiene que ser
+                público para que podamos leer tu biblioteca y tus horas.
+              </p>
+            </div>
+            <figure class="window step-media">
+              <img src="media/login.webp" alt="Pantalla de inicio de QuéJugamos con el botón «Entrar con Steam»." loading="lazy" width="1600" height="1058">
+            </figure>
+          </li>
+
+          <li class="step">
+            <div class="step-text">
+              <span class="step-num" aria-hidden="true">2</span>
+              <h3>Armás una sala con tus amigos</h3>
+              <p>
+                Los invitás desde la app (les aparece en segundos) o les pasás el link por WhatsApp. La sala dura 24 horas
+                y entran hasta 8.
+              </p>
+            </div>
+            <figure class="window step-media">
+              <video autoplay muted loop playsinline preload="none" poster="media/invitacion.jpg"
+                aria-label="A Fede le llega «Juan te invitó a su sala», toca «Entrar a la sala» y entra.">
+                <source src="media/invitacion.mp4" type="video/mp4">
+              </video>
+            </figure>
+          </li>
+
+          <li class="step">
+            <div class="step-text">
+              <span class="step-num" aria-hidden="true">3</span>
+              <h3>Te dice qué jugar, y por qué</h3>
+              <p>
+                Tres juegos que encajan con todos, con cuánto le va a gustar a cada uno, si corre en sus PCs y cuánto
+                sale. Eligen uno y se abre en Steam.
+              </p>
+            </div>
+            <figure class="window step-media">
+              <img src="media/para-ustedes.webp" alt="Resultado «Para ustedes»: Lethal Company, Deep Rock Galactic y Valheim, con las razones de cada uno." loading="lazy" width="1600" height="1058">
+            </figure>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Detalles -->
+    <section class="section section-tight">
+      <div class="wrap">
+        <p class="section-label">Los detalles</p>
+        <h2 class="title">Pensada para cómo jugamos acá</h2>
+        <ul class="details">
+          <li>
+            <h3>«Lo tenemos todos»</h3>
+            <p>Busca entre lo que el grupo ya compró. O «Alguno lo tiene», para juegos que se pueden prestar.</p>
+          </li>
+          <li>
+            <h3>Precio en pesos</h3>
+            <p>El precio de Steam en dólares y cuánto te sale con impuestos. Con tope: hasta $ 10.000, $ 25.000…</p>
+          </li>
+          <li>
+            <h3>¿Corre en tu PC?</h3>
+            <p>Si le dejás leer tu placa de video, te avisa qué juegos no te van a andar. Nada más sale de tu PC.</p>
+          </li>
+          <li>
+            <h3>Solo gratis</h3>
+            <p>Para cuando nadie quiere gastar. Y si estás solo, «Vos» te recomienda a vos.</p>
+          </li>
+        </ul>
+
+        <figure class="window wide-media">
+          <video autoplay muted loop playsinline preload="none" poster="media/para-vos.jpg"
+            aria-label="En «Vos», se elige el modo cooperativo y se abre el detalle de Lethal Company con el porqué.">
+            <source src="media/para-vos.mp4" type="video/mp4">
+          </video>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Privacidad -->
+    <section class="section section-tight">
+      <div class="wrap privacy">
+        <div>
+          <p class="section-label">Tus datos</p>
+          <h2 class="title">Qué ve el grupo, y qué no</h2>
+        </div>
+        <ul class="checklist">
+          <li><strong>Al entrar a una sala</strong>, el grupo ve las horas que jugaste a los juegos que aparecen en las razones. Por eso se pregunta antes de entrar.</li>
+          <li><strong>Tu contraseña de Steam nunca pasa por acá:</strong> el inicio de sesión es el de Steam.</li>
+          <li><strong>No publicamos nada</strong> en tu Steam ni les escribimos a tus amigos.</li>
+          <li><strong>Tu PC</strong> solo se usa si le das permiso, y podés borrarla cuando quieras.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Descarga -->
+    <section id="descargar" class="section download">
+      <div class="wrap">
+        <p class="section-label">Descargar</p>
+        <h2 class="title">Bajala y armá la primera sala</h2>
+        <p class="download-version" data-version-line>Última versión · se actualiza sola</p>
+
+        <div class="platforms">
+          <article class="platform" id="windows">
+            <h3>Windows</h3>
+            <p class="platform-meta" data-meta="windows">Windows 10 y 11 · 115 MB</p>
+            <a class="btn btn-primary" href="https://github.com/Gonzxxr/quejugamos-releases/releases/latest" data-asset="windows">Descargar para Windows</a>
+            <div class="note">
+              <h4>Windows va a decir «Windows protegió tu PC»</h4>
+              <p>
+                Es normal en apps nuevas que todavía no tienen la firma de Microsoft. Para instalarla:
+              </p>
+              <ol>
+                <li>Tocá <strong>Más información</strong>.</li>
+                <li>Tocá <strong>Ejecutar de todas formas</strong>.</li>
+              </ol>
+              <p class="note-small">Pasa solo la primera vez. Después se actualiza sola.</p>
+            </div>
+          </article>
+
+          <article class="platform" id="linux">
+            <h3>Linux</h3>
+            <p class="platform-meta" data-meta="linux">AppImage · 120 MB</p>
+            <a class="btn btn-secondary" href="https://github.com/Gonzxxr/quejugamos-releases/releases/latest" data-asset="linux">Descargar AppImage</a>
+            <div class="note">
+              <h4>Para abrirla</h4>
+              <p>Dale permiso de ejecución y abrila:</p>
+              <pre><code>chmod +x QueJugamos-*.AppImage
+./QueJugamos-*.AppImage</code></pre>
+              <p class="note-small">
+                Para que los links de invitación abran la app, integrala al escritorio (por ejemplo, con AppImageLauncher).
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preguntas -->
+    <section id="preguntas" class="section section-tight">
+      <div class="wrap faq">
+        <div>
+          <p class="section-label">Preguntas</p>
+          <h2 class="title">Lo que suelen preguntar</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>¿Cuesta algo?</summary>
+            <p>No. Bajarla y usarla es gratis.</p>
+          </details>
+          <details>
+            <summary>¿Por qué mi perfil de Steam tiene que ser público?</summary>
+            <p>
+              Steam solo deja ver la biblioteca y las horas de los perfiles públicos. Si el tuyo es privado, la app te
+              avisa y te dice dónde cambiarlo (Steam › Perfil › Privacidad › Detalles de juegos).
+            </p>
+          </details>
+          <details>
+            <summary>¿Mis amigos también tienen que tenerla?</summary>
+            <p>
+              Sí, cada uno entra con su Steam. Si no la tienen, el link de invitación los lleva a esta página y, una vez
+              instalada, a la sala.
+            </p>
+          </details>
+          <details>
+            <summary>¿Hay versión para Mac o para el celular?</summary>
+            <p>Por ahora no: es para PC, con Windows o Linux, que es donde está Steam.</p>
+          </details>
+          <details>
+            <summary>¿Por qué Windows dice que puede ser peligrosa?</summary>
+            <p>
+              Porque es una app nueva y Windows desconfía de lo que todavía no conoce. Lo explicamos en
+              <a href="#windows">Descargar</a>.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p class="brand brand-footer"><img src="icon.png" alt="" width="24" height="24"> QuéJugamos · Hecho en Argentina</p>
+      <p class="legal">
+        QuéJugamos no está afiliado a Valve ni a Steam. Steam y los nombres y portadas de los juegos son marcas de sus
+        respectivos dueños.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

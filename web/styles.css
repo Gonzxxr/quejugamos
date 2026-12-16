@@ -1,0 +1,601 @@
+/*
+ * QuéJugamos · página. Misma dirección que la app ("Club", D-24): negro azulado, lima como único color de marca,
+ * Bricolage Grotesque para títulos, Geist para leer, superficies planas con borde fino. Sin vidrio, desenfoques ni
+ * degradés de colores: lo que luce es la app misma.
+ */
+@font-face {
+  font-family: 'Bricolage';
+  src: url('fonts/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist';
+  src: url('fonts/geist-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #101114;
+  --bg-2: #16171b;
+  --surface: #1a1b20;
+  --surface-2: #212228;
+  --line: #26272e;
+  --line-strong: #2e3038;
+  --ink: #f4f4f0;
+  --ink-2: #a4a6af;
+  --ink-3: #6f717b;
+  --lime: #d4ff3a;
+  --on-lime: #101114;
+  --display: 'Bricolage', 'Geist', system-ui, sans-serif;
+  --text: 'Geist', system-ui, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --r: 20px;
+  --wrap: 1120px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+.wrap {
+  width: min(var(--wrap), 100% - 48px);
+  margin-inline: auto;
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+.skip:focus {
+  left: 16px;
+  top: 16px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--on-lime);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ---------- Navegación ---------- */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms var(--ease);
+}
+.nav.scrolled {
+  border-bottom-color: var(--line);
+}
+.nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 68px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 19px/1 var(--display);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.brand img {
+  border-radius: 9px;
+}
+.nav-links {
+  display: flex;
+  gap: 24px;
+  margin-left: auto;
+}
+.nav-links a {
+  color: var(--ink-2);
+  font-size: 15px;
+  text-decoration: none;
+}
+.nav-links a:hover {
+  color: var(--ink);
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 15px/1 var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 160ms var(--ease), background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.btn:hover {
+  border-color: var(--ink-3);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-small {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.btn-primary {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: var(--on-lime);
+}
+.btn-primary:hover {
+  border-color: #e2ff7a;
+  background: #e2ff7a;
+}
+.btn-large {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: 17px;
+}
+.btn-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Portada ---------- */
+.hero {
+  padding: 72px 0 40px;
+}
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+.display {
+  margin: 0;
+  font: 800 clamp(52px, 9vw, 112px) / 0.95 var(--display);
+  letter-spacing: -0.035em;
+}
+/* El resaltador de la app: la palabra importante, marcada en lima. */
+mark {
+  display: inline-block;
+  padding: 0 0.12em 0.04em;
+  border-radius: 0.14em;
+  background: var(--lime);
+  color: var(--on-lime);
+  transform: rotate(-1.5deg);
+}
+.lead {
+  max-width: 640px;
+  margin: 28px 0 0;
+  color: var(--ink-2);
+  font-size: clamp(18px, 2vw, 21px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: 36px;
+}
+.cta-meta {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 15px;
+}
+.cta-meta a {
+  color: var(--ink-2);
+}
+.sep {
+  margin: 0 6px;
+}
+
+/* La ventana de la app, como en el escritorio. */
+.window {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--bg);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+.window img,
+.window video {
+  width: 100%;
+  aspect-ratio: 1600 / 1058;
+  object-fit: cover;
+}
+.window-bar {
+  display: flex;
+  gap: 7px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-2);
+}
+.window-bar span {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.hero-window {
+  margin-top: 64px;
+}
+.caption {
+  margin: 14px 0 0;
+  color: var(--ink-3);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ---------- Secciones ---------- */
+.section {
+  padding: 120px 0 40px;
+}
+.section-tight {
+  padding-top: 96px;
+}
+.section-label {
+  margin: 0 0 14px;
+  color: var(--lime);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.title {
+  max-width: 760px;
+  margin: 0;
+  font: 750 clamp(32px, 4.6vw, 52px) / 1.04 var(--display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+h3 {
+  margin: 0;
+  font: 700 22px/1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+
+/* Cómo funciona: texto y captura, alternados. */
+.steps {
+  display: grid;
+  gap: 96px;
+  margin: 72px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 56px;
+}
+.step:nth-child(even) {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+.step:nth-child(even) .step-text {
+  order: 2;
+}
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--on-lime);
+  font: 800 22px/1 var(--display);
+  transform: rotate(-6deg);
+}
+.step-text p {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* Detalles */
+.details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 56px 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--line);
+  list-style: none;
+}
+.details li {
+  padding: 28px 24px;
+  background: var(--bg);
+}
+.details h3 {
+  font-size: 19px;
+}
+.details p {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.wide-media {
+  margin-top: 40px;
+}
+
+/* Privacidad y preguntas: título a la izquierda, contenido a la derecha. */
+.privacy,
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
+}
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.checklist li {
+  position: relative;
+  padding: 18px 0 18px 36px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.checklist li:first-child {
+  padding-top: 4px;
+}
+.checklist li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: calc(18px + 0.35em);
+  width: 14px;
+  height: 8px;
+  border-left: 2.5px solid var(--lime);
+  border-bottom: 2.5px solid var(--lime);
+  transform: rotate(-45deg);
+}
+.checklist li:first-child::before {
+  top: calc(4px + 0.35em);
+}
+.checklist strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Descarga */
+.download-version {
+  margin: 16px 0 0;
+  color: var(--ink-2);
+}
+.platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 48px;
+}
+.platform {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.platform.recommended {
+  border-color: var(--lime);
+}
+.platform h3 {
+  font-size: 28px;
+}
+.platform-meta {
+  margin: 6px 0 24px;
+  color: var(--ink-3);
+  font-size: 15px;
+}
+.note {
+  width: 100%;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.note h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.note p,
+.note li {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.note p {
+  margin: 8px 0 0;
+}
+.note ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+.note li + li {
+  margin-top: 4px;
+}
+.note strong {
+  color: var(--ink);
+}
+.note-small {
+  font-size: 14px !important;
+  color: var(--ink-3) !important;
+}
+pre {
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.6 ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+/* Preguntas */
+.faq-list details {
+  border-bottom: 1px solid var(--line);
+}
+.faq-list summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.faq-list summary::-webkit-details-marker {
+  display: none;
+}
+.faq-list summary::after {
+  content: '+';
+  flex: none;
+  color: var(--ink-3);
+  font: 400 26px/1 var(--text);
+  transition: transform 200ms var(--ease);
+}
+.faq-list details[open] summary::after {
+  transform: rotate(45deg);
+}
+.faq-list details p {
+  margin: -4px 0 20px;
+  color: var(--ink-2);
+}
+
+/* Pie */
+.footer {
+  margin-top: 120px;
+  padding: 40px 0 56px;
+  border-top: 1px solid var(--line);
+}
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+.brand-footer {
+  margin: 0;
+  font-size: 16px;
+}
+.brand-footer img {
+  border-radius: 7px;
+}
+.legal {
+  max-width: 520px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* ---------- Pantallas chicas ---------- */
+@media (max-width: 900px) {
+  .step,
+  .step:nth-child(even),
+  .privacy,
+  .faq {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .step:nth-child(even) .step-text {
+    order: 0;
+  }
+  .details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .platforms {
+    grid-template-columns: 1fr;
+  }
+  .steps {
+    gap: 72px;
+  }
+}
+@media (max-width: 600px) {
+  .nav-links {
+    display: none;
+  }
+  .nav-inner {
+    justify-content: space-between;
+  }
+  .hero {
+    padding-top: 48px;
+  }
+  .details {
+    grid-template-columns: 1fr;
+  }
+  .section {
+    padding-top: 88px;
+  }
+  .platform {
+    padding: 24px;
+  }
+}
