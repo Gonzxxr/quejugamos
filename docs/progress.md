@@ -1,5 +1,16 @@
 # Progreso
 
+## 16 dic 2026: backend desplegado y app v0.6.0 publicada (invitaciones, D-27)
+
+- **Backend desplegado** (e93ed3e, migraciones V14 y V15). Por la URL pública: salud `UP`; `/me/invites` y `/rooms/{id}/invitables` dan 401 sin token; `/unirme/ABC234?de=1` responde la página con el botón `quejugamos://join/ABC234?de=1`, el link al instalador, `no-store` y la política sin scripts; un código inválido muestra "Este link no sirve".
+- **`GetFriendList` contra Steam real, verificado:** con un sync de las 4 cuentas, las 4 tienen la lista pública (21 a 33 amigos cada una) y entre los usuarios hay 5 pares de amigos de Steam: "Invitar" sale con gente real.
+- **Visto al verificar:** si se sincronizan varias cuentas a la vez, el cupo de Steam (ráfaga de 5, 1 por segundo) puede saltear los amigos de alguna; se completan en el sync siguiente. Es lo previsto (es un extra), pero queda anotado por si molesta.
+- **Publicada la v0.6.0:** https://github.com/Gonzxxr/quejugamos-releases/releases/tag/v0.6.0, con el `.exe`, el AppImage y los `latest*.yml`.
+
+**Qué NO se verificó**
+- Que las apps instaladas se actualicen solas a la 0.6.0, y dos personas reales invitándose.
+- El protocolo `quejugamos://` abriendo la app desde el navegador en Windows y en Linux (ver la nota del paso 1).
+
 ## 16 dic 2026: invitaciones dentro de la app y métricas de invitaciones (D-27, pasos 2 y 3)
 
 **Hecho**
@@ -14,9 +25,6 @@
 **Qué NO se verificó**
 - **`GetFriendList` contra Steam real:** está hecho según el comportamiento documentado (lista privada = 401) y probado con WireMock. Se confirma con el primer sync real después de desplegar.
 - Dos personas reales invitándose entre sí.
-
-**Pendiente**
-- Desplegar el backend (V14 y V15) y publicar una versión de la app con los pasos 1 a 3.
 
 ## 16 dic 2026: invitaciones por link (D-27, paso 1)
 
