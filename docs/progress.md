@@ -1,5 +1,12 @@
 # Progreso
 
+## 17 dic 2026: estilo "Incrementales"
+
+- Pedido de Gonza: filtro de estilo **Incrementales** (`Style.INCREMENTAL`: tags "Incremental", "Idler", "Clicker"; sin "Automation", que es Factorio y va en Construcción). En el catálogo local entran 181 juegos (Melvor Idle 2, Leaf Blower Revolution, (the) Gnorp Apologue, Idle Champions...), con la misma regla de tag fuerte que los demás estilos.
+- La app ya lo muestra sin versión nueva (pide los estilos al backend). En `desktop` se subió el tope de estilos que se mandan de 19 a 40 (con este son 20): llega con la próxima versión; mientras, elegir los 20 a la vez manda 19.
+- Backend: 634 tests pasando. Escritorio: 194. **Desplegado** (a9a2dd4): servicios activos y el JAR tiene el estilo; el endpoint de estilos pide sesión, así que no se lo llamó desde afuera.
+- **Dejado para después (pedido de Gonza):** detectar juegos farmeados por cromos (pico de ~73 juegos entre 3 h y 3 h 45 en una cuenta, 48% del perfil). Ojo: algunos de esos sí se juegan de verdad (Bills Must Be Paid).
+
 ## 17 dic 2026: QuéJugamos en la Microsoft Store
 
 - **La Store aprobó la presentación 1** (17 dic, mail de Partner Center; clasificación IARC recibida). Ficha: https://apps.microsoft.com/detail/9NH7DQHK4ZSS (Store ID `9NH7DQHK4ZSS`, solo Argentina).
