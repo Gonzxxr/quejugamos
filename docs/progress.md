@@ -1,5 +1,27 @@
 # Progreso
 
+## 17 dic 2026: recomendador con embeddings locales y evaluación offline (D-29)
+
+**Hecho**
+- **Evaluación offline** (`OfflineEvaluation`, perfil `eval`): saca de la biblioteca un juego muy jugado y mide en qué lugar queda. Detectó que la popularidad sola le gana a cualquier puntaje de gusto, así que también se mide contra juegos de popularidad parecida. Corre con `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=eval` y muestra solo números agregados.
+- **Embeddings locales:** `bge-small-en-v1.5` con ONNX Runtime en el worker, tokenizador WordPiece propio, tabla `game_embedding` (V16), `EmbeddingJob` cada 10 minutos. Los 4.259 juegos se calcularon en ~100 s. El modelo se baja con `scripts/descargar-modelo.sh`.
+- **Puntaje nuevo:** `0,8 × (0,5 tags + 0,5 embeddings) + 0,2 popularidad`; la calidad pasa a ser solo un filtro. Detalle, tabla de resultados y límites en D-29. Sin vectores el motor cae al puntaje de antes.
+- Tests: **636 pasando**, incluidos los de la evaluación, el tokenizador, el modelo real (se saltan si no está bajado), el cálculo y la actualización de vectores, y el puntaje (gusto multimodal, popularidad como desempate, el puntaje evaluado es el del motor).
+
+**Resultado de la evaluación** (74 casos, ±3,5 puntos): contra juegos de popularidad parecida, top-10 de 31,1% a 41,9% y percentil de 61,5 a 67,9; contra todo el catálogo, percentil de 68,3 a 84,5.
+
+**Qué NO se verificó**
+- **Que a una persona de verdad le gusten más las recomendaciones nuevas.** La evaluación mide parecido con lo que ya jugó. Mirando a ojo las listas de dos personas me parecen más coherentes, pero es una impresión. La prueba real es la métrica D-19 y "¿Les gustó?".
+- La muestra son 3 personas y los pesos se eligieron con esos mismos datos (posible sobreajuste).
+- No se comparó `all-MiniLM-L6-v2` con la evaluación.
+- **No está desplegado:** el servicio de la PC sigue con el recomendador anterior hasta que se corra `scripts/desplegar.sh`; el worker necesita el modelo bajado y unos minutos para calcular los vectores.
+- La recomendación de grupo con embeddings tiene tests, pero no se probó con una sala real.
+
+**Pendiente**
+1. Desplegar y mirar los primeros resultados reales.
+2. Probar `all-MiniLM-L6-v2` y otras variantes de texto con la evaluación.
+3. Nivel 3: filtrado colaborativo y ajuste de pesos con "¿Les gustó?" cuando haya datos.
+
 ## 16 dic 2026: paquete para la Microsoft Store (QuéJugamos 0.6.0)
 
 - **Presentación 1 enviada a certificación** (solo Argentina, gratis, Entretenimiento, con box art y póster de `docs/store/logos/`, notas para los revisores y la justificación de `runFullTrust`). Mientras la revisan, el backend tiene que quedar prendido (corre en la PC de Gonza).

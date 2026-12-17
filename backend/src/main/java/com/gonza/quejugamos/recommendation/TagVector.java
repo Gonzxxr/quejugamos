@@ -12,14 +12,14 @@ import java.util.Set;
 public record TagVector(Map<String, Double> weights) {
 
     /** Tags que cuentan por juego: los de abajo suelen ser ruido ("Singleplayer", "Great Soundtrack"). */
-    static final int MAX_TAGS = 15;
+    public static final int MAX_TAGS = 15;
 
     /**
      * Tags que dicen como se juega o como se vende, no que tipo de juego es. El modo ya lo cubren los filtros y su
      * propio motivo ("Cooperativo online"); con los datos reales, "Multiplayer" y "Singleplayer" aparecian como
      * "lo que mas jugas" en casi todas las recomendaciones.
      */
-    static final Set<String> NOT_TASTE = Set.of(
+    public static final Set<String> NOT_TASTE = Set.of(
             "singleplayer", "multiplayer", "co-op", "online co-op", "local co-op", "local multiplayer",
             "split screen", "pvp", "online pvp", "massively multiplayer", "free to play", "early access",
             "vr", "asymmetric vr", "controller", "great soundtrack", "steam achievements");

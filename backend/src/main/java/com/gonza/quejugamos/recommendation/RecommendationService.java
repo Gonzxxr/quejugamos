@@ -95,7 +95,7 @@ public class RecommendationService {
                 .map(c -> c.priceUsdCents() == null ? c
                         : c.withPriceArs(converter.toArs(c.priceUsdCents()).map(ArsPrice::pesos).orElse(null)))
                 .toList();
-        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, socialProof());
+        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, socialProof(), data.loadEmbeddings());
         boolean group = players.size() > 1;
         long id = save(requestedBy, roomId, group, memberIds, picks);
 

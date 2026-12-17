@@ -16,7 +16,7 @@ Proyecto principal de Gonza durante 6 meses (dic 2026 a jun 2027). Hablar en esp
 ## Stack
 
 - Backend: Java (LTS) + Spring Boot, Spring Security, Spring Data JPA.
-- Base de datos: PostgreSQL + pgvector (embeddings, desde el mes 4). Migraciones con Flyway.
+- Base de datos: PostgreSQL. Migraciones con Flyway. Los embeddings (D-29) se guardan como `REAL[]` y se comparan en memoria; sin pgvector.
 - Caché: Redis (sesiones, salas activas, respuestas de APIs).
 - Cliente: app de escritorio (no web) en `desktop/`, Electron + React + TypeScript con electron-vite (D-02, D-13). Diseño "Club" (D-24): usar los tokens de `styles/tokens.css` (lima como único color de marca) y los resortes de `lib/motion.ts`; nada de vidrio, desenfoques, degradés de colores ni chispitas. La ventana nunca ve tokens. Ya no se usa Angular.
 - Tests: JUnit + Testcontainers. CI con GitHub Actions.
@@ -39,7 +39,7 @@ Proyecto principal de Gonza durante 6 meses (dic 2026 a jun 2027). Hablar en esp
 ## Motor de recomendación
 
 1. Nivel 1 (MVP): filtros (multijugador, hardware, presupuesto) + puntaje por perfil pesado por horas jugadas. Combinar el grupo penalizando al que menos disfrutaría. 3 opciones de géneros distintos.
-2. Nivel 2 (meses 3 y 4): embeddings con pgvector + explicaciones generadas con IA.
+2. Nivel 2 (meses 3 y 4): embeddings con un modelo local (hecho, D-29) + explicaciones generadas con IA.
 3. Nivel 3 (meses 5 y 6): ajustar los pesos con el feedback ("¿les gustó?") y filtrado colaborativo.
 
 Métrica principal: de las recomendaciones aceptadas, cuántas terminan con más de 2 horas jugadas.

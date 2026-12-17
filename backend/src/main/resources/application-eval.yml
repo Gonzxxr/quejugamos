@@ -1,0 +1,4 @@
+spring:
+  main:
+    # La evaluacion offline solo lee la base y muestra numeros: no expone HTTP.
+    web-application-type: none

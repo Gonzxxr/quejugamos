@@ -136,7 +136,7 @@ Convenciones: claves `bigint` generadas, `timestamptz` siempre en UTC, borrado l
 **Derivados** (los escribe solo el `worker`)
 - `game_popularity(game_id, owners)`: vista materializada con cuántos usuarios tienen cada juego. La refresca el mantenimiento cada 6 h. Evita recorrer toda `library_entry` en cada recomendación.
 - `user_taste_profile(user_id, genre_weights_json, tag_weights_json, updated_at)`: por ahora el perfil se calcula al pedir la recomendación (son unos cientos de filas por usuario); se materializa si las mediciones lo piden.
-- `game_embedding(game_id, embedding vector)` (mes 4, pgvector)
+- `game_embedding(game_id, model, text_hash, embedding real[])` (D-29: modelo local, comparación en memoria, sin pgvector)
 
 **Ingesta**
 - `sync_job(id, type, subject_id, priority, status, attempts, run_after, locked_by, locked_until, last_error)`  
@@ -180,7 +180,7 @@ Requiere que las bibliotecas y la lista de amigos sean públicas. Si no lo son, 
 
 El resultado se cachea en Redis por sala y se invalida si cambia la composición o las restricciones.
 
-**Nivel 2 (meses 3-4):** embeddings con pgvector para similitud entre juegos, y explicaciones más ricas.
+**Nivel 2 (meses 3-4):** embeddings con un modelo local para similitud entre juegos (hecho, D-29), y explicaciones más ricas.
 **Nivel 3 (meses 5-6):** ajuste de pesos con el feedback "¿les gustó?" y filtrado colaborativo.
 
 **Métrica principal:** de las recomendaciones aceptadas, cuántas terminan con más de 2 horas jugadas. Para medirla hay que guardar desde el día uno qué se recomendó, qué se aceptó y las horas posteriores (`room_recommendation` + `playtime_snapshot`).

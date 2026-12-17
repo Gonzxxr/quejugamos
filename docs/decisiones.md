@@ -260,3 +260,26 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Decisión de Gonza:** QuéJugamos es **gratis siempre**, y la página lo dice.
 - **Clips en vez de GIFs:** MP4 grabados de la app real con datos de demo (juegos, portadas y precios reales; jugadores inventados), con un cursor que sigue al mouse de verdad (`desktop/e2e/capture`, ver `web/README.md`). Pesan mucho menos que un GIF y se ven nítidos.
 - **El link de invitación** (`/unirme/...`) lleva a quien no tiene la app a esta página.
+
+## D-29: Embeddings con un modelo local, sin pgvector, y un puntaje medido con una evaluación offline
+- **Fecha:** 17 dic 2026 · **Estado:** vigente
+- **Pedido de Gonza:** que las recomendaciones sean "increíbles"; modelo local primero, "si hay presupuesto lo mejoramos".
+- **Modelo local:** `bge-small-en-v1.5` (33 M de parámetros, vectores de 384 números) con ONNX Runtime dentro del propio worker. Sin API externa, sin costo por uso y sin que el catálogo salga de la máquina (D-06). Los 4.259 juegos se calculan en unos 100 segundos en CPU. El tokenizador WordPiece está escrito a mano (`WordPieceTokenizer`) para no traer librerías nativas; los textos están en inglés (D-09). Se probó también `all-MiniLM-L6-v2` en un test de sentido común y se puede cambiar con `quejugamos.embeddings.model`, pero **no se comparó con la evaluación**: solo se midió bge.
+- **Sin pgvector (se aparta del plan original):** son unos miles de vectores (~6 MB). Se guardan como `REAL[]` en `game_embedding` (V16) y se comparan en memoria; con una caché de 5 minutos en el recomendador. pgvector pide cambiar la imagen de Postgres y no aporta nada a esta escala. Se revisa si el catálogo pasa de unas decenas de miles de juegos.
+- **Texto de cada juego:** nombre, géneros, tags (sin los de modo, como en D-14) y descripción corta (o los primeros 1.200 caracteres de la larga). Lo más informativo va primero porque, si se pasa del límite de 256 tokens, se corta el final. El vector se guarda con la huella del texto y del modelo: si cambia la ficha, los tags o el modelo, se rehace solo. Los calcula el worker (`EmbeddingJob`, cada 10 min, hasta 500 por pasada); el recomendador solo lee.
+- **El gusto con embeddings:** cada juego que la persona jugó pesa `log(1 + horas)` (×1,5 si es reciente). Un juego nuevo se compara con cada uno de ellos y las similitudes se promedian con más peso a los más parecidos (softmax, temperatura 0,1). Así quien juega cosas muy distintas no queda "en el medio": un juego de granjas se mide contra sus juegos de granjas.
+- **El puntaje nuevo:** `0,8 × gusto + 0,2 × popularidad`, con gusto = `0,5 × tags + 0,5 × embeddings` (en grupo, `0,5 × promedio + 0,5 × mínimo`, igual que antes) y popularidad = `ln(1 + reseñas) / ln(1 + 300.000)`. **Se saca la calidad (Wilson) del puntaje**: queda solo como filtro mínimo (500 reseñas y 65% para un juego que nadie tiene). Sin vectores calculados, el motor usa el puntaje de antes.
+- **Cómo se eligió: evaluación offline** (`OfflineEvaluation`, `--spring.profiles.active=eval`). A cada persona se le saca un juego que jugó 10 horas o más, se rearma su gusto sin él, y se ve en qué lugar queda entre los candidatos. Se mide contra todo el catálogo y también **solo contra juegos de popularidad parecida**, porque la popularidad sola da 92% de percentil (la gente juega lo conocido) y taparía el gusto. Un empate cuenta como estar detrás. La fórmula medida es el propio motor (`RecommendationEngine.soloScore`), no una copia.
+- **Resultados** (74 casos de 3 personas; error estándar de ~3,5 puntos de percentil, así que son evidencia, no prueba):
+
+  | | Contra todo el catálogo | Contra popularidad parecida |
+  |---|---|---|
+  | Puntaje de antes | percentil 68,3 · top-10 2,7% | percentil 61,5 · top-10 31,1% |
+  | Solo tags | 70,6 · 6,8% | 65,6 · 32,4% |
+  | Solo embeddings | 72,3 · 8,1% | 65,0 · 40,5% |
+  | **Nuevo** | **84,5 · 13,5%** | **67,9 · 41,9%** |
+  | Solo popularidad | 92,4 · 0% | 52,3 · 6,8% |
+
+- **Lo que se aprendió:** (1) la calidad por reseñas, usada para ordenar, empeora el resultado (sola, queda en 44%, por debajo del azar); (2) los tags y los embeddings fallan en juegos distintos, por eso la mezcla gana; (3) subir la popularidad por encima de 0,2 casi no mejora el gusto y hace las listas más parecidas entre personas, así que se dejó en 0,2.
+- **Límites, dichos de frente:** la muestra es chica (tres personas, dos de las cuentas son de la misma persona); la evaluación mide cuánto se parece una recomendación a lo que alguien ya eligió y jugó, no si le gustaría algo que nunca consideró; los pesos (0,5/0,5/0,2, temperatura 0,1, calibración 0,5 a 0,9) se eligieron con estos mismos datos, así que algo de sobreajuste es posible. La prueba definitiva es la métrica principal (D-19) y "¿Les gustó?" (D-26) con gente real.
+- **Revisar cuando:** haya más personas con biblioteca (volver a correr la evaluación), o haya respuestas de "¿Les gustó?" suficientes para ajustar los pesos con ellas (nivel 3).

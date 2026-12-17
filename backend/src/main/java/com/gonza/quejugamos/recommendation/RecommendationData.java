@@ -35,10 +35,59 @@ public class RecommendationData {
                 WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 20) x), '{}') AS tag_votes
             """;
 
-    private final JdbcClient jdbc;
+    /** Las columnas y uniones de un candidato; el %s es el trozo de tags (ver {@link #TAGS_OF_GAME}). */
+    private static final String CANDIDATE_SELECT = """
+                SELECT g.id, g.name, g.is_free, g.cover_url, g.metacritic_score, g.positive_reviews, g.negative_reviews,
+                       m.singleplayer, m.multiplayer, m.coop, m.coop_online, m.coop_local, m.pvp, m.pvp_online, m.pvp_local, m.vr_only,
+                       p.final_usd_cents, p.discount_percent,
+                       r.min_gpu_tier, r.min_gpu_name, r.min_gpu_estimated, r.min_cpu_tier, r.min_ram_mb,
+                       COALESCE((SELECT array_agg(ge.name) FROM game_genre gg JOIN genre ge ON ge.id = gg.genre_id
+                                 WHERE gg.game_id = g.id), '{}') AS genres,
+                       %s
+                FROM game g
+                JOIN game_mode m ON m.game_id = g.id
+                LEFT JOIN price_current p ON p.game_id = g.id AND p.region = :region
+                LEFT JOIN game_requirements r ON r.game_id = g.id
+                """;
 
-    public RecommendationData(JdbcClient jdbc) {
+    /** Cada cuanto se vuelven a leer los vectores: cambian solo cuando el worker calcula juegos nuevos. */
+    private static final long EMBEDDINGS_TTL_MILLIS = 5 * 60_000L;
+
+    private final JdbcClient jdbc;
+    private final String embeddingModel;
+    private volatile GameEmbeddings embeddings;
+    private volatile long embeddingsLoadedAt;
+
+    public RecommendationData(JdbcClient jdbc,
+            @org.springframework.beans.factory.annotation.Value("${quejugamos.embeddings.model:bge-small-en-v1.5}") String embeddingModel) {
         this.jdbc = jdbc;
+        this.embeddingModel = embeddingModel;
+    }
+
+    /**
+     * Los vectores de los juegos calculados con el modelo actual (D-29). Se guardan en memoria unos minutos: son unos
+     * 6 MB que casi nunca cambian, y leerlos en cada pedido costaria mas que el resto de la recomendacion.
+     */
+    public GameEmbeddings loadEmbeddings() {
+        long now = System.currentTimeMillis();
+        GameEmbeddings current = embeddings;
+        if (current != null && now - embeddingsLoadedAt < EMBEDDINGS_TTL_MILLIS) {
+            return current;
+        }
+        Map<Long, float[]> vectors = new HashMap<>();
+        jdbc.sql("SELECT game_id, embedding FROM game_embedding WHERE model = :model")
+                .param("model", embeddingModel)
+                .query(rs -> {
+                    Float[] boxed = (Float[]) rs.getArray("embedding").getArray();
+                    float[] v = new float[boxed.length];
+                    for (int i = 0; i < v.length; i++) {
+                        v[i] = boxed[i];
+                    }
+                    vectors.put(rs.getLong("game_id"), v);
+                });
+        embeddings = new GameEmbeddings(vectors);
+        embeddingsLoadedAt = now;
+        return embeddings;
     }
 
     /** Los jugadores con su biblioteca (generos, tags y horas de cada juego), en el orden pedido. */
@@ -73,6 +122,19 @@ public class RecommendationData {
                 .filter(names::containsKey)
                 .map(id -> Player.of(id, names.get(id), libraries.getOrDefault(id, Map.of())).withHardware(hardware.get(id)))
                 .toList();
+    }
+
+    /**
+     * Todo el catalogo enriquecido, tal como lo ve el motor y sin sacar nada: lo usa la evaluacion offline, que necesita
+     * tambien los juegos que alguien ya tiene. El precio en pesos no se completa.
+     */
+    public List<Candidate> loadCatalog(String region) {
+        TagRarity rarity = rarity();
+        return jdbc.sql(CANDIDATE_SELECT.formatted(TAGS_OF_GAME.formatted("g.id"))
+                + "WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED' ORDER BY g.id")
+                .param("region", region)
+                .query((rs, i) -> candidate(rs, rarity))
+                .list();
     }
 
     /** La PC de cada jugador que dio permiso, en niveles calculados con la tabla actual (D-17). */
@@ -119,48 +181,40 @@ public class RecommendationData {
                     ORDER BY owners_estimate DESC, id
                     LIMIT :popularLimit
                 )
-                SELECT g.id, g.name, g.is_free, g.cover_url, g.metacritic_score, g.positive_reviews, g.negative_reviews,
-                       m.singleplayer, m.multiplayer, m.coop, m.coop_online, m.coop_local, m.pvp, m.pvp_online, m.pvp_local, m.vr_only,
-                       p.final_usd_cents, p.discount_percent,
-                       r.min_gpu_tier, r.min_gpu_name, r.min_gpu_estimated, r.min_cpu_tier, r.min_ram_mb,
-                       COALESCE((SELECT array_agg(ge.name) FROM game_genre gg JOIN genre ge ON ge.id = gg.genre_id
-                                 WHERE gg.game_id = g.id), '{}') AS genres,
-                       %s
-                FROM game g
-                JOIN game_mode m ON m.game_id = g.id
-                LEFT JOIN price_current p ON p.game_id = g.id AND p.region = :region
-                LEFT JOIN game_requirements r ON r.game_id = g.id
+                %s
                 WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED'
                   AND (:fromLibraries OR g.id NOT IN (SELECT game_id FROM played))
                   AND (g.id IN (SELECT game_id FROM owned) OR (NOT :fromLibraries AND g.id IN (SELECT game_id FROM popular)))
-                """.formatted(TAGS_OF_GAME.formatted("g.id")))
+                """.formatted(CANDIDATE_SELECT.formatted(TAGS_OF_GAME.formatted("g.id"))))
                 .param("ids", userIds)
                 .param("newMax", RecommendationEngine.NEW_GAME_MAX_MINUTES)
                 .param("fromLibraries", fromLibraries)
                 .param("popularLimit", POPULAR_LIMIT)
                 .param("region", region)
-                .query((rs, i) -> {
-                    Set<String> genres = strings(rs.getArray("genres"));
-                    return new Candidate(
-                        rs.getLong("id"),
-                        rs.getString("name"),
-                        rs.getBoolean("is_free"),
-                        rs.getString("cover_url"),
-                        rs.getObject("metacritic_score", Integer.class),
-                        genres,
-                        tags(rs, rarity),
-                        new GameModes(rs.getBoolean("singleplayer"), rs.getBoolean("multiplayer"), rs.getBoolean("coop"),
-                                rs.getBoolean("coop_online"), rs.getBoolean("coop_local"), rs.getBoolean("pvp"),
-                                rs.getBoolean("pvp_online"), rs.getBoolean("pvp_local"), rs.getBoolean("vr_only")),
-                        rs.getObject("final_usd_cents", Integer.class),
-                        rs.getObject("discount_percent", Integer.class),
-                        null,
-                        rs.getObject("positive_reviews", Integer.class),
-                        rs.getObject("negative_reviews", Integer.class),
-                        specs(rs),
-                        Style.of(rawTags(rs), genres));
-                })
+                .query((rs, i) -> candidate(rs, rarity))
                 .list();
+    }
+
+    private static Candidate candidate(ResultSet rs, TagRarity rarity) throws SQLException {
+            Set<String> genres = strings(rs.getArray("genres"));
+            return new Candidate(
+                rs.getLong("id"),
+                rs.getString("name"),
+                rs.getBoolean("is_free"),
+                rs.getString("cover_url"),
+                rs.getObject("metacritic_score", Integer.class),
+                genres,
+                tags(rs, rarity),
+                new GameModes(rs.getBoolean("singleplayer"), rs.getBoolean("multiplayer"), rs.getBoolean("coop"),
+                        rs.getBoolean("coop_online"), rs.getBoolean("coop_local"), rs.getBoolean("pvp"),
+                        rs.getBoolean("pvp_online"), rs.getBoolean("pvp_local"), rs.getBoolean("vr_only")),
+                rs.getObject("final_usd_cents", Integer.class),
+                rs.getObject("discount_percent", Integer.class),
+                null,
+                rs.getObject("positive_reviews", Integer.class),
+                rs.getObject("negative_reviews", Integer.class),
+                specs(rs),
+                Style.of(rawTags(rs), genres));
     }
 
     private static MinSpecs specs(ResultSet rs) throws SQLException {

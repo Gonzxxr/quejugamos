@@ -34,6 +34,15 @@ public final class RecommendationEngine {
     static final double AFFINITY_SHARE = 0.8;
     static final double QUALITY_SHARE = 0.2;
     static final double DIVERSITY_PENALTY = 0.5;
+    /**
+     * Con embeddings (D-29), el gusto es mitad tags, mitad embeddings, y la popularidad pesa una parte chica. Se eligieron
+     * con la evaluacion offline ({@link OfflineEvaluation}): sacandole un juego que alguien jugo mucho, esta mezcla lo
+     * pone mas arriba que el puntaje anterior, tanto contra todo el catalogo como contra juegos igual de populares.
+     */
+    static final double EMBEDDING_SHARE = 0.5;
+    static final double POPULARITY_SHARE = 0.2;
+    /** Con 300.000 reseñas, la popularidad vale 1. */
+    static final int POPULARITY_REF_REVIEWS = 300_000;
     static final int MIN_REVIEWS_FOR_UNOWNED = 500;
     static final double MIN_QUALITY_FOR_UNOWNED = 0.65;
     /** Debajo de esto se avisa que el juego puede no convencer a ese integrante. */
@@ -50,14 +59,21 @@ public final class RecommendationEngine {
     /** @param proof exitos de gente con gustos parecidos (empuje colaborativo, D-20) */
     public static List<ScoredGame> recommend(
             List<Player> players, List<Candidate> candidates, RecommendationFilters filters, int count, SocialProof proof) {
+        return recommend(players, candidates, filters, count, proof, GameEmbeddings.NONE);
+    }
+
+    /** @param embeddings vectores de los juegos (D-29); vacios = el puntaje de antes, solo con tags y generos */
+    public static List<ScoredGame> recommend(List<Player> players, List<Candidate> candidates,
+            RecommendationFilters filters, int count, SocialProof proof, GameEmbeddings embeddings) {
         if (players.isEmpty()) {
             throw new IllegalArgumentException("Hace falta al menos un jugador");
         }
         boolean group = players.size() > 1;
+        Scoring scoring = Scoring.of(players, embeddings);
         List<ScoredGame> pool = new ArrayList<>();
         for (Candidate c : candidates) {
             if (eligible(players, c, filters, group)) {
-                pool.add(score(players, c, proof));
+                pool.add(score(players, c, proof, scoring));
             }
         }
         pool.sort(BEST_FIRST);
@@ -123,14 +139,70 @@ public final class RecommendationEngine {
     }
 
     static ScoredGame score(List<Player> players, Candidate c, SocialProof proof) {
+        return score(players, c, proof, Scoring.of(players, GameEmbeddings.NONE));
+    }
+
+    /**
+     * Lo que se calcula una vez por pedido y no por juego: el gusto de cada persona con embeddings.
+     *
+     * @param tastes null si no hay embeddings; entonces se usa el puntaje de antes
+     */
+    record Scoring(java.util.Map<Long, EmbeddingTaste> tastes, GameEmbeddings embeddings) {
+
+        static Scoring of(List<Player> players, GameEmbeddings embeddings) {
+            if (embeddings.isEmpty()) {
+                return new Scoring(null, embeddings);
+            }
+            java.util.Map<Long, EmbeddingTaste> tastes = new java.util.HashMap<>();
+            players.forEach(p -> tastes.put(p.userId(), EmbeddingTaste.of(p, embeddings)));
+            return new Scoring(tastes, embeddings);
+        }
+
+        boolean withEmbeddings() {
+            return tastes != null;
+        }
+    }
+
+    /**
+     * El puntaje de ordenar para una persona sola (sin empuje colaborativo): la formula de produccion, para que la
+     * evaluacion offline mida exactamente lo que hace el motor.
+     */
+    static double soloScore(Player p, Candidate c, Scoring scoring) {
+        double affinity = tasteAffinity(p, c, scoring);
+        return rankScore(affinity, c, scoring);
+    }
+
+    private static double rankScore(double groupAffinity, Candidate c, Scoring scoring) {
+        if (!scoring.withEmbeddings()) {
+            return AFFINITY_SHARE * groupAffinity + QUALITY_SHARE * c.quality();
+        }
+        return (1 - POPULARITY_SHARE) * groupAffinity + POPULARITY_SHARE * popularity(c);
+    }
+
+    /** Que tan conocido es el juego, de 0 a 1 (logaritmo de sus reseñas). */
+    static double popularity(Candidate c) {
+        return Math.min(1.0, Math.log1p(c.totalReviews()) / Math.log1p(POPULARITY_REF_REVIEWS));
+    }
+
+    /** Cuanto encaja con el gusto de la persona, de 0 a 1: la parte del gusto, sin la popularidad. */
+    static double tasteAffinity(Player p, Candidate c, Scoring scoring) {
+        if (!scoring.withEmbeddings()) {
+            return affinity(p, c);
+        }
+        double tags = TagVector.cosine(p.taste().tagWeights(), c.tags().weights());
+        double emb = scoring.tastes().get(p.userId()).affinity(scoring.embeddings().get(c.gameId()));
+        return (1 - EMBEDDING_SHARE) * tags + EMBEDDING_SHARE * emb;
+    }
+
+    static ScoredGame score(List<Player> players, Candidate c, SocialProof proof, Scoring scoring) {
         Map<Long, Double> perPlayer = new LinkedHashMap<>();
         for (Player p : players) {
-            perPlayer.put(p.userId(), affinity(p, c));
+            perPlayer.put(p.userId(), tasteAffinity(p, c, scoring));
         }
         double mean = perPlayer.values().stream().mapToDouble(Double::doubleValue).average().orElse(0);
         double min = perPlayer.values().stream().mapToDouble(Double::doubleValue).min().orElse(0);
         double groupAffinity = players.size() == 1 ? mean : 0.5 * mean + 0.5 * min;
-        double score = AFFINITY_SHARE * groupAffinity + QUALITY_SHARE * c.quality();
+        double score = rankScore(groupAffinity, c, scoring);
 
         // Empuje colaborativo (D-20): por cada integrante, si suficientes personas parecidas lo amaron, suma un poco,
         // nunca mas que el tope ni que la mitad de su propia afinidad (un juego que no es para el no salta solo).
