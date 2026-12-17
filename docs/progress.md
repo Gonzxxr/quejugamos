@@ -14,11 +14,11 @@
 - **Que a una persona de verdad le gusten más las recomendaciones nuevas.** La evaluación mide parecido con lo que ya jugó. Mirando a ojo las listas de dos personas me parecen más coherentes, pero es una impresión. La prueba real es la métrica D-19 y "¿Les gustó?".
 - La muestra son 3 personas y los pesos se eligieron con esos mismos datos (posible sobreajuste).
 - No se comparó `all-MiniLM-L6-v2` con la evaluación.
-- **No está desplegado:** el servicio de la PC sigue con el recomendador anterior hasta que se corra `scripts/desplegar.sh`; el worker necesita el modelo bajado y unos minutos para calcular los vectores.
+- **Desplegado el 17 dic 2026** (commit 02aee7f): el servicio responde, la migración V16 se aplicó y hay 4.259 vectores. **No se pidió una recomendación real por el servicio público** (necesita sesión): lo verificado es el arranque, la base y los logs sin errores.
 - La recomendación de grupo con embeddings tiene tests, pero no se probó con una sala real.
 
 **Pendiente**
-1. Desplegar y mirar los primeros resultados reales.
+1. Mirar los primeros resultados reales desde la app.
 2. Probar `all-MiniLM-L6-v2` y otras variantes de texto con la evaluación.
 3. Nivel 3: filtrado colaborativo y ajuste de pesos con "¿Les gustó?" cuando haya datos.
 
