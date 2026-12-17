@@ -456,6 +456,16 @@ h3 {
   color: var(--ink-3);
   font-size: 15px;
 }
+.platform-alt {
+  margin: 14px 0 0;
+  color: var(--ink-3);
+  font-size: 15px;
+}
+.platform-alt a {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .note {
   width: 100%;
   margin-top: 28px;

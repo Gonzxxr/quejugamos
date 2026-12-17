@@ -1,5 +1,15 @@
 # Progreso
 
+## 17 dic 2026: QuéJugamos en la Microsoft Store
+
+- **La Store aprobó la presentación 1** (17 dic, mail de Partner Center; clasificación IARC recibida). Ficha: https://apps.microsoft.com/detail/9NH7DQHK4ZSS (Store ID `9NH7DQHK4ZSS`, solo Argentina).
+- **Página:** en Windows el botón principal es "Obtener en Microsoft Store"; el `.exe` queda como alternativa ("¿Preferís el instalador?") y el aviso de SmartScreen se explica solo para el `.exe`. Linux sin cambios.
+- **Verificado** con Chromium simulando Windows y Linux (servidor local): en Windows el botón de arriba y la tarjeta van a la Store (pestaña nueva), el `.exe` apunta al de la v0.6.0; en Linux, al AppImage. La ficha de la Store responde con el título de la app.
+- Gonza probó las recomendaciones nuevas (D-29) desde la app: "bastante mejores", juegos más conocidos y muy buenos (RDR2, etc.).
+
+**Qué NO se verificó**
+- Instalar desde la Store en un Windows real.
+
 ## 17 dic 2026: recomendador con embeddings locales y evaluación offline (D-29)
 
 **Hecho**

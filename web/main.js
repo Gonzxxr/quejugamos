@@ -23,9 +23,18 @@
   }
 
   // El botón principal: el instalador de este sistema; en otros (Mac, celular), a la sección de descargas.
-  if (os === 'windows' || os === 'linux') {
-    label.textContent = os === 'windows' ? 'Descargar para Windows' : 'Descargar para Linux'
-    meta.textContent = os === 'windows' ? 'Gratis · Windows 10 y 11' : 'Gratis · AppImage'
+  // En Windows, la Microsoft Store: sin el aviso de SmartScreen y con actualizaciones de la Store.
+  const store = document.querySelector('[data-store="windows"]')
+  if (os === 'windows') {
+    label.textContent = 'Obtener en Microsoft Store'
+    meta.textContent = 'Gratis · Windows 10 y 11'
+    primary.href = store.href
+    primary.target = '_blank'
+    primary.rel = 'noopener'
+    document.getElementById(os)?.classList.add('recommended')
+  } else if (os === 'linux') {
+    label.textContent = 'Descargar para Linux'
+    meta.textContent = 'Gratis · AppImage'
     document.getElementById(os)?.classList.add('recommended')
   } else {
     label.textContent = 'Descargar para PC'
@@ -50,11 +59,11 @@
         assetLinks.linux.href = appImage.browser_download_url
         document.querySelector('[data-meta="linux"]').textContent = `AppImage · ${mb(appImage.size)}`
       }
-      const mine = os === 'windows' ? exe : os === 'linux' ? appImage : null
+      const mine = os === 'linux' ? appImage : null
       if (mine) primary.href = mine.browser_download_url
       if (version) {
         document.querySelector('[data-version-line]').textContent = `Versión ${version} · se actualiza sola`
-        if (mine) meta.textContent += ` · v${version}`
+        if (mine || os === 'windows') meta.textContent += ` · v${version}`
       }
     })
     .catch(() => {
