@@ -35,6 +35,8 @@ public enum Style {
     PLATFORMER("Plataformas", "Platformer", "2D Platformer", "3D Platformer", "Precision Platformer", "Metroidvania"),
     PUZZLE("Puzzles", "Puzzle", "Puzzle-Platformer"),
     CARDS("Cartas", "Card Game", "Deckbuilding", "Card Battler", "Roguelike Deckbuilder", "Trading Card Game"),
+    /** Idle y clickers (Melvor Idle, Leaf Blower Revolution). Sin "Automation": eso es Factorio, va en construcción. */
+    INCREMENTAL("Incrementales", "Incremental", "Idler", "Clicker"),
     FIGHTING("Pelea", "Fighting", "2D Fighter", "3D Fighter"),
     RACING("Carreras", "Racing", "Combat Racing"),
     SPORTS("Deportes", "Sports", "Football (Soccer)"),

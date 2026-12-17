@@ -280,7 +280,7 @@ export function recommendationBody(f: Partial<RecommendationFilters> | null | un
 /** Ids de estilo como los da el backend (ROGUELIKE, OPEN_WORLD...); lo raro se descarta. */
 function validStyles(v: unknown): string[] {
   if (!Array.isArray(v)) return []
-  return [...new Set(v.filter((s): s is string => typeof s === 'string' && /^[A-Z_]{2,20}$/.test(s)))].slice(0, 19)
+  return [...new Set(v.filter((s): s is string => typeof s === 'string' && /^[A-Z_]{2,20}$/.test(s)))].slice(0, 40)
 }
 
 const MODES = new Set(['ANY', 'COOP', 'PVP'])

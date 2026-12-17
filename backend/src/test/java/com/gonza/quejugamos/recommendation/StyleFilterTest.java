@@ -54,6 +54,17 @@ class StyleFilterTest {
     }
 
     @Test
+    void incrementalsGroupIdleAndClickerButNotFactoryGames() {
+        // Pedido de Gonza: Melvor Idle, Leaf Blower Revolution, Cookie Clicker.
+        assertThat(Style.INCREMENTAL.matches(tags("Incremental", "Casual"), Set.of())).isTrue();
+        assertThat(Style.INCREMENTAL.matches(tags("Idler", "RPG"), Set.of())).isTrue();
+        assertThat(Style.INCREMENTAL.matches(tags("Clicker"), Set.of())).isTrue();
+        // Factorio y similares ("Automation") son de construcción, no incrementales.
+        assertThat(Style.INCREMENTAL.matches(tags("Automation", "Base-Building"), Set.of())).isFalse();
+        assertThat(Style.INCREMENTAL.label()).isEqualTo("Incrementales");
+    }
+
+    @Test
     void strategyAlsoNeedsTheSteamGenre() {
         // Persona 5 Royal: "Strategy" bien votado, pero Steam lo pone solo en RPG.
         assertThat(Style.STRATEGY.matches(tags("Strategy", "JRPG"), Set.of("RPG"))).isFalse();

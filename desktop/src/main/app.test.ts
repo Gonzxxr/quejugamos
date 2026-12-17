@@ -34,6 +34,13 @@ describe('recommendationQuery', () => {
     expect(recommendationQuery({ ...f, styles: ['x;DROP', 'ROGUELIKE', 'ROGUELIKE'] })).toBe('?styles=ROGUELIKE')
   })
 
+  it('manda los 20 estilos si se eligen todos (con Incrementales son 20)', () => {
+    const f = { mode: 'ANY' as const, freeOnly: false, maxPriceArs: null }
+    const all = Array.from({ length: 20 }, (_, i) => `STYLE_${String.fromCharCode(65 + i)}`)
+    const sent = new URLSearchParams(recommendationQuery({ ...f, styles: all })).get('styles')!.split(',')
+    expect(sent).toHaveLength(20)
+  })
+
   it('ignora lo que no tiene sentido en vez de mandarlo', () => {
     const weird = { mode: 'DROP TABLE' as never, freeOnly: 'si' as never, maxPriceArs: -5 }
     expect(recommendationQuery(weird)).toBe('')
