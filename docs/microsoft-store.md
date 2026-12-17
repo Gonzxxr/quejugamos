@@ -49,12 +49,12 @@ el ícono.
 ### Descripción
 
 > ¿Qué jugamos hoy? Armás una sala con tus amigos y QuéJugamos cruza las bibliotecas de Steam de todos: qué juegan,
-> cuántas horas, qué corre en cada PC y cuánto sale en pesos. Te devuelve tres juegos, con el porqué de cada uno.
+> cuántas horas, qué corre en cada PC y cuánto sale en pesos. Te devuelve juegos, con el porqué de cada uno.
 >
 > Cómo funciona:
 > 1. Entrás con tu cuenta de Steam (con el inicio de sesión oficial de Steam; tu perfil tiene que ser público).
 > 2. Armás una sala e invitás a tus amigos desde la app, o les pasás el link. La sala dura 24 horas y entran hasta 8.
-> 3. QuéJugamos les recomienda tres juegos que encajan con todos, con cuánto le va a gustar a cada uno, si corre en
+> 3. QuéJugamos les recomienda juegos que encajan con todos, con cuánto le va a gustar a cada uno, si corre en
 >    sus PCs y cuánto sale. Eligen uno y se abre en Steam.
 >
 > También te recomienda a vos solo, según lo que más jugás.

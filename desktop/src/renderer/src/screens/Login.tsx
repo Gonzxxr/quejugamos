@@ -46,7 +46,7 @@ export function Login({ notice, onLoggedIn }: Props) {
           ¿Qué <span className="t-accent">jugamos</span> hoy?
         </h1>
         <p className="login-tagline t-body secondary">
-          Tres juegos para vos o para todo el grupo, y por qué. Miramos lo que jugás en Steam, lo que tiene cada uno y cuánto sale en pesos.
+          Juegos para vos o para todo el grupo, y por qué. Miramos lo que jugás en Steam, lo que tiene cada uno y cuánto sale en pesos.
         </p>
 
         <div className="login-action">

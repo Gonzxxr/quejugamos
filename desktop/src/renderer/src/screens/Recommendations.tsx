@@ -72,7 +72,7 @@ export function Recommendations() {
             ¿Qué <span className="t-accent">jugamos</span> hoy{firstName(me?.displayName) ? `, ${firstName(me?.displayName)}` : ''}?
           </>
         }
-        subtitle="Tres que no probaste y van con lo que más jugás."
+        subtitle="Juegos que no probaste y van con lo que más jugás."
       />
 
       <div className="page-body">
