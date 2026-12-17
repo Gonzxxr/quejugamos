@@ -159,7 +159,8 @@ describe('Grupo: sala', () => {
     await userEvent.click(await screen.findByRole('button', { name: '¡Jugamos este!' }))
 
     expect(api.chooseGame).toHaveBeenCalledWith(7, 1, 2)
-    expect(await screen.findByText('Van a jugar Deep Rock Galactic')).toBeInTheDocument()
+    // En CI a veces tarda más de 1 s (falló así al publicar la 0.6.1).
+    expect(await screen.findByText('Van a jugar Deep Rock Galactic', {}, { timeout: 5000 })).toBeInTheDocument()
   })
 
   it('salir pide confirmación y vuelve a la entrada', async () => {
