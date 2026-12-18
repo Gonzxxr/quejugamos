@@ -21,37 +21,61 @@ final class EmbeddingTaste {
     /** Similitud de un juego muy parecido a lo que se juega. */
     static final double HI = 0.9;
 
-    private final List<float[]> vectors = new ArrayList<>();
-    private final List<Double> weights = new ArrayList<>();
+    /**
+     * Los vectores de sus juegos, uno detras del otro en un solo arreglo ({@code dim} valores cada uno), y su peso.
+     * Juntos en memoria se recorren mucho mas rapido que una lista de arreglos sueltos: es la cuenta mas repetida del
+     * motor (cada candidato contra cada juego jugado).
+     */
+    private final float[] vectors;
+    private final double[] weights;
+    private final int dim;
 
-    private EmbeddingTaste() {
+    private EmbeddingTaste(float[] vectors, double[] weights, int dim) {
+        this.vectors = vectors;
+        this.weights = weights;
+        this.dim = dim;
     }
 
     static EmbeddingTaste of(Player p, GameEmbeddings embeddings) {
-        EmbeddingTaste taste = new EmbeddingTaste();
+        List<float[]> liked = new ArrayList<>();
+        List<Double> likedWeights = new ArrayList<>();
         for (OwnedGameStats own : p.library().values()) {
             float[] v = embeddings.get(own.gameId());
             // El software (Wallpaper Engine y similares) no dice nada del gusto, igual que en TasteProfile.
             if (v == null || own.minutes() <= 0 || CandidateFilter.looksLikeSoftware(own.genres())) {
                 continue;
             }
-            taste.vectors.add(v);
-            taste.weights.add(Math.log1p(own.hours()) * (own.minutesLastTwoWeeks() > 0 ? TasteProfile.RECENT_MULTIPLIER : 1.0));
+            liked.add(v);
+            likedWeights.add(Math.log1p(own.hours()) * (own.minutesLastTwoWeeks() > 0 ? TasteProfile.RECENT_MULTIPLIER : 1.0));
         }
-        return taste;
+        int dim = liked.isEmpty() ? 0 : liked.get(0).length;
+        float[] flat = new float[liked.size() * dim];
+        double[] w = new double[liked.size()];
+        for (int i = 0; i < liked.size(); i++) {
+            float[] v = liked.get(i);
+            if (v.length != dim) {
+                throw new IllegalStateException("Vectores de distinto largo: " + v.length + " y " + dim);
+            }
+            System.arraycopy(v, 0, flat, i * dim, dim);
+            w[i] = likedWeights.get(i);
+        }
+        return new EmbeddingTaste(flat, w, dim);
     }
 
     boolean isEmpty() {
-        return vectors.isEmpty();
+        return weights.length == 0;
     }
 
     /** Similitud del juego con el gusto de la persona, sin ajustar (el coseno ponderado, de -1 a 1). */
     double similarity(float[] game) {
+        if (weights.length > 0 && game.length != dim) {
+            throw new IllegalArgumentException("Vector de largo " + game.length + ", se esperaba " + dim);
+        }
         double num = 0;
         double den = 0;
-        for (int i = 0; i < vectors.size(); i++) {
-            double sim = dot(game, vectors.get(i));
-            double w = weights.get(i) * Math.exp((sim - 1) / TAU);
+        for (int i = 0; i < weights.length; i++) {
+            double sim = dot(game, vectors, i * dim, dim);
+            double w = weights[i] * Math.exp((sim - 1) / TAU);
             num += w * sim;
             den += w;
         }
@@ -66,11 +90,26 @@ final class EmbeddingTaste {
         return Math.max(0, Math.min(1, (similarity(game) - LO) / (HI - LO)));
     }
 
-    private static double dot(float[] a, float[] b) {
-        double s = 0;
-        for (int i = 0; i < a.length; i++) {
-            s += a[i] * b[i];
+    /**
+     * Producto punto de {@code a} con el tramo de {@code flat} que empieza en {@code offset}. Con cuatro sumas
+     * separadas el procesador las hace en paralelo; el orden de las sumas cambia, asi que el resultado puede diferir
+     * del de una sola suma en los ultimos decimales (del orden de 1e-15).
+     */
+    static double dot(float[] a, float[] flat, int offset, int dim) {
+        double s0 = 0;
+        double s1 = 0;
+        double s2 = 0;
+        double s3 = 0;
+        int i = 0;
+        for (; i + 3 < dim; i += 4) {
+            s0 += a[i] * flat[offset + i];
+            s1 += a[i + 1] * flat[offset + i + 1];
+            s2 += a[i + 2] * flat[offset + i + 2];
+            s3 += a[i + 3] * flat[offset + i + 3];
         }
-        return s;
+        for (; i < dim; i++) {
+            s0 += a[i] * flat[offset + i];
+        }
+        return (s0 + s1) + (s2 + s3);
     }
 }

@@ -1,5 +1,11 @@
 # Progreso
 
+## 18 dic 2026: lista larga de recomendaciones más rápida (D-38)
+
+- El log por etapas mostró que la lista larga (15/30/48) se iba en `pickDiverse`. Ahora lleva el parecido máximo de cada candidato y no recalcula: con 48, de ~2,5 s a 0,2–0,5 s en local; con 15, de 0,3–0,7 s a 0,1–0,5 s. Mismas recomendaciones (comparadas ítem por ítem con los 5 usuarios).
+- Producto punto de embeddings más rápido: ganancia chica (~8 %).
+- Backend: 663 tests.
+
 ## 18 dic 2026: recomendaciones más rápidas (D-37)
 
 - **Prueba de carga en el VPS:** ~2 recomendaciones por segundo como techo, por CPU (tabla en `docs/vps.md`).

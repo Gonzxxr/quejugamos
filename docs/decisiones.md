@@ -341,3 +341,11 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Costo:** un juego recién cargado o un precio nuevo tardan hasta 5 minutos en entrar a las recomendaciones (igual que los vectores, D-29). Lo que tiene y jugó cada persona se lee siempre al momento. Memoria: unos pocos MB.
 - **Verificado:** un test compara el filtro nuevo con la consulta vieja sobre 3.200 juegos al azar y cuatro grupos. Sobre la copia de producción, el jar viejo y el nuevo dieron **las mismas recomendaciones** para los 5 usuarios (listas de 48, juegos nuevos y de la biblioteca).
 - **Medición por etapas:** cada recomendación deja una línea en el log con lo que tardó cada etapa (`StageTimer`). Lo que queda es el motor: con bibliotecas grandes la afinidad por embeddings compara cada candidato con cada juego jugado (usuario de 275 juegos: ~480 ms de motor en local).
+
+## D-38: La elección variada del motor, sin recalcular
+- **Fecha:** 18 dic 2026 · **Estado:** vigente
+- **Por qué:** con el log por etapas (D-37) apareció que la lista larga (la app pide 15, 30 y hasta 48) tardaba ~2,5 s en local, casi todo en `pickDiverse`: para elegir cada juego comparaba los ~2.900 candidatos contra **todos** los ya elegidos (millones de comparaciones de tags con 48).
+- **Cómo:** cada candidato lleva su parecido máximo con los elegidos y se actualiza solo contra el último elegido. Mismo resultado (el máximo no depende del orden y se recorre en el mismo orden; `PickDiverseTest` lo compara con el algoritmo viejo en 40 grupos al azar con muchos empates).
+- **También:** los vectores de gusto de cada persona van en un solo arreglo y el producto punto usa 4 sumas (`EmbeddingTaste`). Ganó poco (~8 % con 275 juegos); difiere del de antes solo en el orden de las sumas (~1e-15).
+- **Verificado sobre la copia de producción:** antes y después dieron las mismas recomendaciones, ítem por ítem, para los 5 usuarios con 3, 15 y 48 juegos, nuevos y de la biblioteca. En local, 48 juegos: de ~2,5 s a 0,19–0,53 s; 15 juegos: de 0,31–0,72 s a 0,11–0,47 s.
+- **Queda:** la afinidad por embeddings con bibliotecas grandes (~450 ms en local con 275 juegos jugados). Siguiente idea: guardar la afinidad por usuario hasta su próximo sync.
