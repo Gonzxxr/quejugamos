@@ -43,3 +43,20 @@ docker exec -i quejugamos-postgres-1 pg_restore -U quejugamos -d quejugamos --no
 - Todos los días a las 4: `~/.local/bin/quejugamos-backup.sh` (timer `quejugamos-backup.timer`). Últimas 7 en `~/backups`, 14 días en Drive (`QueJugamos-backups`). A mano: `systemctl --user start quejugamos-backup`.
 - Ver los de Drive: `rclone ls drive:QueJugamos-backups`. Si vence o se revoca el permiso: `./scripts/autorizar-drive.sh` desde la PC (pide el ID y el secreto de la app `rclone-vps` del proyecto `quejugamos-backups` de Google Cloud; hace falta rclone en la PC).
 - Restaurar: bajar el archivo (`rclone copy drive:QueJugamos-backups/<archivo> .`), y seguir "Mover la base" de arriba (borrar y crear la base, `pg_restore --no-owner`).
+
+## Capacidad de las recomendaciones (medida el 18 dic 2026)
+
+Prueba en el VPS contra `127.0.0.1:8085`, `GET /api/v1/me/recommendations` con el usuario 1 (15 juegos), una IP simulada por escalón en `X-Forwarded-For` para no chocar con el límite por IP (D-35). Herramienta: `oha` 1.17, borrada al terminar. Las 149 filas de `recommendation` que dejó la prueba se borraron (cascada a ítems, integrantes y aceptaciones).
+
+| Simultáneos | Pedidos | OK | Pedidos/s | p50 | p95 | CPU |
+|---|---|---|---|---|---|---|
+| 1 | 20 | 100 % | 1,31 | 0,77 s | 0,91 s | 62 % |
+| 2 | 40 | 100 % | 2,13 | 0,93 s | 1,16 s | 99 % |
+| 4 | 40 | 100 % | 2,13 | 1,85 s | 2,56 s | 100 % |
+| 8 | 40 | 100 % | 2,09 | 4,18 s | 4,64 s | 100 % |
+
+- **Techo: ~2 recomendaciones por segundo**, limitado por CPU (2 vCPU). Cada pedido solo tarda ~0,8 s.
+- Sin errores ni caídas: al saturarse, los pedidos se encolan y tardan más.
+- Cuánta gente: si un usuario activo pide ~1 recomendación por minuto, ~120 usuarios pidiendo a la vez; con más, la espera crece linealmente.
+- No es la carga de embeddings (están en memoria, D-29). Falta medir por etapas si el costo está en la consulta de candidatos o en el motor.
+- No se probó con bibliotecas grandes ni con salas de grupo; con más juegos por persona debería ser más lento.
