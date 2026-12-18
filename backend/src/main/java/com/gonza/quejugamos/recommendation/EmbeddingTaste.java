@@ -1,7 +1,9 @@
 package com.gonza.quejugamos.recommendation;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * El gusto de una persona visto con embeddings (D-29): sus juegos con su vector y cuanto pesa cada uno
@@ -11,7 +13,8 @@ import java.util.List;
  * mas parecidos (un softmax con temperatura {@value #TAU}). Asi quien juega cosas muy distintas no queda "en el medio":
  * un juego de granjas se mide contra sus juegos de granjas y no contra el promedio con sus shooters.
  *
- * <p>Se arma una vez por persona y pedido, no por juego.
+ * <p>Se arma una vez por persona y se reusa entre pedidos mientras no cambien su biblioteca ni los vectores (D-39, ver
+ * {@link TasteCache}): por eso guarda la afinidad de cada juego que ya midio.
  */
 final class EmbeddingTaste {
 
@@ -29,16 +32,33 @@ final class EmbeddingTaste {
     private final float[] vectors;
     private final double[] weights;
     private final int dim;
+    /** Con que se armo: los ids de sus juegos ordenados y el peso de cada uno, para saber si sigue valiendo. */
+    private final long[] sortedIds;
+    private final double[] sortedWeights;
+    /** La afinidad de cada juego ya medido, por id. Es la misma cuenta, asi que da exactamente lo mismo. */
+    private final ConcurrentHashMap<Long, Double> affinityByGame = new ConcurrentHashMap<>();
 
-    private EmbeddingTaste(float[] vectors, double[] weights, int dim) {
+    private EmbeddingTaste(float[] vectors, double[] weights, int dim, long[] ids) {
         this.vectors = vectors;
         this.weights = weights;
         this.dim = dim;
+        Integer[] order = new Integer[ids.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+        }
+        Arrays.sort(order, (a, b) -> Long.compare(ids[a], ids[b]));
+        this.sortedIds = new long[ids.length];
+        this.sortedWeights = new double[ids.length];
+        for (int i = 0; i < order.length; i++) {
+            sortedIds[i] = ids[order[i]];
+            sortedWeights[i] = weights[order[i]];
+        }
     }
 
     static EmbeddingTaste of(Player p, GameEmbeddings embeddings) {
         List<float[]> liked = new ArrayList<>();
         List<Double> likedWeights = new ArrayList<>();
+        List<Long> likedIds = new ArrayList<>();
         for (OwnedGameStats own : p.library().values()) {
             float[] v = embeddings.get(own.gameId());
             // El software (Wallpaper Engine y similares) no dice nada del gusto, igual que en TasteProfile.
@@ -46,6 +66,7 @@ final class EmbeddingTaste {
                 continue;
             }
             liked.add(v);
+            likedIds.add(own.gameId());
             likedWeights.add(Math.log1p(own.hours()) * (own.minutesLastTwoWeeks() > 0 ? TasteProfile.RECENT_MULTIPLIER : 1.0));
         }
         int dim = liked.isEmpty() ? 0 : liked.get(0).length;
@@ -59,7 +80,17 @@ final class EmbeddingTaste {
             System.arraycopy(v, 0, flat, i * dim, dim);
             w[i] = likedWeights.get(i);
         }
-        return new EmbeddingTaste(flat, w, dim);
+        return new EmbeddingTaste(flat, w, dim, likedIds.stream().mapToLong(Long::longValue).toArray());
+    }
+
+    /** Si se armo con los mismos juegos y pesos, sin importar el orden en que vinieron. */
+    boolean sameInputsAs(EmbeddingTaste other) {
+        return Arrays.equals(sortedIds, other.sortedIds) && Arrays.equals(sortedWeights, other.sortedWeights);
+    }
+
+    /** Cuantos juegos tiene medidos en memoria. */
+    int memoizedCount() {
+        return affinityByGame.size();
     }
 
     boolean isEmpty() {
@@ -80,6 +111,20 @@ final class EmbeddingTaste {
             den += w;
         }
         return den == 0 ? 0 : num / den;
+    }
+
+    /** {@link #affinity(float[])} del juego {@code gameId}, guardada para el proximo pedido. */
+    double affinity(long gameId, float[] game) {
+        if (game == null) {
+            return 0;
+        }
+        Double known = affinityByGame.get(gameId);
+        if (known != null) {
+            return known;
+        }
+        double value = affinity(game);
+        affinityByGame.put(gameId, value);
+        return value;
     }
 
     /** {@link #similarity} llevada a 0 a 1. */

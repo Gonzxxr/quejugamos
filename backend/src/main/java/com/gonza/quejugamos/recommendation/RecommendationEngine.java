@@ -65,22 +65,31 @@ public final class RecommendationEngine {
     /** @param embeddings vectores de los juegos (D-29); vacios = el puntaje de antes, solo con tags y generos */
     public static List<ScoredGame> recommend(List<Player> players, List<Candidate> candidates,
             RecommendationFilters filters, int count, SocialProof proof, GameEmbeddings embeddings) {
+        return recommend(players, candidates, filters, count, proof, embeddings, EmbeddingTaste::of);
+    }
+
+    /** @param tastes de donde sale el gusto con embeddings de cada persona: nuevo, o el guardado en {@link TasteCache} */
+    static List<ScoredGame> recommend(List<Player> players, List<Candidate> candidates, RecommendationFilters filters,
+            int count, SocialProof proof, GameEmbeddings embeddings,
+            java.util.function.BiFunction<Player, GameEmbeddings, EmbeddingTaste> tastes) {
         if (players.isEmpty()) {
             throw new IllegalArgumentException("Hace falta al menos un jugador");
         }
         boolean group = players.size() > 1;
-        Scoring scoring = Scoring.of(players, embeddings);
+        Scoring scoring = Scoring.of(players, embeddings, tastes);
         List<ScoredGame> pool = new ArrayList<>();
         for (Candidate c : candidates) {
             if (eligible(players, c, filters, group)) {
-                pool.add(score(players, c, proof, scoring));
+                pool.add(score(players, c, proof, scoring, false));
             }
         }
         pool.sort(BEST_FIRST);
-        return pickDiverse(pool, count);
+        // Los motivos ("Parecido a ...") comparan el juego con cada juego jugado: armarlos para los ~3000 candidatos
+        // costaba cientos de ms con bibliotecas grandes (D-39). Se arman solo para los elegidos, con la misma cuenta.
+        return pickDiverse(pool, count).stream().map(s -> score(players, s.game(), proof, scoring, true)).toList();
     }
 
-    private static final Comparator<ScoredGame> BEST_FIRST = Comparator
+    static final Comparator<ScoredGame> BEST_FIRST = Comparator
             .comparingDouble(ScoredGame::score).reversed()
             .thenComparing(s -> -s.game().quality())
             .thenComparingLong(s -> s.game().gameId());
@@ -152,11 +161,16 @@ public final class RecommendationEngine {
     record Scoring(java.util.Map<Long, EmbeddingTaste> tastes, GameEmbeddings embeddings) {
 
         static Scoring of(List<Player> players, GameEmbeddings embeddings) {
+            return of(players, embeddings, EmbeddingTaste::of);
+        }
+
+        static Scoring of(List<Player> players, GameEmbeddings embeddings,
+                java.util.function.BiFunction<Player, GameEmbeddings, EmbeddingTaste> source) {
             if (embeddings.isEmpty()) {
                 return new Scoring(null, embeddings);
             }
             java.util.Map<Long, EmbeddingTaste> tastes = new java.util.HashMap<>();
-            players.forEach(p -> tastes.put(p.userId(), EmbeddingTaste.of(p, embeddings)));
+            players.forEach(p -> tastes.put(p.userId(), source.apply(p, embeddings)));
             return new Scoring(tastes, embeddings);
         }
 
@@ -192,11 +206,17 @@ public final class RecommendationEngine {
             return affinity(p, c);
         }
         double tags = TagVector.cosine(p.taste().tagWeights(), c.tags().weights());
-        double emb = scoring.tastes().get(p.userId()).affinity(scoring.embeddings().get(c.gameId()));
+        double emb = scoring.tastes().get(p.userId()).affinity(c.gameId(), scoring.embeddings().get(c.gameId()));
         return (1 - EMBEDDING_SHARE) * tags + EMBEDDING_SHARE * emb;
     }
 
     static ScoredGame score(List<Player> players, Candidate c, SocialProof proof, Scoring scoring) {
+        return score(players, c, proof, scoring, true);
+    }
+
+    /** @param withReasons false para solo ordenar: el puntaje es el mismo, sin los motivos (que son lo caro) */
+    private static ScoredGame score(List<Player> players, Candidate c, SocialProof proof, Scoring scoring,
+            boolean withReasons) {
         Map<Long, Double> perPlayer = new LinkedHashMap<>();
         for (Player p : players) {
             perPlayer.put(p.userId(), tasteAffinity(p, c, scoring));
@@ -220,6 +240,9 @@ public final class RecommendationEngine {
             }
         }
         score += boost / players.size();
+        if (!withReasons) {
+            return new ScoredGame(c, score, perPlayer, List.of(), Map.of());
+        }
         Map<Long, HardwareFit> fits = new LinkedHashMap<>();
         for (Player p : players) {
             fits.put(p.userId(), HardwareFit.check(p.hardware(), c.specs()));

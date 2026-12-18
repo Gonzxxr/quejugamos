@@ -253,4 +253,41 @@ class RecommendationDataTest extends IntegrationTestBase {
             }
         }
     }
+
+    private void embed(long gameId, float... v) {
+        jdbc.update("""
+                INSERT INTO game_embedding (game_id, model, text_hash, embedding) VALUES (?, 'fake', 'h', ?::real[])
+                ON CONFLICT (game_id) DO UPDATE SET embedding = EXCLUDED.embedding, created_at = clock_timestamp()""",
+                gameId, java.util.Arrays.toString(v).replace('[', '{').replace(']', '}'));
+    }
+
+    @Test
+    void theVectorsAreTheSameObjectWhileTheTableDoesNotChange() {
+        ManualClock clock = new ManualClock();
+        RecommendationData cached = new RecommendationData(JdbcClient.create(jdbc), "fake", clock, Duration.ofMinutes(5));
+        long a = seed.game("A", false, "coop", "Action");
+        long b = seed.game("B", false, "coop", "Action");
+        embed(a, 1, 0);
+        GameEmbeddings first = cached.loadEmbeddings();
+
+        // Pasados los 5 minutos se vuelve a mirar la tabla, pero si no cambio es el mismo objeto (D-39).
+        clock.now = clock.now.plus(Duration.ofMinutes(6));
+        assertThat(cached.loadEmbeddings()).isSameAs(first);
+
+        embed(b, 0, 1);
+        clock.now = clock.now.plus(Duration.ofMinutes(6));
+        GameEmbeddings withNew = cached.loadEmbeddings();
+        assertThat(withNew).isNotSameAs(first);
+        assertThat(withNew.get(b)).containsExactly(0, 1);
+
+        embed(b, 1, 1);
+        clock.now = clock.now.plus(Duration.ofMinutes(6));
+        GameEmbeddings changed = cached.loadEmbeddings();
+        assertThat(changed).isNotSameAs(withNew);
+        assertThat(changed.get(b)).containsExactly(1, 1);
+
+        jdbc.update("DELETE FROM game_embedding WHERE game_id = ?", a);
+        clock.now = clock.now.plus(Duration.ofMinutes(6));
+        assertThat(cached.loadEmbeddings().get(a)).isNull();
+    }
 }

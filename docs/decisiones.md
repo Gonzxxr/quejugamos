@@ -348,4 +348,22 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Cómo:** cada candidato lleva su parecido máximo con los elegidos y se actualiza solo contra el último elegido. Mismo resultado (el máximo no depende del orden y se recorre en el mismo orden; `PickDiverseTest` lo compara con el algoritmo viejo en 40 grupos al azar con muchos empates).
 - **También:** los vectores de gusto de cada persona van en un solo arreglo y el producto punto usa 4 sumas (`EmbeddingTaste`). Ganó poco (~8 % con 275 juegos); difiere del de antes solo en el orden de las sumas (~1e-15).
 - **Verificado sobre la copia de producción:** antes y después dieron las mismas recomendaciones, ítem por ítem, para los 5 usuarios con 3, 15 y 48 juegos, nuevos y de la biblioteca. En local, 48 juegos: de ~2,5 s a 0,19–0,53 s; 15 juegos: de 0,31–0,72 s a 0,11–0,47 s.
-- **Queda:** la afinidad por embeddings con bibliotecas grandes (~450 ms en local con 275 juegos jugados). Siguiente idea: guardar la afinidad por usuario hasta su próximo sync.
+- **Queda:** la afinidad por embeddings con bibliotecas grandes (~450 ms en local con 275 juegos jugados). Siguiente idea: guardar la afinidad por usuario hasta su próximo sync. *(Corregido en D-39: esos ~450 ms eran todo el motor, y la mayor parte eran los motivos.)*
+
+## D-39: Motivos solo para los elegidos, y el gusto de cada persona guardado
+- **Fecha:** 18 dic 2026 · **Estado:** vigente
+- **Por qué:** con bibliotecas grandes el motor seguía tardando ~450 ms (usuario 3, 275 juegos). Se creía que era la afinidad por embeddings (D-38), pero guardarla bajó poco el tiempo: lo que más pesaba eran los motivos. Para escribir "Parecido a X" se compara cada candidato con cada juego jugado (~2.900 × ~200 comparaciones de tags), y eso se hacía con todos los candidatos aunque se muestren 15.
+- **Cómo:**
+  - El motor ordena y elige sin armar motivos, y después los arma solo para los elegidos, con la misma cuenta (`LazyReasonsTest` lo compara con el camino viejo).
+  - `TasteCache` guarda el gusto con embeddings de cada persona (hasta 100) y la afinidad de cada juego ya medido. No hace falta avisarle del sync: cada pedido arma el gusto, que es barato, y lo compara con el guardado (mismos juegos y pesos, mismos vectores). Si algo cambió, lo arma de nuevo.
+  - Los vectores ahora siguen siendo el mismo objeto mientras la tabla no cambie: cada 5 minutos se mira la cuenta y el último `created_at`.
+- **Verificado sobre la copia de producción** (promedio de 10 pedidos), con 15 de 15 respuestas idénticas a producción (juegos, puntajes y motivos) para los 5 usuarios con 15 y 48 juegos, nuevos y de la biblioteca:
+
+  | Usuario 3, 15 juegos | Tiempo |
+  |---|---|
+  | Antes | 473 ms |
+  | Solo motivos | 193 ms |
+  | Motivos + gusto guardado | 97 ms |
+
+  Con 48 juegos: 538 → 174 ms. El resto de los usuarios: 72–120 ms con 15 juegos.
+

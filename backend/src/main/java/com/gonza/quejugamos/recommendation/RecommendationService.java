@@ -39,10 +39,11 @@ public class RecommendationService {
     private final AcceptanceService acceptances;
     private final MetricsService metrics;
     private final SocialProofProperties socialProof;
+    private final TasteCache tastes;
 
     public RecommendationService(RecommendationData data, PriceService prices, PricingProperties pricing,
             JdbcClient jdbc, ObjectMapper json, AcceptanceService acceptances, MetricsService metrics,
-            SocialProofProperties socialProof) {
+            SocialProofProperties socialProof, TasteCache tastes) {
         this.data = data;
         this.prices = prices;
         this.pricing = pricing;
@@ -51,6 +52,7 @@ public class RecommendationService {
         this.acceptances = acceptances;
         this.metrics = metrics;
         this.socialProof = socialProof;
+        this.tastes = tastes;
     }
 
     @Transactional
@@ -104,7 +106,8 @@ public class RecommendationService {
         timer.lap("empuje");
         GameEmbeddings embeddings = data.loadEmbeddings();
         timer.lap("vectores");
-        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, proof, embeddings);
+        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, proof, embeddings,
+                tastes::get);
         timer.lap("motor");
         boolean group = players.size() > 1;
         long id = save(requestedBy, roomId, group, memberIds, picks);

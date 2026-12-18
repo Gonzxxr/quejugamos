@@ -1,5 +1,13 @@
 # Progreso
 
+## 18 dic 2026: recomendaciones rápidas también con bibliotecas grandes (D-39)
+
+- **Motivos solo para los elegidos:** se armaban los motivos ("Parecido a X") para los ~2.900 candidatos y no solo para los que se muestran.
+- **Gusto con embeddings guardado por persona** hasta que cambie su biblioteca o los vectores.
+- **Resultado:** usuario 3 (275 juegos), 15 juegos: de 473 a 97 ms en local. Respuestas idénticas a producción.
+- **Corrección de D-38:** no era la afinidad por embeddings lo que tardaba ~450 ms. Era todo el motor, y la mayor parte eran los motivos.
+- **Backend:** 672 tests.
+
 ## 18 dic 2026: lista larga de recomendaciones más rápida (D-38)
 
 - El log por etapas mostró que la lista larga (15/30/48) se iba en `pickDiverse`. Ahora lleva el parecido máximo de cada candidato y no recalcula: con 48, de ~2,5 s a 0,2–0,5 s en local; con 15, de 0,3–0,7 s a 0,1–0,5 s. Mismas recomendaciones (comparadas ítem por ítem con los 5 usuarios).

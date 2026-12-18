@@ -69,6 +69,7 @@ public class RecommendationData {
     private final Duration catalogTtl;
     private volatile GameEmbeddings embeddings;
     private volatile long embeddingsLoadedAt;
+    private volatile String embeddingsVersion;
     private volatile CatalogSnapshot catalog;
     private volatile CachedRarity rarity;
 
@@ -87,9 +88,19 @@ public class RecommendationData {
      * 6 MB que casi nunca cambian, y leerlos en cada pedido costaria mas que el resto de la recomendacion.
      */
     public GameEmbeddings loadEmbeddings() {
-        long now = System.currentTimeMillis();
+        long now = clock.millis();
         GameEmbeddings current = embeddings;
         if (current != null && now - embeddingsLoadedAt < EMBEDDINGS_TTL_MILLIS) {
+            return current;
+        }
+        // Si la tabla no cambio se devuelve el mismo objeto: el gusto guardado de cada persona (TasteCache, D-39) se
+        // descarta cuando los vectores son otros, y no tiene sentido tirarlo cada 5 minutos si nada cambio. Cada alta o
+        // cambio de un vector pone created_at = now(), y un borrado baja la cuenta.
+        String version = jdbc.sql("SELECT count(*) || '/' || COALESCE(max(created_at)::text, '') FROM game_embedding WHERE model = :model")
+                .param("model", embeddingModel)
+                .query(String.class).single();
+        if (current != null && version.equals(embeddingsVersion)) {
+            embeddingsLoadedAt = now;
             return current;
         }
         Map<Long, float[]> vectors = new HashMap<>();
@@ -104,6 +115,7 @@ public class RecommendationData {
                     vectors.put(rs.getLong("game_id"), v);
                 });
         embeddings = new GameEmbeddings(vectors);
+        embeddingsVersion = version;
         embeddingsLoadedAt = now;
         return embeddings;
     }
