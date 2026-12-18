@@ -60,3 +60,17 @@ Prueba en el VPS contra `127.0.0.1:8085`, `GET /api/v1/me/recommendations` con e
 - Cuánta gente: si un usuario activo pide ~1 recomendación por minuto, ~120 usuarios pidiendo a la vez; con más, la espera crece linealmente.
 - No es la carga de embeddings (están en memoria, D-29). Falta medir por etapas si el costo está en la consulta de candidatos o en el motor.
 - No se probó con bibliotecas grandes ni con salas de grupo; con más juegos por persona debería ser más lento.
+
+### Después de D-37 (catálogo en memoria), misma prueba el mismo día
+
+| Simultáneos | Pedidos | OK | Pedidos/s | p50 | p95 |
+|---|---|---|---|---|---|
+| 1 | 20 | 100 % | 8,2 | 112 ms | 234 ms |
+| 2 | 40 | 100 % | 16,6 | 116 ms | 164 ms |
+| 4 | 40 | 100 % | 17,4 | 222 ms | 282 ms |
+| 8 | 40 | 100 % | 18,6 | 429 ms | 516 ms |
+
+- **Techo: ~17 a 18 por segundo** (antes ~2): unos 1.000 usuarios pidiendo una por minuto.
+- El primer pedido después de desplegar tardó 2,6 s (carga el catálogo en memoria). Cada 5 minutos el pedido que lo recarga paga unos cientos de ms.
+- Lo que queda es el motor (log: `motor 193–313 ms` con la máquina cargada). Crece con el tamaño de la biblioteca: con 275 juegos, ~480 ms en local.
+- Las 141 filas de la prueba se borraron.
