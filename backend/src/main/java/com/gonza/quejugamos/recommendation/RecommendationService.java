@@ -24,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RecommendationService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(RecommendationService.class);
+
     /** Los principales: lo que se muestra destacado y lo que se recomienda en una sala. */
     public static final int COUNT = 3;
     /** Tope de la lista larga del modo solo. */
@@ -85,19 +87,28 @@ public class RecommendationService {
 
     private RecommendationResult recommend(
             long requestedBy, Long roomId, List<Long> memberIds, RecommendationFilters filters, int count) {
+        StageTimer timer = new StageTimer();
         List<Player> players = data.loadPlayers(memberIds);
         if (players.size() != memberIds.size()) {
             throw new NotFoundException("Usuario", memberIds);
         }
+        timer.lap("jugadores");
         ArsConverter converter = prices.converter();
         boolean fromLibraries = filters.ownership() != RecommendationFilters.Ownership.NEW;
         List<Candidate> candidates = data.loadCandidates(memberIds, pricing.region(), fromLibraries).stream()
                 .map(c -> c.priceUsdCents() == null ? c
                         : c.withPriceArs(converter.toArs(c.priceUsdCents()).map(ArsPrice::pesos).orElse(null)))
                 .toList();
-        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, socialProof(), data.loadEmbeddings());
+        timer.lap("candidatos");
+        SocialProof proof = socialProof();
+        timer.lap("empuje");
+        GameEmbeddings embeddings = data.loadEmbeddings();
+        timer.lap("vectores");
+        List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, proof, embeddings);
+        timer.lap("motor");
         boolean group = players.size() > 1;
         long id = save(requestedBy, roomId, group, memberIds, picks);
+        timer.lap("guardar");
 
         Map<Long, String> names = players.stream().collect(Collectors.toMap(Player::userId, Player::displayName));
         Map<Long, String> steamIds = steamAppIds(picks.stream().map(p -> p.game().gameId()).toList());
@@ -130,6 +141,8 @@ public class RecommendationService {
             jdbc.sql("UPDATE recommendation SET result = CAST(:result AS jsonb) WHERE id = :id")
                     .param("result", writeJson(result)).param("id", id).update();
         }
+        timer.lap("respuesta");
+        log.info("Recomendacion {} ({} integrantes, {} candidatos): {}", id, memberIds.size(), candidates.size(), timer);
         return result;
     }
 
