@@ -1,5 +1,11 @@
 # Progreso
 
+## 18 dic 2026: app v0.6.2 y primera subida automática a la Store (D-34)
+
+- **v0.6.2 publicada:** filtro Incrementales y se pueden elegir todos los estilos a la vez. Las apps de GitHub (`.exe` y AppImage) la bajan solas.
+- **Store:** la primera corrida de `store-publish` falló dos veces por cómo se llamaba a `msstore` (detalle en D-34). Arreglado, y reintentado a mano sobre `main` (`desktop/` igual al tag): la presentación con `QueJugamos-Store-0.6.2.appx` quedó mandada a certificación.
+- **Falta ver:** el mail de aprobación de Microsoft, y que la próxima versión suba sola sin reintento.
+
 ## 18 dic 2026: verificaciones pendientes confirmadas por Gonza
 
 - **Probado en uso real:** instalar desde la Store en Windows, la actualización sola de la app instalada (`.exe` y AppImage), login con Steam y recomendaciones contra el VPS, y recomendaciones de grupo con embeddings en salas reales (44 en producción).
