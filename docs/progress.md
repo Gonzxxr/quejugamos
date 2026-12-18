@@ -84,7 +84,7 @@
 **Qué NO se verificó**
 - Instalar desde la Store en un Windows real.
 
-**Más tarde, 17 dic:** "tres juegos" pasó a "juegos" en la app (entrada y "Para vos"), la página y el texto de la ficha (`docs/microsoft-store.md`). **App v0.6.1 publicada** con ese cambio; el armado falló una vez por un test de grupo lento en CI (pasó al reintentar; se le dio más margen). El paquete `desktop/dist/store/QueJugamos-Store-0.6.1.appx` y la descripción nueva van en una presentación nueva de Partner Center (pendiente, la hace Gonza).
+**Más tarde, 17 dic:** "tres juegos" pasó a "juegos" en la app (entrada y "Para vos"), la página y el texto de la ficha (`docs/microsoft-store.md`). **App v0.6.1 publicada** con ese cambio; el armado falló una vez por un test de grupo lento en CI (pasó al reintentar; se le dio más margen). El paquete `desktop/dist/store/QueJugamos-Store-0.6.1.appx` y la descripción nueva van en una presentación nueva de Partner Center. **Subida por Gonza** (confirmado el 18 dic).
 
 ## 17 dic 2026: recomendador con embeddings locales y evaluación offline (D-29)
 
