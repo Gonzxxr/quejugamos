@@ -1,5 +1,11 @@
 # Progreso
 
+## 17 dic 2026: despliegue continuo del backend (D-33)
+
+- Workflow "Desplegar backend": cuando CI pasa en `main`, despliega al VPS si cambió `backend/` desde el commit que corre allá.
+- **Verificado:** (1) el push eef7a75 (solo scripts y docs) llegó, vio que nada cambió en `backend/` y no desplegó; (2) corrido a mano con "forzar", armó el JAR en GitHub, desplegó y la salud pública dio `UP`; `servidor.sh estado` muestra el commit `eef7a756da96`.
+- Todavía no pasó un push real con cambios de backend (va a ser el primero que llegue).
+
 ## 17 dic 2026: jugando solo, "Nuevos" ya no trae lo que tenés
 
 - **Bug que vio Gonza:** con "Nuevos" + "Solo gratis" aparecían Rainbow Six, ARK y Crab Game, que ya tiene. No era un error de cálculo: "Nuevos" quería decir "menos de 2 horas jugadas" (D-12), y lo que ya tenés pasa el filtro de precio porque no se paga. Con pocos gratis buenos que no tenga, su biblioteca sin jugar llenaba los primeros lugares.
