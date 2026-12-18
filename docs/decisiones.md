@@ -333,3 +333,11 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Acceso restringido:** rclone con `drive.file`, solo ve los archivos que sube él, no el resto del Drive. Usa una **app propia de Google Cloud** (proyecto `quejugamos-backups`, publicada en producción para que el permiso no venza a los 7 días): la app compartida de rclone dio `rate_limit_exceeded`. El permiso lo guarda `scripts/autorizar-drive.sh` directo en el VPS, sin mostrarlo.
 - **Restaurar:** ver `docs/vps.md`. Probado el 18 dic: la copia bajada de Drive se restauró en una base aparte y dio los mismos conteos que producción.
 
+
+## D-37: El catálogo del recomendador vive en memoria
+- **Fecha:** 18 dic 2026 · **Estado:** vigente
+- **Por qué:** la prueba de carga en el VPS dio ~2 recomendaciones por segundo con la CPU al 100 % y 0,8 s por pedido aunque estuviera solo. Medido sobre una copia de producción: de ~515 ms, 356 eran de base, y 276 de esos se iban en la consulta de candidatos (tres subconsultas por cada uno de ~3.000 juegos, la de tags repetida).
+- **Cómo:** `RecommendationData` guarda en memoria el catálogo enriquecido (con tags, géneros, precio y requisitos), los ids de los 3.000 populares y la rareza de los tags, por `quejugamos.recommendation.catalog-cache-ttl` (5 min; 0 en los tests). Por pedido solo se lee qué juegos tiene y jugó cada integrante, y el filtro (nuevos / de la biblioteca / populares) se hace en Java. Las consultas que siguen leyendo tags usan un `LATERAL` en vez de dos subconsultas.
+- **Costo:** un juego recién cargado o un precio nuevo tardan hasta 5 minutos en entrar a las recomendaciones (igual que los vectores, D-29). Lo que tiene y jugó cada persona se lee siempre al momento. Memoria: unos pocos MB.
+- **Verificado:** un test compara el filtro nuevo con la consulta vieja sobre 3.200 juegos al azar y cuatro grupos. Sobre la copia de producción, el jar viejo y el nuevo dieron **las mismas recomendaciones** para los 5 usuarios (listas de 48, juegos nuevos y de la biblioteca).
+- **Medición por etapas:** cada recomendación deja una línea en el log con lo que tardó cada etapa (`StageTimer`). Lo que queda es el motor: con bibliotecas grandes la afinidad por embeddings compara cada candidato con cada juego jugado (usuario de 275 juegos: ~480 ms de motor en local).

@@ -7,11 +7,17 @@ import com.gonza.quejugamos.hardware.UserHardware;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -22,20 +28,24 @@ public class RecommendationData {
     /** Juegos populares (por duenos estimados) que entran como candidatos ademas de los de las bibliotecas. */
     static final int POPULAR_LIMIT = 3000;
 
+    /** Las columnas de tags que deja {@link #TAGS_JOIN}. */
+    private static final String TAG_COLUMNS = "COALESCE(tg.names, '{}') AS tag_names, COALESCE(tg.votes, '{}') AS tag_votes";
+
     /**
-     * Los 20 tags mas votados del juego {@code g.id}, como arrays paralelos de nombres y votos. Se traen 20 para que,
-     * sacando los que no son gusto (ver {@link TagVector#NOT_TASTE}), queden hasta 15.
+     * Los 20 tags mas votados del juego {@code %s}, como arrays paralelos de nombres y votos. Se traen 20 para que,
+     * sacando los que no son gusto (ver {@link TagVector#NOT_TASTE}), queden hasta 15. Va como LATERAL para leer los
+     * tags una sola vez por juego: con dos subconsultas (una para nombres y otra para votos) la consulta de candidatos
+     * tardaba el doble (medido el 18 dic 2026, 275 contra 139 ms).
      */
-    private static final String TAGS_OF_GAME = """
-            COALESCE((SELECT array_agg(x.name ORDER BY x.votes DESC, x.name) FROM (
-                SELECT t.name, gt.votes FROM game_tag gt JOIN tag t ON t.id = gt.tag_id
-                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 20) x), '{}') AS tag_names,
-            COALESCE((SELECT array_agg(x.votes ORDER BY x.votes DESC, x.name) FROM (
-                SELECT t.name, gt.votes FROM game_tag gt JOIN tag t ON t.id = gt.tag_id
-                WHERE gt.game_id = %1$s ORDER BY gt.votes DESC, t.name LIMIT 20) x), '{}') AS tag_votes
+    private static final String TAGS_JOIN = """
+            LEFT JOIN LATERAL (
+                SELECT array_agg(x.name ORDER BY x.votes DESC, x.name) AS names,
+                       array_agg(x.votes ORDER BY x.votes DESC, x.name) AS votes
+                FROM (SELECT t.name, gt.votes FROM game_tag gt JOIN tag t ON t.id = gt.tag_id
+                      WHERE gt.game_id = %s ORDER BY gt.votes DESC, t.name LIMIT 20) x) tg ON true
             """;
 
-    /** Las columnas y uniones de un candidato; el %s es el trozo de tags (ver {@link #TAGS_OF_GAME}). */
+    /** Las columnas y uniones de un candidato. */
     private static final String CANDIDATE_SELECT = """
                 SELECT g.id, g.name, g.is_free, g.cover_url, g.metacritic_score, g.positive_reviews, g.negative_reviews,
                        m.singleplayer, m.multiplayer, m.coop, m.coop_online, m.coop_local, m.pvp, m.pvp_online, m.pvp_local, m.vr_only,
@@ -48,20 +58,28 @@ public class RecommendationData {
                 JOIN game_mode m ON m.game_id = g.id
                 LEFT JOIN price_current p ON p.game_id = g.id AND p.region = :region
                 LEFT JOIN game_requirements r ON r.game_id = g.id
-                """;
+                %s""".formatted(TAG_COLUMNS, TAGS_JOIN.formatted("g.id"));
 
     /** Cada cuanto se vuelven a leer los vectores: cambian solo cuando el worker calcula juegos nuevos. */
     private static final long EMBEDDINGS_TTL_MILLIS = 5 * 60_000L;
 
     private final JdbcClient jdbc;
     private final String embeddingModel;
+    private final Clock clock;
+    private final Duration catalogTtl;
     private volatile GameEmbeddings embeddings;
     private volatile long embeddingsLoadedAt;
+    private volatile CatalogSnapshot catalog;
+    private volatile CachedRarity rarity;
 
     public RecommendationData(JdbcClient jdbc,
-            @org.springframework.beans.factory.annotation.Value("${quejugamos.embeddings.model:bge-small-en-v1.5}") String embeddingModel) {
+            @Value("${quejugamos.embeddings.model:bge-small-en-v1.5}") String embeddingModel,
+            Clock clock,
+            @Value("${quejugamos.recommendation.catalog-cache-ttl:PT5M}") Duration catalogTtl) {
         this.jdbc = jdbc;
         this.embeddingModel = embeddingModel;
+        this.clock = clock;
+        this.catalogTtl = catalogTtl;
     }
 
     /**
@@ -105,8 +123,9 @@ public class RecommendationData {
                 FROM app_user u
                 LEFT JOIN library_entry e ON e.user_id = u.id
                 LEFT JOIN game g ON g.id = e.game_id
+                %s
                 WHERE u.id IN (:ids)
-                """.formatted(TAGS_OF_GAME.formatted("e.game_id")))
+                """.formatted(TAG_COLUMNS, TAGS_JOIN.formatted("e.game_id")))
                 .param("ids", userIds)
                 .query(rs -> {
                     long userId = rs.getLong("user_id");
@@ -126,12 +145,14 @@ public class RecommendationData {
 
     /**
      * Todo el catalogo enriquecido, tal como lo ve el motor y sin sacar nada: lo usa la evaluacion offline, que necesita
-     * tambien los juegos que alguien ya tiene. El precio en pesos no se completa.
+     * tambien los juegos que alguien ya tiene. El precio en pesos no se completa. Siempre lee la base.
      */
     public List<Candidate> loadCatalog(String region) {
-        TagRarity rarity = rarity();
-        return jdbc.sql(CANDIDATE_SELECT.formatted(TAGS_OF_GAME.formatted("g.id"))
-                + "WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED' ORDER BY g.id")
+        return readCatalog(region, rarity());
+    }
+
+    private List<Candidate> readCatalog(String region, TagRarity rarity) {
+        return jdbc.sql(CANDIDATE_SELECT + "WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED' ORDER BY g.id")
                 .param("region", region)
                 .query((rs, i) -> candidate(rs, rarity))
                 .list();
@@ -168,31 +189,58 @@ public class RecommendationData {
      *                      tiene"); si no, los nuevos
      */
     public List<Candidate> loadCandidates(List<Long> userIds, String region, boolean fromLibraries) {
-        TagRarity rarity = rarity();
-        return jdbc.sql("""
-                WITH played AS (
-                    SELECT DISTINCT game_id FROM library_entry
-                    WHERE user_id IN (:ids) AND playtime_minutes > :newMax
-                ), owned AS (
-                    SELECT DISTINCT game_id FROM library_entry WHERE user_id IN (:ids)
-                ), popular AS (
-                    SELECT id AS game_id FROM game
-                    WHERE kind = 'GAME' AND enrichment_status = 'ENRICHED' AND owners_estimate IS NOT NULL
-                    ORDER BY owners_estimate DESC, id
-                    LIMIT :popularLimit
-                )
-                %s
-                WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED'
-                  AND (:fromLibraries OR g.id NOT IN (SELECT game_id FROM played))
-                  AND (g.id IN (SELECT game_id FROM owned) OR (NOT :fromLibraries AND g.id IN (SELECT game_id FROM popular)))
-                """.formatted(CANDIDATE_SELECT.formatted(TAGS_OF_GAME.formatted("g.id"))))
+        CatalogSnapshot catalog = catalog(region);
+        Set<Long> owned = new HashSet<>();
+        Set<Long> played = new HashSet<>();
+        jdbc.sql("SELECT game_id, max(playtime_minutes) AS minutes FROM library_entry WHERE user_id IN (:ids) GROUP BY game_id")
                 .param("ids", userIds)
-                .param("newMax", RecommendationEngine.NEW_GAME_MAX_MINUTES)
-                .param("fromLibraries", fromLibraries)
+                .query(rs -> {
+                    long gameId = rs.getLong("game_id");
+                    owned.add(gameId);
+                    if (rs.getInt("minutes") > RecommendationEngine.NEW_GAME_MAX_MINUTES) {
+                        played.add(gameId);
+                    }
+                });
+        List<Candidate> out = new ArrayList<>();
+        for (Candidate c : catalog.games()) {
+            long id = c.gameId();
+            boolean isNew = fromLibraries || !played.contains(id);
+            boolean inPool = owned.contains(id) || (!fromLibraries && catalog.popular().contains(id));
+            if (isNew && inPool) {
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * El catalogo que ve el motor, en memoria unos minutos (como los vectores): es igual para todos y solo cambia
+     * cuando el worker sincroniza. Leerlo en cada pedido era casi todo el tiempo de base de una recomendacion
+     * (medido el 18 dic 2026). Un juego recien cargado o un precio nuevo tardan a lo sumo {@code catalogTtl} en verse.
+     */
+    private CatalogSnapshot catalog(String region) {
+        CatalogSnapshot current = catalog;
+        Instant now = clock.instant();
+        if (current != null && current.region().equals(region) && now.isBefore(current.loadedAt().plus(catalogTtl))) {
+            return current;
+        }
+        List<Candidate> games = readCatalog(region, rarity());
+        Set<Long> popular = new HashSet<>(jdbc.sql("""
+                SELECT id FROM game
+                WHERE kind = 'GAME' AND enrichment_status = 'ENRICHED' AND owners_estimate IS NOT NULL
+                ORDER BY owners_estimate DESC, id
+                LIMIT :popularLimit
+                """)
                 .param("popularLimit", POPULAR_LIMIT)
-                .param("region", region)
-                .query((rs, i) -> candidate(rs, rarity))
-                .list();
+                .query(Long.class)
+                .list());
+        CatalogSnapshot fresh = new CatalogSnapshot(region, games, Set.copyOf(popular), now);
+        catalog = fresh;
+        return fresh;
+    }
+
+    /** Una foto del catalogo: los juegos enriquecidos (orden por id) y cuales entran por populares. */
+    private record CatalogSnapshot(String region, List<Candidate> games, Set<Long> popular, Instant loadedAt) {
     }
 
     private static Candidate candidate(ResultSet rs, TagRarity rarity) throws SQLException {
@@ -224,15 +272,25 @@ public class RecommendationData {
         return specs.isEmpty() ? null : specs;
     }
 
-    /** En cuantos juegos aparece cada tag. Son unos cientos de filas: se calcula en cada pedido. */
+    /** En cuantos juegos aparece cada tag. Cambia solo con el catalogo: se guarda en memoria como el catalogo. */
     TagRarity rarity() {
+        CachedRarity current = rarity;
+        Instant now = clock.instant();
+        if (current != null && now.isBefore(current.loadedAt().plus(catalogTtl))) {
+            return current.value();
+        }
         Map<String, Integer> counts = new HashMap<>();
         jdbc.sql("SELECT t.name, count(*) AS games FROM game_tag gt JOIN tag t ON t.id = gt.tag_id GROUP BY t.name")
                 .query(rs -> {
                     counts.put(rs.getString("name"), rs.getInt("games"));
                 });
         Integer games = jdbc.sql("SELECT count(DISTINCT game_id) FROM game_tag").query(Integer.class).single();
-        return TagRarity.of(counts, games == null ? 0 : games);
+        TagRarity fresh = TagRarity.of(counts, games == null ? 0 : games);
+        rarity = new CachedRarity(fresh, now);
+        return fresh;
+    }
+
+    private record CachedRarity(TagRarity value, Instant loadedAt) {
     }
 
     /** Los tags con votos relativos al principal, sin rareza: para decidir los estilos del juego. */

@@ -1,5 +1,14 @@
 # Progreso
 
+## 18 dic 2026: recomendaciones más rápidas (D-37)
+
+- **Prueba de carga en el VPS:** ~2 recomendaciones por segundo como techo, por CPU (tabla en `docs/vps.md`).
+- **Medido por etapas** sobre una copia del backup en una base local aparte (`quejugamos_perf`): la base se llevaba ~356 de ~515 ms. El perfilador de Java (async-profiler) no se pudo usar: lo bloqueó el control de permisos.
+- **Arreglo (D-37):** catálogo y rareza de tags en memoria 5 min, filtro por usuario en Java, tags con `LATERAL`, y una línea de log con el tiempo de cada etapa.
+- **Resultado en local** (promedio de 10 pedidos, mismos datos): usuario 1 de 492 a 94 ms; usuario 3 (275 juegos) de 886 a 510 ms; el resto, de 515–703 a 129–286 ms. Recomendaciones idénticas a las de antes para los 5 usuarios.
+- **Queda:** el motor con bibliotecas grandes (~480 ms en local para 275 juegos). Plan aparte.
+- Backend: 660 tests.
+
 ## 18 dic 2026: backups diarios a Google Drive (D-36)
 
 - Timer en el VPS a las 4: `pg_dump`, verificación, 7 copias locales y subida a Drive (14 días), con rclone y acceso `drive.file`.

@@ -39,6 +39,9 @@ management:
 
 quejugamos:
   recommendation:
+    # Cuanto se guarda en memoria el catalogo que ve el motor (juegos, tags, precios). Un juego o precio nuevo tarda
+    # a lo sumo esto en aparecer en las recomendaciones; sin la memoria, leerlo era la mitad de cada pedido.
+    catalog-cache-ttl: PT5M
     # Empuje colaborativo (D-20): si a gente con gustos parecidos le encanto un juego, sube un poco.
     social-proof:
       min-people: 3        # personas distintas parecidas que lo jugaron mas de 2 horas

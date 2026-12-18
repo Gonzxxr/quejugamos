@@ -50,7 +50,8 @@ class GameEmbeddingServiceTest extends IntegrationTestBase {
     private GameEmbeddings stored() {
         // RecommendationData guarda los vectores unos minutos; se arma uno nuevo con el mismo modelo para leer en limpio.
         return new RecommendationData(jdbc.getDataSource() == null ? null
-                : org.springframework.jdbc.core.simple.JdbcClient.create(jdbc), "fake").loadEmbeddings();
+                : org.springframework.jdbc.core.simple.JdbcClient.create(jdbc), "fake",
+                java.time.Clock.systemUTC(), java.time.Duration.ZERO).loadEmbeddings();
     }
 
     @Test

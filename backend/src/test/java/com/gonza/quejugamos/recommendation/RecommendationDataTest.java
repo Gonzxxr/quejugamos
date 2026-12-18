@@ -4,10 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gonza.quejugamos.support.CatalogSeeder;
 import com.gonza.quejugamos.support.IntegrationTestBase;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 class RecommendationDataTest extends IntegrationTestBase {
 
@@ -126,5 +132,125 @@ class RecommendationDataTest extends IntegrationTestBase {
         seed.ownsMinutes(gonza, pending, 0);
 
         assertThat(candidates(List.of(gonza))).isEmpty();
+    }
+
+    /** Un reloj que el test adelanta a mano. */
+    static final class ManualClock extends Clock {
+        Instant now = Instant.parse("2026-12-18T12:00:00Z");
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    @Test
+    void theCatalogIsKeptInMemoryUntilItExpires() {
+        ManualClock clock = new ManualClock();
+        RecommendationData cached = new RecommendationData(JdbcClient.create(jdbc), "fake", clock, Duration.ofMinutes(5));
+        seed.game("Viejo", false, "coop", "Action");
+        assertThat(cached.loadCandidates(List.of(gonza), "AR", false)).extracting(Candidate::name).containsExactly("Viejo");
+
+        long nuevo = seed.game("Nuevo", false, "coop", "Action");
+        clock.now = clock.now.plus(Duration.ofMinutes(4));
+        assertThat(cached.loadCandidates(List.of(gonza), "AR", false)).extracting(Candidate::name).containsExactly("Viejo");
+
+        clock.now = clock.now.plus(Duration.ofMinutes(1));
+        assertThat(cached.loadCandidates(List.of(gonza), "AR", false)).extracting(Candidate::name)
+                .containsExactlyInAnyOrder("Viejo", "Nuevo");
+        assertThat(nuevo).isPositive();
+    }
+
+    @Test
+    void whatEachUserOwnsAndPlayedIsAlwaysFreshEvenWithTheCatalogInMemory() {
+        ManualClock clock = new ManualClock();
+        RecommendationData cached = new RecommendationData(JdbcClient.create(jdbc), "fake", clock, Duration.ofMinutes(5));
+        long g = seed.game("Juego", false, "coop", "Action");
+        assertThat(cached.loadCandidates(List.of(gonza), "AR", false)).hasSize(1);
+
+        seed.owns(gonza, g, 10);
+
+        assertThat(cached.loadCandidates(List.of(gonza), "AR", false)).isEmpty();
+        assertThat(cached.loadCandidates(List.of(gonza), "AR", true)).extracting(Candidate::name).containsExactly("Juego");
+    }
+
+    @Test
+    void anotherRegionDoesNotReuseTheCatalogInMemory() {
+        ManualClock clock = new ManualClock();
+        RecommendationData cached = new RecommendationData(JdbcClient.create(jdbc), "fake", clock, Duration.ofMinutes(5));
+        long g = seed.game("Juego", false, "single", "Action");
+        seed.price(g, 499, 0);
+        jdbc.update("INSERT INTO price_current (game_id, region, final_usd_cents, initial_usd_cents) VALUES (?, 'BR', 100, 100)", g);
+
+        assertThat(cached.loadCandidates(List.of(gonza), "AR", false).get(0).priceUsdCents()).isEqualTo(499);
+        assertThat(cached.loadCandidates(List.of(gonza), "BR", false).get(0).priceUsdCents()).isEqualTo(100);
+    }
+
+    /**
+     * La consulta de candidatos de antes del 18 dic 2026, que filtraba en la base. El filtro en memoria tiene que dar
+     * exactamente los mismos juegos.
+     */
+    private static final String OLD_CANDIDATES = """
+            WITH played AS (
+                SELECT DISTINCT game_id FROM library_entry WHERE user_id IN (:ids) AND playtime_minutes > :newMax
+            ), owned AS (
+                SELECT DISTINCT game_id FROM library_entry WHERE user_id IN (:ids)
+            ), popular AS (
+                SELECT id AS game_id FROM game
+                WHERE kind = 'GAME' AND enrichment_status = 'ENRICHED' AND owners_estimate IS NOT NULL
+                ORDER BY owners_estimate DESC, id LIMIT :popularLimit
+            )
+            SELECT g.id FROM game g JOIN game_mode m ON m.game_id = g.id
+            WHERE g.kind = 'GAME' AND g.enrichment_status = 'ENRICHED'
+              AND (:fromLibraries OR g.id NOT IN (SELECT game_id FROM played))
+              AND (g.id IN (SELECT game_id FROM owned) OR (NOT :fromLibraries AND g.id IN (SELECT game_id FROM popular)))
+            """;
+
+    @Test
+    void filteringInMemoryGivesTheSameGamesAsTheOldQuery() {
+        java.util.Random random = new java.util.Random(18);
+        long ana = createUser("Ana");
+        List<Long> users = List.of(gonza, juan, ana);
+        for (int i = 0; i < RecommendationData.POPULAR_LIMIT + 200; i++) {
+            long id = seed.game("Juego " + i, false, "coop", "Action");
+            int kind = random.nextInt(20);
+            if (kind == 0) {
+                jdbc.update("UPDATE game SET owners_estimate = NULL WHERE id = ?", id);
+            } else if (kind == 1) {
+                jdbc.update("UPDATE game SET kind = 'DLC' WHERE id = ?", id);
+            } else {
+                seed.owners(id, random.nextInt(1_000_000));
+            }
+            for (long user : users) {
+                if (random.nextInt(40) == 0) {
+                    seed.ownsMinutes(user, id, random.nextInt(4) == 0 ? 0 : random.nextInt(400));
+                }
+            }
+        }
+        JdbcClient client = JdbcClient.create(jdbc);
+        for (List<Long> group : List.of(List.of(gonza), List.of(juan), List.of(gonza, juan), users)) {
+            for (boolean fromLibraries : List.of(false, true)) {
+                List<Long> expected = client.sql(OLD_CANDIDATES)
+                        .param("ids", group)
+                        .param("newMax", RecommendationEngine.NEW_GAME_MAX_MINUTES)
+                        .param("popularLimit", RecommendationData.POPULAR_LIMIT)
+                        .param("fromLibraries", fromLibraries)
+                        .query(Long.class).list();
+                assertThat(data.loadCandidates(group, "AR", fromLibraries)).extracting(Candidate::gameId)
+                        .as("grupo %s, fromLibraries %s", group, fromLibraries)
+                        .containsExactlyInAnyOrderElementsOf(expected);
+                assertThat(expected).isNotEmpty();
+            }
+        }
     }
 }
