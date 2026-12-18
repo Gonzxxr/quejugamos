@@ -74,3 +74,13 @@ Prueba en el VPS contra `127.0.0.1:8085`, `GET /api/v1/me/recommendations` con e
 - El primer pedido después de desplegar tardó 2,6 s (carga el catálogo en memoria). Cada 5 minutos el pedido que lo recarga paga unos cientos de ms.
 - Lo que queda es el motor (log: `motor 193–313 ms` con la máquina cargada). Crece con el tamaño de la biblioteca: con 275 juegos, ~480 ms en local.
 - Las 141 filas de la prueba se borraron.
+
+### Después de D-38 (elección variada sin recalcular), 18 dic
+
+| Juegos pedidos | Simultáneos | Pedidos/s | p50 | p95 |
+|---|---|---|---|---|
+| 3 | 1 / 2 / 4 / 8 | 7,2 / 14,2 / 16,0 / 17,4 | 133 / 134 / 250 / 453 ms | 249 / 209 / 331 / 524 ms |
+| 15 (lo que pide la app al abrir) | 1 / 2 / 4 / 8 | 7,3 / 10,1 / 12,5 / 12,6 | 136 / 180 / 303 / 654 ms | 175 / 300 / 431 / 810 ms |
+
+- Con 3 juegos queda igual que con D-37 (ahí `pickDiverse` casi no pesaba). La mejora es para la lista larga: en local, 15 juegos de ~308 a ~108 ms y 48 de ~2,5 s a ~0,2 s (usuario 1). Con 15 no había medición previa en el VPS.
+- Las 281 filas de la prueba se borraron.
