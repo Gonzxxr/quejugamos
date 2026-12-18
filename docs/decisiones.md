@@ -292,3 +292,8 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Igual que en la PC:** usuario `quejugamos` con servicios de usuario de systemd (linger), mismos `deploy/*.service`, mismas rutas, Postgres y Redis en Docker solo en 127.0.0.1. Detalle en `docs/vps.md`.
 - **Seguridad:** firewall con solo el 22 entrante (Funnel sale por Tailscale), SSH solo con clave, actualizaciones automáticas de seguridad.
 - **Pendiente:** límite de pedidos por IP (ya lo pedía D-25 al abrirse a más gente) y backups de la base fuera del VPS.
+
+## D-32: Jugando solo, "Nuevos" son los juegos que no tenés
+- **Fecha:** 17 dic 2026 · **Estado:** vigente (ajusta D-12 y D-23 para el modo solo)
+- **Pedido de Gonza:** con "Nuevos" + "Solo gratis" le aparecían juegos de su biblioteca que casi no jugó. Para una persona, "nuevo" es "no lo tengo".
+- **Solo:** "Nuevos" excluye todo lo que tenés; lo que casi no jugaste está en "Ya los tengo". **Grupo:** sigue D-12 (nadie le dedicó más de 2 horas), porque lo que tiene uno sigue siendo nuevo para los demás.

@@ -1,5 +1,11 @@
 # Progreso
 
+## 17 dic 2026: jugando solo, "Nuevos" ya no trae lo que tenés
+
+- **Bug que vio Gonza:** con "Nuevos" + "Solo gratis" aparecían Rainbow Six, ARK y Crab Game, que ya tiene. No era un error de cálculo: "Nuevos" quería decir "menos de 2 horas jugadas" (D-12), y lo que ya tenés pasa el filtro de precio porque no se paga. Con pocos gratis buenos que no tenga, su biblioteca sin jugar llenaba los primeros lugares.
+- **Cambio (pedido de Gonza):** jugando solo, "Nuevos" son los juegos que **no tenés**; los que tenés y casi no jugaste aparecen en "Ya los tengo" (con "Ya lo tenés y casi no lo jugaste"). **En grupo no cambia:** que uno lo tenga no lo hace menos nuevo para el resto.
+- Tests: 3 nuevos en `OwnershipFilterTest` (fallaban antes del arreglo, uno es el caso del bug) y 2 de `RecommendationEngineTest` ajustados. Backend: 637 pasando. Desplegado al VPS; la app no necesita versión nueva.
+
 ## 17 dic 2026: el backend se mudó a un VPS (D-31)
 
 - **Hetzner CX23** en Falkenstein (US$ 7,09 por mes). La URL pública **no cambió**: el VPS tomó el nombre de Tailscale de la PC (`cachyos-x8664`) y la PC pasó a `pc-gonza`. Ninguna app instalada necesita versión nueva.

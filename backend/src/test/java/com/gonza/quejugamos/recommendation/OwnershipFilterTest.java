@@ -70,4 +70,30 @@ class OwnershipFilterTest {
         ScoredGame pick = RecommendationEngine.recommend(List.of(GONZA), List.of(CLASSIC), f, 1).get(0);
         assertThat(pick.reasons()).contains("Ya lo tenés: le dedicaste 600 horas");
     }
+
+    private static List<String> soloNames(Ownership ownership, boolean freeOnly) {
+        RecommendationFilters f = new RecommendationFilters(Mode.ANY, freeOnly, null, false, Set.of(), ownership);
+        return RecommendationEngine.recommend(List.of(GONZA), List.of(CLASSIC, GONZAS, NEW), f, 10).stream()
+                .map(s -> s.game().name()).toList();
+    }
+
+    /** Pedido de Gonza (17 dic): jugando solo, "Nuevos" son los que no tenés; los que casi no jugaste van a "Ya los tengo". */
+    @Test
+    void soloNewLeavesOutWhatYouOwnEvenIfYouBarelyPlayedIt() {
+        assertThat(soloNames(Ownership.NEW, false)).containsExactly("Nuevo");
+    }
+
+    /** El caso del bug: con "Solo gratis" lo que ya tenés pasaba porque no se paga, y llenaba "Nuevos". */
+    @Test
+    void soloNewWithFreeOnlyDoesNotFillUpWithYourOwnLibrary() {
+        assertThat(soloNames(Ownership.NEW, true)).isEmpty();
+    }
+
+    @Test
+    void soloWhatYouBarelyPlayedShowsUpInAlreadyOwned() {
+        assertThat(soloNames(Ownership.ALL_OWN, false)).containsExactlyInAnyOrder("Clasico", "De Gonza");
+        RecommendationFilters f = new RecommendationFilters(Mode.ANY, false, null, false, Set.of(), Ownership.ALL_OWN);
+        ScoredGame pick = RecommendationEngine.recommend(List.of(GONZA), List.of(GONZAS), f, 1).get(0);
+        assertThat(pick.reasons()).contains("Ya lo tenés y casi no lo jugaste");
+    }
 }

@@ -15,7 +15,7 @@ import java.util.Set;
  * <p>Que entra:
  * <ul>
  *   <li>es un juego jugable ({@link CandidateFilter}) y, para un grupo, se juega online;</li>
- *   <li>es nuevo: ningun integrante le dedico mas de {@value #NEW_GAME_MAX_MINUTES} minutos;</li>
+ *   <li>es nuevo: en grupo, ningun integrante le dedico mas de {@value #NEW_GAME_MAX_MINUTES} minutos; solo, no lo tenes;</li>
  *   <li>respeta el modo pedido (coop o PvP) y el presupuesto de cada integrante que tenga que comprarlo;</li>
  *   <li>si nadie del grupo lo tiene, tiene que estar bien valorado (evita recomendar relleno de la tienda).</li>
  * </ul>
@@ -101,7 +101,9 @@ public final class RecommendationEngine {
             OwnedGameStats own = p.library().get(c.gameId());
             if (own != null) {
                 someoneOwnsIt = true;
-                if (ownership == RecommendationFilters.Ownership.NEW && own.minutes() > NEW_GAME_MAX_MINUTES) {
+                // "Nuevos": en grupo, que nadie le haya dedicado mas de 2 horas; solo, que no lo tengas (lo que casi
+                // no jugaste aparece en "Ya los tengo"). Pedido de Gonza, 17 dic 2026.
+                if (ownership == RecommendationFilters.Ownership.NEW && (!group || own.minutes() > NEW_GAME_MAX_MINUTES)) {
                     return false;
                 }
             } else if (ownership == RecommendationFilters.Ownership.ALL_OWN || !affordable(c, filters)) {

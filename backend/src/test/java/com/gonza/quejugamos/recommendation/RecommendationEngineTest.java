@@ -115,13 +115,12 @@ class RecommendationEngineTest {
     }
 
     @Test
-    void aGameIOwnButBarelyPlayedIsANewOptionAndCostsNothing() {
+    void aGameIOwnButBarelyPlayedIsNotNewWhenPlayingSolo() {
         Player me = player(1, "Gonza", played(VAMPIRE, 47), playedMinutes(BROTATO, 30));
 
-        ScoredGame result = RecommendationEngine.recommend(List.of(me), List.of(BROTATO),
-                new RecommendationFilters(Mode.ANY, true, 0L), 3).get(0);
-
-        assertThat(result.reasons()).contains("Ya lo tenés y casi no lo jugaste").doesNotContain("Gratis");
+        // Solo, "Nuevos" son los que no tenés; este aparece en "Ya los tengo" (OwnershipFilterTest).
+        assertThat(RecommendationEngine.recommend(List.of(me), List.of(BROTATO),
+                new RecommendationFilters(Mode.ANY, true, 0L), 3)).isEmpty();
     }
 
     @Test
@@ -141,10 +140,12 @@ class RecommendationEngineTest {
 
     @Test
     void anOwnedGameDoesNotNeedReviewsToBeSuggested() {
-        Candidate obscure = reviews(game(10, "Joya escondida", SINGLE, tags("Roguelike"), "Action"), 0, 0);
+        // En grupo: solo, lo que ya tenés no entra en "Nuevos".
+        Candidate obscure = reviews(game(10, "Joya escondida", Fixtures.COOP_ONLINE, tags("Roguelike"), "Action"), 0, 0);
         Player me = player(1, "Gonza", played(VAMPIRE, 47), playedMinutes(obscure, 0));
+        Player friend = player(2, "Juan", played(VAMPIRE, 10), playedMinutes(obscure, 30));
 
-        assertThat(RecommendationEngine.recommend(List.of(me), List.of(obscure), RecommendationFilters.NONE, 3)).hasSize(1);
+        assertThat(RecommendationEngine.recommend(List.of(me, friend), List.of(obscure), RecommendationFilters.NONE, 3)).hasSize(1);
     }
 
     // --- presupuesto ---
