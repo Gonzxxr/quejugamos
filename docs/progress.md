@@ -1,5 +1,10 @@
 # Progreso
 
+## 18 dic 2026: verificaciones pendientes confirmadas por Gonza
+
+- **Probado en uso real:** instalar desde la Store en Windows, la actualización sola de la app instalada (`.exe` y AppImage), login con Steam y recomendaciones contra el VPS, y recomendaciones de grupo con embeddings en salas reales (44 en producción).
+- **Sigue sin probar:** que el link de invitación `quejugamos://` abra la app al tocarlo en el navegador (Windows y Linux).
+
 ## 18 dic 2026: recomendaciones rápidas también con bibliotecas grandes (D-39)
 
 - **Motivos solo para los elegidos:** se armaban los motivos ("Parecido a X") para los ~2.900 candidatos y no solo para los que se muestran.
