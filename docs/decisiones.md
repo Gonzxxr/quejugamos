@@ -316,3 +316,12 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Cuidado:** si se edita a mano en Partner Center una presentación creada por la API, la API ya no la puede tocar. Cambiar ficha o capturas cuando no haya una presentación automática pendiente. `msstore publish` arma la presentación nueva copiando la última publicada.
 - **Descartado:** publicar como `.exe` con actualizador propio (sin certificación por versión) pide firmar con un certificado comercial (US$ 150 a 300 por año; la opción barata de Azure es solo para EE. UU. y Canadá).
 
+## D-35: Límite de pedidos por IP
+- **Fecha:** 18 dic 2026 · **Estado:** vigente
+- **Por qué:** D-25 lo pedía al abrir la app a más gente, y el video ya está publicado.
+- **De dónde sale la IP:** todo llega por Tailscale Funnel desde 127.0.0.1, y Funnel agrega la IP real al final de `X-Forwarded-For` (verificado el 17 dic con un servidor de eco). Se toma la **última**, solo si el pedido viene del proxy local; lo anterior lo pudo escribir el cliente (`ClientIp`).
+- **Cómo:** un filtro antes de Spring Security (cuenta también lo que llega sin login) con el token bucket de Redis, ahora compartido con el limitador de Steam (`RedisTokenBucket`). Pasado el límite: **429** con `Retry-After` y un ProblemDetail; la app de escritorio ya lo mostraba ("esperá un momento"), así que no hizo falta versión nueva.
+- **Límites** (en `application.yml`, `quejugamos.ip-rate-limit`; ráfaga / por minuto): códigos de sala (`/unirme/**` y unirse) 30 / 20; login y tokens 20 / 20; recomendaciones 40 / 30 (la app pide de nuevo en cada clic de filtro); sincronizar biblioteca 5 / 5; el resto 300 / 300 (una sala abierta consulta cada 3 s). `/actuator/health` nunca se limita.
+- **Generosos a propósito:** todos los de un mismo wifi comparten IP (8 amigos entrando por el link a una sala hacen ~16 pedidos en un minuto). Contra probar códigos ya había un bloqueo **por usuario** (`RoomService.MAX_FAILED_JOINS`); este es la segunda capa.
+- **Si Redis falla, deja pasar** (con un aviso en el log): mejor sin límite un rato que la app caída. Los bloqueos se avisan en el log una vez por minuto por IP y regla.
+

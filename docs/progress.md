@@ -1,5 +1,12 @@
 # Progreso
 
+## 18 dic 2026: límite de pedidos por IP (D-35)
+
+- Filtro con token bucket en Redis, por IP real (último valor de `X-Forwarded-For` que pone Funnel). 429 + `Retry-After`; la app ya lo manejaba.
+- Tests: `ClientIpTest` (Funnel, cabecera falsa, sin proxy), `IpRateLimitFilterTest` (reglas, 429, salud, Redis caído, apagado) e `IpRateLimitTest` (Redis real). Con el filtro apagado, los de límite fallan (comprobado). Backend: 650 pasando.
+- Ajuste en el camino: 10 por minuto para códigos de sala cortaba un test real (dos usuarios en la misma IP); se subió a 30 / 20 pensando en grupos en el mismo wifi.
+- El limitador de Steam del worker ahora usa el mismo `RedisTokenBucket` (mismas claves y campos en Redis).
+
 ## 17 dic 2026: subida automática a la Microsoft Store (D-34)
 
 - Gonza creó el directorio de Entra ID desde Partner Center (anduvo con la cuenta individual) y la aplicación `github-actions` (Manager). Los cuatro secretos `STORE_*` están en GitHub.

@@ -86,6 +86,35 @@ quejugamos:
       steamspyall:
         capacity: 1
         refill-per-second: 0.0167
+  # Limite de pedidos por IP (D-35). La IP sale de X-Forwarded-For que pone Tailscale Funnel. Rafaga = capacity,
+  # despues se reponen per-minute por minuto. Un pedido usa la primera regla que coincide; si ninguna, default-limit.
+  ip-rate-limit:
+    enabled: true
+    default-limit:
+      # Una sala abierta consulta cada 3 s (20 por minuto): queda margen para varios detras del mismo router.
+      capacity: 300
+      per-minute: 300
+    rules:
+      # Segunda capa contra probar codigos de sala (la primera es por usuario, RoomService.MAX_FAILED_JOINS).
+      # Generoso: 8 amigos en el mismo wifi entrando por el link hacen ~16 pedidos en un minuto.
+      codigos:
+        paths: [/unirme/**, /api/v1/rooms/join]
+        capacity: 30
+        per-minute: 20
+      auth:
+        paths: [/api/v1/auth/**]
+        capacity: 20
+        per-minute: 20
+      # Lo que mas procesador usa. La app pide de nuevo en cada clic de filtro: rafaga generosa.
+      recomendaciones:
+        paths: [/api/v1/me/recommendations, /api/v1/rooms/*/recommendations]
+        capacity: 40
+        per-minute: 30
+      sincronizar:
+        paths: [/api/v1/me/library/sync]
+        capacity: 5
+        per-minute: 5
+    exclude: [/actuator/health, /actuator/health/**]
   auth:
     public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
     # Se exige (minimo 32 caracteres) al arrancar el perfil web.
