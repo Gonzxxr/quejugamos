@@ -1,5 +1,12 @@
 # Progreso
 
+## 18 dic 2026: backups diarios a Google Drive (D-36)
+
+- Timer en el VPS a las 4: `pg_dump`, verificación, 7 copias locales y subida a Drive (14 días), con rclone y acceso `drive.file`.
+- La app compartida de rclone dio `rate_limit_exceeded`: Gonza creó una app propia en Google Cloud (`quejugamos-backups`) y la autorizó con `scripts/autorizar-drive.sh` (el permiso va directo al VPS).
+- **Verificado:** el backup completo corrió (14 MB en Drive); la copia **bajada de Drive** se restauró en una base aparte y dio los mismos conteos que producción (5 usuarios, 503 entradas de biblioteca, 510 registros de horas, 4744 juegos).
+- **Límite por IP (D-35) verificado en producción:** 45 pedidos simultáneos a `/unirme` desde afuera: 17 pasaron y 28 recibieron 429 con `Retry-After`. Lo desplegó el CD solo (primer despliegue automático con cambios de backend).
+
 ## 18 dic 2026: límite de pedidos por IP (D-35)
 
 - Filtro con token bucket en Redis, por IP real (último valor de `X-Forwarded-For` que pone Funnel). 429 + `Retry-After`; la app ya lo manejaba.

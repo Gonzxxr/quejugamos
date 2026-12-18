@@ -1,0 +1,11 @@
+# Todos los días a las 4 (hora de Buenos Aires). Persistent: si el VPS estaba apagado a esa hora, corre al prender.
+[Unit]
+Description=QuéJugamos: backup diario de la base
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -37,3 +37,9 @@ docker exec -i quejugamos-postgres-1 pg_restore -U quejugamos -d quejugamos --no
 ## Volver a la PC (si hiciera falta)
 
 `./scripts/servidor.sh apagar`, copiar la base del VPS a la PC, cambiar los nombres de Tailscale al revés (`tailscale set --hostname=...` en cada uno) y en la PC `systemctl --user enable --now quejugamos-web quejugamos-worker` + `tailscale funnel --bg --https=10000 http://127.0.0.1:8085`.
+
+## Backups (D-36)
+
+- Todos los días a las 4: `~/.local/bin/quejugamos-backup.sh` (timer `quejugamos-backup.timer`). Últimas 7 en `~/backups`, 14 días en Drive (`QueJugamos-backups`). A mano: `systemctl --user start quejugamos-backup`.
+- Ver los de Drive: `rclone ls drive:QueJugamos-backups`. Si vence o se revoca el permiso: `./scripts/autorizar-drive.sh` desde la PC (pide el ID y el secreto de la app `rclone-vps` del proyecto `quejugamos-backups` de Google Cloud; hace falta rclone en la PC).
+- Restaurar: bajar el archivo (`rclone copy drive:QueJugamos-backups/<archivo> .`), y seguir "Mover la base" de arriba (borrar y crear la base, `pg_restore --no-owner`).

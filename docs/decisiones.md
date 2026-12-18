@@ -325,3 +325,11 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Generosos a propósito:** todos los de un mismo wifi comparten IP (8 amigos entrando por el link a una sala hacen ~16 pedidos en un minuto). Contra probar códigos ya había un bloqueo **por usuario** (`RoomService.MAX_FAILED_JOINS`); este es la segunda capa.
 - **Si Redis falla, deja pasar** (con un aviso en el log): mejor sin límite un rato que la app caída. Los bloqueos se avisan en el log una vez por minuto por IP y regla.
 
+## D-36: Backup diario de la base a Google Drive
+- **Fecha:** 18 dic 2026 · **Estado:** vigente
+- **Por qué:** con todo en un solo VPS, si se rompía el servidor o la cuenta de Hetzner se perdían los datos.
+- **Elección de Gonza:** Google Drive (gratis, fuera de Hetzner). Descartados: copiar a la PC (solo con la PC prendida) y los backups de Hetzner (mismo proveedor, ~US$ 1,40 por mes).
+- **Cómo:** `deploy/quejugamos-backup.sh` con un timer de systemd del usuario `quejugamos` (todos los días a las 4, `Persistent`): `pg_dump -Fc`, lo revisa con `pg_restore --list`, guarda las últimas 7 en `~/backups` y lo sube con rclone a `QueJugamos-backups` en Drive, donde se borran los de más de 14 días. `servidor.sh estado` muestra cuándo llegó el último a Drive.
+- **Acceso restringido:** rclone con `drive.file`, solo ve los archivos que sube él, no el resto del Drive. Usa una **app propia de Google Cloud** (proyecto `quejugamos-backups`, publicada en producción para que el permiso no venza a los 7 días): la app compartida de rclone dio `rate_limit_exceeded`. El permiso lo guarda `scripts/autorizar-drive.sh` directo en el VPS, sin mostrarlo.
+- **Restaurar:** ver `docs/vps.md`. Probado el 18 dic: la copia bajada de Drive se restauró en una base aparte y dio los mismos conteos que producción.
+

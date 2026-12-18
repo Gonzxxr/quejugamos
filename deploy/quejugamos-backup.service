@@ -1,0 +1,7 @@
+# Backup de la base a Google Drive (D-36). Lo dispara quejugamos-backup.timer; a mano: systemctl --user start quejugamos-backup
+[Unit]
+Description=QuéJugamos: backup de la base a Google Drive
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/quejugamos-backup.sh

@@ -21,6 +21,7 @@ case "${1:-estado}" in
       printf "%-20s %s\n" "salud local" "$(curl -s -m 5 http://127.0.0.1:8085/actuator/health || echo sin respuesta)"
       printf "%-20s %s\n" "funnel" "$(tailscale funnel status 2>/dev/null | grep -c "Funnel on" | sed "s/^0$/cerrado/;s/^[1-9].*/abierto/")"
       printf "%-20s %s\n" "commit" "$(cut -c1-12 ~/.local/share/quejugamos/commit 2>/dev/null || echo "sin anotar")"
+      printf "%-20s %s\n" "último backup" "$(cat ~/backups/ultimo-en-drive 2>/dev/null || echo "nunca llegó a Drive")"
       printf "%-20s %s\n" "memoria" "$(free -h | awk "/Mem/{print \$3\" de \"\$2}")"'
     printf '%-20s %s\n' "salud pública" "$(curl -s -m 15 "$URL/actuator/health" || echo 'sin respuesta')"
     ;;
