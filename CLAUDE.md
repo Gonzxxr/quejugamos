@@ -20,7 +20,7 @@ Proyecto principal de Gonza durante 6 meses (dic 2026 a jun 2027). Hablar en esp
 - Caché: Redis (sesiones, salas activas, respuestas de APIs).
 - Cliente: app de escritorio (no web) en `desktop/`, Electron + React + TypeScript con electron-vite (D-02, D-13). Diseño "Club" (D-24): usar los tokens de `styles/tokens.css` (lima como único color de marca) y los resortes de `lib/motion.ts`; nada de vidrio, desenfoques, degradés de colores ni chispitas. La ventana nunca ve tokens. Ya no se usa Angular.
 - Tests: JUnit + Testcontainers. CI con GitHub Actions.
-- Deploy: VPS de Hetzner (D-31, `docs/vps.md`) con servicios de usuario de systemd, Postgres y Redis en Docker, abierto con Tailscale Funnel. Misma URL que cuando corría en la PC.
+- Deploy: VPS de Hetzner (D-31, `docs/vps.md`) con servicios de usuario de systemd, Postgres y Redis en Docker, abierto con Tailscale Funnel. Misma URL que cuando corría en la PC. Cada push a `main` que toque `backend/` se despliega solo cuando CI pasa (D-33).
 
 ## Arquitectura
 
@@ -54,7 +54,7 @@ cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=worker   # sincr
 cd desktop && npm install && npm run dev                # app de escritorio (QJ_API_URL, por defecto localhost:8080)
 cd desktop && npm test && npm run typecheck && npm run e2e   # tests de la app
 cd desktop && MAIN_VITE_API_URL=<url> npm run dist:linux     # AppImage (Windows: GitHub Actions)
-./scripts/desplegar.sh                                  # sube el backend al VPS (vuelve atrás si no arranca)
+./scripts/desplegar.sh                                  # a mano (el CD lo hace solo): sube el backend al VPS, vuelve atrás si no arranca
 ./scripts/servidor.sh estado|logs|apagar|prender|ssh   # el backend público en el VPS (puerto 8085, Funnel 10000)
 ./scripts/publicar-version.sh X.Y.Z "notas"             # publica la app; las instaladas se actualizan solas
 ```

@@ -297,3 +297,13 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Fecha:** 17 dic 2026 · **Estado:** vigente (ajusta D-12 y D-23 para el modo solo)
 - **Pedido de Gonza:** con "Nuevos" + "Solo gratis" le aparecían juegos de su biblioteca que casi no jugó. Para una persona, "nuevo" es "no lo tengo".
 - **Solo:** "Nuevos" excluye todo lo que tenés; lo que casi no jugaste está en "Ya los tengo". **Grupo:** sigue D-12 (nadie le dedicó más de 2 horas), porque lo que tiene uno sigue siendo nuevo para los demás.
+
+## D-33: Despliegue continuo del backend con GitHub Actions
+- **Fecha:** 17 dic 2026 · **Estado:** vigente
+- **Pedido de Gonza:** que el backend se despliegue solo al hacer push.
+- **Cómo:** `.github/workflows/desplegar.yml` arranca cuando CI termina bien en `main` (con `workflow_run`), arma el JAR y llama a `scripts/desplegar.sh --jar`, con la misma vuelta atrás. También se puede correr a mano desde Actions (con "forzar").
+- **Aparte de CI a propósito:** CI cancela la corrida anterior en cada push; un despliegue cortado a la mitad podría dejar el servidor a medias. Este va de a uno y nunca se cancela.
+- **No repite ni retrocede:** el VPS anota qué commit corre (`~/.local/share/quejugamos/commit`). Si nada cambió en `backend/` desde ese commit, o si el commit nuevo es más viejo que el que corre, no hace nada.
+- **Acceso:** una clave SSH solo para GitHub (secreto `VPS_SSH_KEY`), con `restrict` en el VPS (sin terminal ni reenvíos), y la huella del VPS fijada (`VPS_KNOWN_HOSTS`). Revocarla: borrar la línea `github-actions-deploy` de `~/.ssh/authorized_keys` del usuario `quejugamos`.
+- **Límite que ya existía:** la vuelta atrás devuelve el JAR anterior pero no deshace una migración de Flyway.
+

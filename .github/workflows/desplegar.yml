@@ -1,0 +1,100 @@
+# Despliegue continuo del backend al VPS (D-33). Arranca cuando CI termina bien en main y solo si cambió algo de
+# backend/ desde el commit que corre en el VPS. Usa scripts/desplegar.sh, con la misma vuelta atrás que a mano.
+# Va aparte de CI a propósito: CI cancela la corrida anterior en cada push, y un despliegue no se corta a la mitad.
+name: Desplegar backend
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: Desplegar aunque el backend no haya cambiado
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Uno por vez y sin cancelar: si llegan dos pushes, el segundo espera.
+concurrency:
+  group: desplegar-backend
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      QJ_SERVIDOR: ${{ vars.QJ_SERVIDOR }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Acceso al VPS
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes "$QJ_SERVIDOR" true
+
+      - name: ¿Hay algo nuevo del backend?
+        id: cambios
+        env:
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          corriendo=$(ssh -o BatchMode=yes "$QJ_SERVIDOR" 'cat ~/.local/share/quejugamos/commit 2>/dev/null' || true)
+          echo "En el VPS: ${corriendo:-sin anotar}. Este: $SHA"
+          desplegar=true
+          if [[ "$FORZAR" == "true" ]]; then
+            echo "Forzado a mano."
+          elif [[ "$corriendo" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$corriendo^{commit}" 2>/dev/null; then
+            if git merge-base --is-ancestor "$SHA" "$corriendo"; then
+              echo "El VPS ya tiene este commit o uno más nuevo: no se despliega."; desplegar=false
+            elif git diff --quiet "$corriendo" "$SHA" -- backend; then
+              echo "Nada cambió en backend/ desde lo que corre: no se despliega."; desplegar=false
+            fi
+          else
+            echo "No se sabe qué corre en el VPS: se despliega."
+          fi
+          echo "desplegar=$desplegar" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        if: steps.cambios.outputs.desplegar == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Armar el JAR (los tests ya pasaron en CI)
+        if: steps.cambios.outputs.desplegar == 'true'
+        working-directory: backend
+        run: ./mvnw -B -q -DskipTests clean package
+
+      - name: Desplegar
+        if: steps.cambios.outputs.desplegar == 'true'
+        run: |
+          JAR=$(ls backend/target/quejugamos-*.jar | grep -v plain | head -1)
+          QJ_COMMIT="$SHA" ./scripts/desplegar.sh --jar "$JAR"
+
+      - name: Salud pública
+        if: steps.cambios.outputs.desplegar == 'true'
+        env:
+          URL: ${{ vars.QJ_API_URL }}
+        run: |
+          for _ in $(seq 1 10); do
+            curl -sf -m 15 "$URL/actuator/health" && exit 0
+            sleep 6
+          done
+          echo "::warning::El backend responde en el VPS pero no por la URL pública (¿Funnel?)."

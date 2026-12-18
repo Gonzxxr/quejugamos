@@ -3,11 +3,13 @@
 - **Hetzner Cloud**, proyecto `quejugamos`, servidor `quejugamos-vps`: CX23 (2 vCPU, 4 GB, 40 GB), Falkenstein, Ubuntu 24.04. IP `203.0.113.10`.
 - **URL pública:** `https://cachyos-x8664.tail322502.ts.net:10000` (Tailscale Funnel → `127.0.0.1:8085`). El nodo de Tailscale del VPS se llama `cachyos-x8664` a propósito: es el nombre que tenía la PC y el que traen las apps instaladas. La PC ahora es `pc-gonza`.
 
-## Día a día (desde la PC)
+## Día a día
+
+**Despliegue automático (D-33):** cada push a `main` que cambie `backend/` se despliega solo cuando CI pasa (workflow "Desplegar backend"). A mano:
 
 ```
 ./scripts/desplegar.sh                 # compila, sube el JAR, reinicia; si no responde vuelve al anterior
-./scripts/servidor.sh estado           # servicios, salud local y pública, Funnel, memoria
+./scripts/servidor.sh estado           # servicios, salud, Funnel, commit que corre, memoria
 ./scripts/servidor.sh logs | apagar | prender | ssh
 ```
 
