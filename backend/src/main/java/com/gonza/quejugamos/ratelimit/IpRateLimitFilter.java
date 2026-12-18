@@ -91,7 +91,8 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
         response.setContentType("application/problem+json");
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Too Many Requests\",\"status\":429,"
-                + "\"detail\":\"Demasiados pedidos. Probá de nuevo en " + seconds + " segundos.\"}");
+                + "\"detail\":\"Demasiados pedidos. Probá de nuevo en " + seconds + (seconds == 1 ? " segundo" : " segundos")
+                + ".\"}");
     }
 
     private void warnOnce(String key, String message) {

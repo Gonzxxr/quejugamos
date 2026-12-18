@@ -42,7 +42,7 @@ class IpRateLimitFilterTest {
     }
 
     final FakeBucket bucket = new FakeBucket();
-    final IpRateLimitFilter filter = new IpRateLimitFilter(bucket, props());
+    IpRateLimitFilter filter = new IpRateLimitFilter(bucket, props());
 
     MockHttpServletResponse send(String method, String path, String ip) throws Exception {
         MockHttpServletRequest req = new MockHttpServletRequest(method, path);
@@ -84,7 +84,19 @@ class IpRateLimitFilterTest {
         assertThat(res.getStatus()).isEqualTo(429);
         assertThat(res.getHeader("Retry-After")).isEqualTo("5"); // 4,2 s redondeado para arriba
         assertThat(res.getContentType()).startsWith("application/problem+json");
-        assertThat(res.getContentAsString()).contains("\"status\":429").contains("Demasiados pedidos");
+        assertThat(res.getContentAsString()).contains("\"status\":429").contains("Probá de nuevo en 5 segundos.");
+    }
+
+    @Test
+    void oneSecondIsSingular() throws Exception {
+        filter = new IpRateLimitFilter(new TokenBucket() {
+            @Override
+            public Decision tryAcquire(String key, int capacity, double refillPerSecond) {
+                return new Decision(false, 300);
+            }
+        }, props());
+
+        assertThat(send("GET", "/unirme/ABC234", "1.1.1.1").getContentAsString()).contains("Probá de nuevo en 1 segundo.");
     }
 
     @Test
