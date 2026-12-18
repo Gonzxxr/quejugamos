@@ -5,6 +5,11 @@ name: Instaladores de escritorio
 
 on:
   workflow_dispatch:
+    inputs:
+      subir_a_la_store:
+        description: Subir el paquete a la Store (reintento de una versión ya publicada; correrlo sobre main sin cambios en desktop/ desde el tag)
+        type: boolean
+        default: false
   push:
     tags: ['desktop-v*']
 
@@ -126,7 +131,7 @@ jobs:
   # en los artefactos y se puede subir a mano.
   store-publish:
     needs: [build, store]
-    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || inputs.subir_a_la_store
     continue-on-error: true
     runs-on: windows-latest
     defaults:
@@ -165,4 +170,6 @@ jobs:
           $appx = Get-ChildItem store -Filter 'QueJugamos-Store-*.appx' | Select-Object -First 1
           if (-not $appx) { throw "No está el paquete de la Store (¿falta la identidad APPX_*?)" }
           Write-Output "Subiendo $($appx.Name) a $env:STORE_PRODUCT_ID"
-          msstore publish $appx.FullName -i $appx.FullName -id $env:STORE_PRODUCT_ID -v
+          # El paquete va como ruta; -i espera una carpeta (con el archivo fallo el 18 dic: "Input directory does not exist").
+          msstore publish $appx.FullName -id $env:STORE_PRODUCT_ID -v
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish salio con $LASTEXITCODE" }
