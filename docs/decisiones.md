@@ -307,3 +307,12 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Acceso:** una clave SSH solo para GitHub (secreto `VPS_SSH_KEY`), con `restrict` en el VPS (sin terminal ni reenvíos), y la huella del VPS fijada (`VPS_KNOWN_HOSTS`). Revocarla: borrar la línea `github-actions-deploy` de `~/.ssh/authorized_keys` del usuario `quejugamos`.
 - **Límite que ya existía:** la vuelta atrás devuelve el JAR anterior pero no deshace una migración de Flyway.
 
+## D-34: Las versiones nuevas se suben solas a la Microsoft Store
+- **Fecha:** 17 dic 2026 · **Estado:** vigente
+- **Pedido de Gonza:** no tener que subir el paquete a mano a Partner Center en cada versión. La certificación de Microsoft no le molesta (y no se puede evitar con un paquete MSIX).
+- **Cómo:** el job `store-publish` de `desktop-installers.yml`, solo con un tag `desktop-v*` (o sea, con `publicar-version.sh`), baja el `.appx` del job `store` y lo sube con la herramienta oficial (`microsoft/microsoft-store-apppublisher` + `msstore publish -id 9NH7DQHK4ZSS`), que crea la presentación y la manda a certificación.
+- **Credenciales:** directorio de Entra ID `QueJugamos.onmicrosoft.com` (creado gratis desde Partner Center y asociado a la cuenta individual; admin `(usuario administrador)`) y la aplicación de Entra `github-actions` con rol Manager. Secretos `STORE_TENANT_ID`, `STORE_SELLER_ID`, `STORE_CLIENT_ID`, `STORE_CLIENT_SECRET`. La key **vence**: cuando venza, Partner Center → User management → Microsoft Entra applications → github-actions → Add new key, y `gh secret set STORE_CLIENT_SECRET`.
+- **Si falla no frena nada:** el job tiene `continue-on-error`, así que la versión de GitHub sale igual y `publicar-version.sh` avisa que hay que subir el `.appx` a mano.
+- **Cuidado:** si se edita a mano en Partner Center una presentación creada por la API, la API ya no la puede tocar. Cambiar ficha o capturas cuando no haya una presentación automática pendiente. `msstore publish` arma la presentación nueva copiando la última publicada.
+- **Descartado:** publicar como `.exe` con actualizador propio (sin certificación por versión) pide firmar con un certificado comercial (US$ 150 a 300 por año; la opción barata de Azure es solo para EE. UU. y Canadá).
+

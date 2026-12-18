@@ -120,3 +120,49 @@ jobs:
           path: desktop/dist/*.appx
           if-no-files-found: error
           retention-days: 30
+
+  # Sube el paquete a la Microsoft Store y manda la presentación a certificación (D-34). Solo con un tag de versión
+  # (publicar-version.sh) y si están los secretos STORE_*. Si falla, no frena la versión de GitHub: el .appx sigue
+  # en los artefactos y se puede subir a mano.
+  store-publish:
+    needs: [build, store]
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    continue-on-error: true
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: .
+    env:
+      STORE_TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+      STORE_SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+      STORE_CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+      STORE_CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+      STORE_PRODUCT_ID: 9NH7DQHK4ZSS
+    steps:
+      - name: ¿Están las credenciales?
+        id: creds
+        run: |
+          if ($env:STORE_CLIENT_SECRET -and $env:STORE_CLIENT_ID -and $env:STORE_TENANT_ID -and $env:STORE_SELLER_ID) {
+            "ok=true" >> $env:GITHUB_OUTPUT
+          } else {
+            Write-Output "::warning::Faltan secretos STORE_*: el paquete no se sube a la Store (subirlo a mano)."
+            "ok=false" >> $env:GITHUB_OUTPUT
+          }
+      - uses: actions/download-artifact@v4
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          name: QueJugamos-Store
+          path: store
+      - uses: microsoft/microsoft-store-apppublisher@v1.1
+        if: steps.creds.outputs.ok == 'true'
+      - name: Credenciales de Partner Center
+        if: steps.creds.outputs.ok == 'true'
+        run: msstore reconfigure --tenantId $env:STORE_TENANT_ID --sellerId $env:STORE_SELLER_ID --clientId $env:STORE_CLIENT_ID --clientSecret $env:STORE_CLIENT_SECRET
+      - name: Subir y mandar a certificación
+        if: steps.creds.outputs.ok == 'true'
+        run: |
+          $appx = Get-ChildItem store -Filter 'QueJugamos-Store-*.appx' | Select-Object -First 1
+          if (-not $appx) { throw "No está el paquete de la Store (¿falta la identidad APPX_*?)" }
+          Write-Output "Subiendo $($appx.Name) a $env:STORE_PRODUCT_ID"
+          msstore publish $appx.FullName -i $appx.FullName -id $env:STORE_PRODUCT_ID -v

@@ -1,5 +1,11 @@
 # Progreso
 
+## 17 dic 2026: subida automática a la Microsoft Store (D-34)
+
+- Gonza creó el directorio de Entra ID desde Partner Center (anduvo con la cuenta individual) y la aplicación `github-actions` (Manager). Los cuatro secretos `STORE_*` están en GitHub.
+- **Verificado:** con esas credenciales se pidió un token y se leyó la app por la API de la Store (`9NH7DQHK4ZSS`, "QuéJugamos", con la presentación publicada y ninguna pendiente).
+- **No verificado todavía:** el job `store-publish` de punta a punta (sale con la próxima `publicar-version.sh`). Si falla, la versión de GitHub sale igual y el script avisa que hay que subirlo a mano.
+
 ## 17 dic 2026: despliegue continuo del backend (D-33)
 
 - Workflow "Desplegar backend": cuando CI pasa en `main`, despliega al VPS si cambió `backend/` desde el commit que corre allá.

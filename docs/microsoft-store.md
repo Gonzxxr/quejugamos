@@ -24,8 +24,8 @@ actualizador propio cuando viene de ahí). El `.exe` de la página sigue existie
 
 ## 2. El paquete
 
-Cada `./scripts/publicar-version.sh` arma también el paquete de la Store y lo deja en `desktop/dist/store/` (no va al
-release público). Sin las variables de arriba, el CI arma un paquete de **PRUEBA** que la Store rechazaría.
+Cada `./scripts/publicar-version.sh` arma también el paquete de la Store, **lo sube solo y lo manda a certificación**
+(job `store-publish`, D-34) y deja una copia en `desktop/dist/store/` (no va al release público) por si hay que subirlo a mano. Sin las variables de arriba, el CI arma un paquete de **PRUEBA** que la Store rechazaría.
 
 Las imágenes del paquete están en `desktop/build/appx/` y se regeneran con `desktop/scripts/appx-assets.sh` si cambia
 el ícono.

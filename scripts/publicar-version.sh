@@ -53,7 +53,7 @@ gh run watch "$RUN_ID" -R "$PRIVATE_REPO" --exit-status --interval 20 >/dev/null
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 gh run download "$RUN_ID" -R "$PRIVATE_REPO" -D "$WORK"
-# El paquete de la Store no va al release público: se sube a mano al Partner Center.
+# El paquete de la Store no va al release público: lo sube el job store-publish (D-34), o a mano si falla.
 mapfile -t FILES < <(find "$WORK" -type f \( -name "*$VERSION*" -o -name "latest*.yml" \) ! -name "*.appx" | sort)
 STORE_DIR=desktop/dist/store
 mkdir -p "$STORE_DIR"
@@ -67,8 +67,15 @@ gh release create "v$VERSION" "${FILES[@]}" -R "$RELEASES_REPO" --title "QuéJug
 echo
 echo "Publicada: https://github.com/$RELEASES_REPO/releases/tag/v$VERSION"
 echo "Las apps instaladas la bajan solas (al abrir o en hasta 4 horas)."
-if ls "$STORE_DIR"/*"$VERSION"*.appx >/dev/null 2>&1; then
-  echo
-  echo "Paquete para la Microsoft Store: $(ls "$STORE_DIR"/*"$VERSION"*.appx)"
+STORE_JOB=$(gh run view "$RUN_ID" -R "$PRIVATE_REPO" --json jobs \
+  --jq '.jobs[] | select(.name == "store-publish") | .conclusion' 2>/dev/null || true)
+STORE_SUBIDO=$(gh run view "$RUN_ID" -R "$PRIVATE_REPO" --log --job "$(gh run view "$RUN_ID" -R "$PRIVATE_REPO" --json jobs \
+  --jq '.jobs[] | select(.name == "store-publish") | .databaseId')" 2>/dev/null | grep -c "Subiendo QueJugamos-Store" || true)
+echo
+if [[ "$STORE_JOB" == "success" && "$STORE_SUBIDO" -gt 0 ]]; then
+  echo "Microsoft Store: paquete subido y mandado a certificación (D-34). Llega un mail cuando lo aprueben."
+elif ls "$STORE_DIR"/*"$VERSION"*.appx >/dev/null 2>&1; then
+  echo "Microsoft Store: NO se subió solo (job store-publish: ${STORE_JOB:-no corrió})."
+  echo "Paquete: $(ls "$STORE_DIR"/*"$VERSION"*.appx)"
   echo "Subilo en Partner Center > la app > nueva presentación > Paquetes."
 fi
