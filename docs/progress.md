@@ -1,5 +1,16 @@
 # Progreso
 
+## 17 dic 2026: el backend se mudó a un VPS (D-31)
+
+- **Hetzner CX23** en Falkenstein (US$ 7,09 por mes). La URL pública **no cambió**: el VPS tomó el nombre de Tailscale de la PC (`cachyos-x8664`) y la PC pasó a `pc-gonza`. Ninguna app instalada necesita versión nueva.
+- Servidor: usuario `quejugamos`, firewall con solo SSH, SSH solo con clave, swap 2 GB, Docker, Java 21, Tailscale. Detalle y cómo volver atrás: `docs/vps.md`.
+- Base copiada con el backend de la PC apagado: mismos conteos en los dos lados (4 usuarios, 396 entradas de biblioteca, 403 registros de horas, 16 migraciones).
+- **Verificado por internet** (DNS público, no por la tailnet): salud `UP`, `/api/v1/me` da 401 sin token, `/unirme/ABC234` devuelve la página con `quejugamos://join/ABC234`. Memoria en uso: 1,3 GB de 3,7.
+- `desplegar.sh` ahora compila en la PC y sube al VPS por SSH; probado con el JAR actual (~50 s) y con un **JAR roto**: volvió solo a la versión anterior en 36 s. `servidor.sh` maneja el VPS (`estado`, `logs`, `apagar`, `prender`, `ssh`); `instalar` ya no existe.
+- En la PC el backend quedó apagado y deshabilitado, y se cerró el Funnel 8443 del agente del taller (Gonza: no se usa más). Postgres y Redis de la PC siguen para desarrollar.
+- **No verificado todavía:** un login con Steam real y una recomendación desde la app contra el VPS (los hace Gonza).
+- Pendiente: límite de pedidos por IP y backups de la base fuera del VPS, antes de publicar el video.
+
 ## 17 dic 2026: estilo "Incrementales"
 
 - Pedido de Gonza: filtro de estilo **Incrementales** (`Style.INCREMENTAL`: tags "Incremental", "Idler", "Clicker"; sin "Automation", que es Factorio y va en Construcción). En el catálogo local entran 181 juegos (Melvor Idle 2, Leaf Blower Revolution, (the) Gnorp Apologue, Idle Champions...), con la misma regla de tag fuerte que los demás estilos.
