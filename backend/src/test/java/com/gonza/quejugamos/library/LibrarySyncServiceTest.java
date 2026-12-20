@@ -107,6 +107,24 @@ class LibrarySyncServiceTest extends IntegrationTestBase {
     }
 
     @Test
+    void aPrivateProfileCountsAsAnAttemptButNotAsASync() {
+        service.apply(accountId, LibraryFetchResult.privateProfile());
+
+        assertThat(jdbc.queryForObject("SELECT last_synced_at IS NULL FROM linked_account", Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT last_attempted_at IS NOT NULL FROM linked_account", Boolean.class))
+                .isTrue();
+    }
+
+    @Test
+    void aPublicSyncCountsAsBothAnAttemptAndASync() {
+        service.apply(accountId, LibraryFetchResult.publicProfile(List.of(game("730", "CS2", 600))));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT last_synced_at IS NOT NULL AND last_attempted_at = last_synced_at FROM linked_account",
+                Boolean.class)).isTrue();
+    }
+
+    @Test
     void aLibraryWithMoreGamesThanOneQueryChunkIsHandled() {
         List<OwnedGame> many = new java.util.ArrayList<>();
         for (int i = 0; i < 2500; i++) {

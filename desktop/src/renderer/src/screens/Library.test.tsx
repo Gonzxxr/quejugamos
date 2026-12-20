@@ -6,10 +6,10 @@ import { SessionContext } from '../lib/session'
 import { game, installApi, ME, ok } from '../test/fakeApi'
 import { Library } from './Library'
 
-function renderLibrary(me = ME) {
+function renderLibrary(me = ME, refreshMe = vi.fn().mockResolvedValue(undefined)) {
   return render(
     <ToastProvider>
-      <SessionContext.Provider value={{ me, onApiError: vi.fn() }}>
+      <SessionContext.Provider value={{ me, onApiError: vi.fn(), refreshMe }}>
         <Library />
       </SessionContext.Provider>
     </ToastProvider>
@@ -36,6 +36,31 @@ describe('Biblioteca', () => {
 
     expect(await screen.findByText('Tu perfil de Steam es privado')).toBeInTheDocument()
     expect(screen.getByText(/Detalles del juego/)).toBeInTheDocument()
+  })
+
+  it('con el perfil privado y juegos de antes, avisa que no se puede actualizar', async () => {
+    installApi({ library: vi.fn().mockResolvedValue(ok([game(1, 'CS2', 600)])) })
+    renderLibrary({ ...ME, accounts: [{ ...ME.accounts[0]!, profileVisibility: 'PRIVATE' }] })
+
+    expect(await screen.findByText('CS2')).toBeInTheDocument()
+    expect(screen.getByText('Tu perfil de Steam es privado')).toBeInTheDocument()
+  })
+
+  it('después de sincronizar vuelve a preguntar si el perfil sigue privado', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      installApi({ library: vi.fn().mockResolvedValue(ok([game(1, 'CS2', 600)])) })
+      const refreshMe = vi.fn().mockResolvedValue(undefined)
+      renderLibrary(ME, refreshMe)
+      await screen.findByText('CS2')
+
+      await userEvent.click(screen.getByRole('button', { name: 'Sincronizar' }))
+      await vi.advanceTimersByTimeAsync(4_000)
+
+      expect(refreshMe).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('sincronizar muestra que está trabajando', async () => {

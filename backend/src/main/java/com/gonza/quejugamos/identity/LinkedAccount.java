@@ -32,6 +32,9 @@ public class LinkedAccount {
     @Column(name = "profile_visibility", nullable = false, length = 20)
     private ProfileVisibility profileVisibility = ProfileVisibility.UNKNOWN;
 
+    @Column(name = "last_attempted_at")
+    private Instant lastAttemptedAt;
+
     @Column(name = "last_synced_at")
     private Instant lastSyncedAt;
 
@@ -72,6 +75,16 @@ public class LinkedAccount {
         this.profileVisibility = profileVisibility;
     }
 
+    /** Ultima vez que se le pidio la biblioteca a la plataforma, haya respondido con datos o privado. */
+    public Instant getLastAttemptedAt() {
+        return lastAttemptedAt;
+    }
+
+    public void setLastAttemptedAt(Instant lastAttemptedAt) {
+        this.lastAttemptedAt = lastAttemptedAt;
+    }
+
+    /** Ultima sincronizacion que trajo datos (perfil publico). */
     public Instant getLastSyncedAt() {
         return lastSyncedAt;
     }

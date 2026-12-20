@@ -131,6 +131,7 @@ quejugamos:
       - quejugamos://auth
   library:
     sync-cooldown: PT6H
+    private-retry-cooldown: PT1M
   worker:
     poll-interval: PT2S
     lock-duration: PT5M

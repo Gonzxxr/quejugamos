@@ -1,5 +1,12 @@
 # Progreso
 
+## 19 dic 2026: sincronizar con el perfil privado ya no bloquea 6 h (D-40)
+
+- **Bug reportado por un amigo:** sincronizó con la cuenta privada, la puso pública y quedó 6 h sin poder sincronizar. Destrabado a mano en producción (cuenta 7, `last_synced_at = NULL`).
+- **Arreglo:** un intento con perfil privado solo pide 1 minuto de espera; las 6 h cuentan desde el último sync con datos. El seguimiento diario usa `last_attempted_at`.
+- **App (sale en la próxima versión):** aviso de perfil privado también con juegos guardados, y se refresca si sigue privado después de sincronizar.
+- Hoy hay 7 usuarios (6 y 7 nuevos, 19 dic).
+
 ## 18 dic 2026: app v0.6.2 y primera subida automática a la Store (D-34)
 
 - **v0.6.2 publicada:** filtro Incrementales y se pueden elegir todos los estilos a la vez. Las apps de GitHub (`.exe` y AppImage) la bajan solas.

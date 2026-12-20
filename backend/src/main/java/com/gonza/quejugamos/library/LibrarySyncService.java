@@ -65,13 +65,15 @@ public class LibrarySyncService {
         Instant now = clock.instant();
 
         account.setProfileVisibility(result.visibility());
-        account.setLastSyncedAt(now);
+        account.setLastAttemptedAt(now);
 
         if (result.visibility() == ProfileVisibility.PRIVATE) {
-            // Perfil privado: no hay datos nuevos y no se borra lo que ya teniamos.
+            // Perfil privado: no hay datos nuevos y no se borra lo que ya teniamos. Tampoco cuenta como
+            // sincronizacion: si no, el enfriamiento largo bloquea al que lo pone publico y quiere reintentar.
             account.setSyncStatus(SyncStatus.PRIVATE_PROFILE);
             return;
         }
+        account.setLastSyncedAt(now);
 
         Map<String, Long> gameIds = resolveGameIds(account.getProvider(), result.games());
         Map<Long, Integer> current = currentPlaytimes(account.getUserId());

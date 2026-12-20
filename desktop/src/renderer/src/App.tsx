@@ -56,6 +56,14 @@ export function App({ invitePollMs = INVITE_POLL_MS }: { invitePollMs?: number }
     void boot()
   }, [boot])
 
+  const refreshMe = useCallback(async () => {
+    const r = await api().session()
+    if (r.ok && r.data) {
+      const me = r.data
+      setAuth((a) => (a.status === 'in' ? { status: 'in', me } : a))
+    }
+  }, [])
+
   // "Mi PC" se carga al entrar; null si todavía no dio permiso.
   const signedIn = auth.status === 'in'
   useEffect(() => {
@@ -134,7 +142,7 @@ export function App({ invitePollMs = INVITE_POLL_MS }: { invitePollMs?: number }
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <SessionContext.Provider value={{ me: auth.status === 'in' ? auth.me : null, onApiError, pc, setPc, askForPc }}>
+        <SessionContext.Provider value={{ me: auth.status === 'in' ? auth.me : null, onApiError, refreshMe, pc, setPc, askForPc }}>
           <AnimatePresence mode="wait">
             {auth.status === 'booting' && (
               <motion.div key="boot" className="center-screen drag" exit={{ opacity: 0 }}>

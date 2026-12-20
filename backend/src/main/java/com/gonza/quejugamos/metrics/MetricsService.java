@@ -133,7 +133,8 @@ public class MetricsService {
 
     /**
      * Cuentas de Steam de quienes tienen casos abiertos (dentro de la ventana, con un dia de margen) y no se
-     * sincronizaron en las ultimas 20 horas: el seguimiento diario las sincroniza para ver si jugaron.
+     * intentaron sincronizar en las ultimas 20 horas (con datos o con el perfil privado): el seguimiento diario
+     * las sincroniza para ver si jugaron.
      */
     @Transactional(readOnly = true)
     public List<Long> accountsToFollowUp() {
@@ -142,7 +143,7 @@ public class MetricsService {
                 JOIN game_acceptance g ON g.user_id = a.user_id
                 WHERE a.provider = 'STEAM'
                   AND g.accepted_at > CAST(:now AS timestamptz) - make_interval(days => :window + 1)
-                  AND (a.last_synced_at IS NULL OR a.last_synced_at < CAST(:now AS timestamptz) - interval '20 hours')
+                  AND (a.last_attempted_at IS NULL OR a.last_attempted_at < CAST(:now AS timestamptz) - interval '20 hours')
                 ORDER BY a.id
                 """)
                 .param("now", Timestamp.from(clock.instant()))

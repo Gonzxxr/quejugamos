@@ -18,7 +18,7 @@ type Sync = { kind: 'idle' } | { kind: 'requesting' } | { kind: 'running' } | { 
 const REFRESH_AFTER_SYNC_MS = [4_000, 10_000, 20_000]
 
 export function Library() {
-  const { me } = useSession()
+  const { me, refreshMe } = useSession()
   const toast = useToast()
   const { state, reload } = useResource(() => api().library())
   const [sync, setSync] = useState<Sync>({ kind: 'idle' })
@@ -31,7 +31,6 @@ export function Library() {
   const totalMinutes = useMemo(() => games.reduce((m, g) => m + g.playtimeMinutes, 0), [games])
   const isPrivate = me?.accounts.some((a) => a.provider === 'STEAM' && a.profileVisibility === 'PRIVATE') ?? false
 
-
   async function requestSync() {
     setSync({ kind: 'requesting' })
     const r = await api().syncLibrary()
@@ -41,6 +40,7 @@ export function Library() {
       timers.current = REFRESH_AFTER_SYNC_MS.map((ms, i) =>
         setTimeout(() => {
           void reload(true)
+          void refreshMe?.()
           if (i === REFRESH_AFTER_SYNC_MS.length - 1) setSync({ kind: 'idle' })
         }, ms)
       )
@@ -96,6 +96,16 @@ export function Library() {
 
         {state.status === 'ready' && games.length > 0 && (
           <>
+            {isPrivate && (
+              <div className="notice glass" role="status">
+                <span className="notice-icon"><EyeOff size={26} aria-hidden="true" /></span>
+                <h2 className="t-title-3">Tu perfil de Steam es privado</h2>
+                <p className="secondary t-callout">
+                  Esto es lo último que pudimos ver. Para actualizarlo, en Steam andá a Perfil → Editar perfil → Privacidad
+                  y poné "Detalles del juego" en Público. Después sincronizá.
+                </p>
+              </div>
+            )}
             {recent.length > 0 && (
               <section className="shelf" aria-labelledby="recent-title">
                 <h2 id="recent-title" className="t-title-2 shelf-title">Jugado hace poco</h2>

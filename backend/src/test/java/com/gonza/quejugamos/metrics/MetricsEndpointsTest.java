@@ -173,10 +173,22 @@ class MetricsEndpointsTest extends IntegrationTestBase {
         open(juan, recJ, game);
         open(pedro, recP, game);
         acceptedDaysAgo(pedro, game, 30); // caso viejo, ya cerrado
-        jdbc.update("UPDATE linked_account SET last_synced_at = now() - interval '2 hours' WHERE user_id = ?", juan);
+        jdbc.update("UPDATE linked_account SET last_synced_at = now() - interval '2 hours', last_attempted_at = now() - interval '2 hours' WHERE user_id = ?", juan);
 
         assertThat(metrics.accountsToFollowUp()).containsExactly(
                 jdbc.queryForObject("SELECT id FROM linked_account WHERE user_id = ?", Long.class, gonza));
+    }
+
+    @Test
+    void theDailyFollowUpDoesNotRetryAPrivateProfileAttemptedToday() throws Exception {
+        long game = seed.game("Coop", false, "coop", "Action");
+        long recJ = recommendation(juan, new long[] {juan}, game);
+        open(juan, recJ, game);
+        jdbc.update("""
+                UPDATE linked_account SET last_synced_at = NULL, last_attempted_at = now() - interval '2 hours'
+                WHERE user_id = ?""", juan);
+
+        assertThat(metrics.accountsToFollowUp()).isEmpty();
     }
 
     @Test

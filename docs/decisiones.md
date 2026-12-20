@@ -369,3 +369,12 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 
   Con 48 juegos: 538 → 174 ms. El resto de los usuarios: 72–120 ms con 15 juegos.
 
+
+## D-40: Un sync con el perfil privado no arranca el enfriamiento de 6 h
+- **Fecha:** 19 dic 2026 · **Estado:** vigente
+- **Por qué:** un amigo entró con la cuenta privada y tocó "Sincronizar". Steam respondió privado, pero igual se grabó `last_synced_at` y arrancaron las 6 h de espera: cuando puso el perfil público no pudo volver a sincronizar. Bloquear el botón cuando la cuenta figura privada no sirve, porque el backend solo sabe lo que respondió Steam la última vez y nunca volvería a preguntar.
+- **Cómo:**
+  - `linked_account.last_attempted_at` (V17) cuenta todos los intentos; `last_synced_at` solo los que trajeron datos (la migración lo borra en las cuentas que estaban privadas).
+  - El pedido espera hasta lo último entre `last_synced_at + 6 h` y `last_attempted_at + 1 min` (`quejugamos.library.private-retry-cooldown`). Ese minuto evita el spam a Steam.
+  - El seguimiento diario mira `last_attempted_at`, para no reintentar una cuenta privada en cada pasada.
+  - App: el aviso de perfil privado sale también si hay juegos guardados de antes, y después de sincronizar se vuelve a pedir `me` para saber si sigue privado.

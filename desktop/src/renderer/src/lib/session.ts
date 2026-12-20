@@ -8,6 +8,8 @@ interface SessionContextValue {
   /** "Mi PC": undefined mientras carga, null si no dio permiso. */
   pc?: PcHardware | null
   setPc?: (pc: PcHardware | null) => void
+  /** Vuelve a pedir mis datos (por ejemplo, si el perfil de Steam sigue privado después de sincronizar). */
+  refreshMe?: () => Promise<void>
   /** Abre la hoja de permiso para usar la PC. */
   askForPc?: () => void
 }

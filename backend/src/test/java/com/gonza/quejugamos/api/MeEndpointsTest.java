@@ -227,6 +227,33 @@ class MeEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
+    void aSyncThatFoundTheProfilePrivateDoesNotStartTheLongCooldown() throws Exception {
+        // El amigo tenia el perfil privado, apreto sincronizar, lo puso publico y quiso volver a probar.
+        jdbc.update("""
+                UPDATE linked_account SET profile_visibility = 'PRIVATE', sync_status = 'PRIVATE_PROFILE',
+                       last_synced_at = NULL, last_attempted_at = now() - interval '2 minutes'
+                """);
+
+        mvc.perform(post("/api/v1/me/library/sync").header("Authorization", bearer))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("QUEUED"));
+    }
+
+    @Test
+    void aPrivateProfileCanRetryOnlyAfterAShortWait() throws Exception {
+        jdbc.update("""
+                UPDATE linked_account SET profile_visibility = 'PRIVATE', sync_status = 'PRIVATE_PROFILE',
+                       last_synced_at = NULL, last_attempted_at = now() - interval '10 seconds'
+                """);
+
+        mvc.perform(post("/api/v1/me/library/sync").header("Authorization", bearer))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.status").value("COOLDOWN"));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job", Integer.class)).isZero();
+    }
+
+    @Test
     void aUserWithoutASteamAccountCannotSync() throws Exception {
         long loner = createUser("sin-steam");
         String token = "Bearer " + tokens.issue(loner).accessToken();
