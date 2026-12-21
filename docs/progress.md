@@ -1,5 +1,12 @@
 # Progreso
 
+## 21 dic 2026: app v0.6.3 publicada
+
+- **v0.6.3:** aviso de perfil privado en la biblioteca, también con juegos guardados, y se refresca si sigue privado después de sincronizar (la parte de la app de D-40).
+- **Store:** `store-publish` la subió sola el 20 dic, sin reintento a mano (primera vez que D-34 anda de punta a punta). Queda en certificación.
+- **GitHub:** `publicar-version.sh` se cortó mientras esperaba los instaladores y no llegó a crear el release. Se completó a mano el 21 dic con los instaladores del run 50582921657 (`gh run download` + `gh release create`). Verificado: el `latest.yml` público dice 0.6.3.
+- Hoy hay 9 usuarios.
+
 ## 19 dic 2026: sincronizar con el perfil privado ya no bloquea 6 h (D-40)
 
 - **Bug reportado por un amigo:** sincronizó con la cuenta privada, la puso pública y quedó 6 h sin poder sincronizar. Destrabado a mano en producción (cuenta 7, `last_synced_at = NULL`).
