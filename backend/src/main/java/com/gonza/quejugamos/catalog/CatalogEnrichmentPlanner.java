@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Decide que juegos hay que (re)enriquecer y los encola: la ficha de la tienda ({@code CATALOG_ENRICH}) y los
  * tags de la comunidad ({@code GAME_TAGS}). Cada cosa se pide si nunca se hizo, si tiene mas de 30 dias, o si
  * la fuente no la tenia y pasaron mas de 7 dias (por si volvio). Primero van los juegos de las bibliotecas y
- * despues los mas populares en general.
+ * despues los mas populares en general; dentro de la misma prioridad, los que pidio mas gente (D-43).
  */
 @Service
 public class CatalogEnrichmentPlanner {
@@ -53,16 +53,23 @@ public class CatalogEnrichmentPlanner {
         List<Long> ids = new ArrayList<>(gameIds);
         int created = 0;
         for (int from = 0; from < ids.size(); from += CHUNK) {
-            created += jdbc.sql("""
+            // Si el juego ya estaba en la cola, suma demanda y, si hace falta, sube de prioridad (D-43):
+            // un juego que trae mucha gente pasa adelante, y uno que encolo el barrido no queda al fondo
+            // cuando lo necesita un usuario. xmax = 0 distingue las filas nuevas de las actualizadas.
+            created += (int) jdbc.sql("""
                     INSERT INTO sync_job (type, subject_id, priority)
                     SELECT :type, g.id, :priority FROM game g
                     WHERE g.id IN (:ids) AND %s
-                    ON CONFLICT (type, subject_id) WHERE status IN ('PENDING', 'RUNNING') DO NOTHING
+                    ON CONFLICT (type, subject_id) WHERE status IN ('PENDING', 'RUNNING') DO UPDATE SET
+                        demand = sync_job.demand + 1,
+                        priority = LEAST(sync_job.priority, EXCLUDED.priority)
+                    RETURNING (xmax = 0) AS inserted
                     """.formatted(needs))
                     .param("type", type.name())
                     .param("priority", priority)
                     .param("ids", ids.subList(from, Math.min(from + CHUNK, ids.size())))
-                    .update();
+                    .query((rs, i) -> rs.getBoolean("inserted"))
+                    .list().stream().filter(Boolean::booleanValue).count();
         }
         return created;
     }

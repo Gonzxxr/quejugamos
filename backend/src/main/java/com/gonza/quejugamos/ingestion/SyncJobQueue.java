@@ -67,7 +67,7 @@ public class SyncJobQueue {
                     SELECT id FROM sync_job
                     WHERE (status = 'PENDING' AND run_after <= now())
                        OR (status = 'RUNNING' AND locked_until < now())
-                    ORDER BY priority, run_after, id
+                    ORDER BY priority, demand DESC, run_after, id
                     FOR UPDATE SKIP LOCKED
                     LIMIT 1)
                 RETURNING id, type, subject_id, attempts

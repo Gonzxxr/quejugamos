@@ -79,7 +79,7 @@ class DiscoveryWorkerTest extends IntegrationTestBase {
         seedScheduler.seed();
 
         assertThat(jdbc.queryForList("SELECT subject_id FROM sync_job WHERE type = 'CATALOG_SEED' ORDER BY subject_id", Long.class))
-                .containsExactly(0L, 1L, 2L);
+                .containsExactly(0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L);
     }
 
     @Test

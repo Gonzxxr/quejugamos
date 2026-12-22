@@ -14,6 +14,9 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
     @Autowired
     CatalogEnrichmentPlanner planner;
 
+    @Autowired
+    SyncJobQueue queue;
+
     private long game(String status, Integer enrichedDaysAgo) {
         long id = jdbc.queryForObject("INSERT INTO game (name) VALUES ('g') RETURNING id", Long.class);
         jdbc.update("UPDATE game SET enrichment_status = ?, enriched_at = CASE WHEN ?::int IS NULL THEN NULL "
@@ -132,5 +135,44 @@ class CatalogEnrichmentPlannerTest extends IntegrationTestBase {
         // pero los tags nunca se pidieron).
         assertThat(created).isEqualTo(3);
         assertThat(queuedGames()).containsExactlyInAnyOrder(queued, needed).doesNotContain(done);
+    }
+
+    @Test
+    void aGameAskedForByMoreUsersIsClaimedFirstEvenIfItArrivedLater() {
+        long rare = game("PENDING", null);
+        long common = game("PENDING", null);
+        planner.enqueueNeeded(List.of(rare), SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
+        for (int user = 0; user < 3; user++) {
+            planner.enqueueNeeded(List.of(common), SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
+        }
+
+        assertThat(jdbc.queryForObject("SELECT demand FROM sync_job WHERE type = 'CATALOG_ENRICH' AND subject_id = ?",
+                Integer.class, common)).isEqualTo(3);
+        assertThat(queue.claimNext("w", java.time.Duration.ofMinutes(1)).orElseThrow().subjectId()).isEqualTo(common);
+    }
+
+    @Test
+    void priorityStillBeatsDemand() {
+        long popular = game("PENDING", null);
+        long neededNow = game("PENDING", null);
+        for (int user = 0; user < 5; user++) {
+            planner.enqueueNeeded(List.of(popular), SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
+        }
+        queue.enqueue(com.gonza.quejugamos.ingestion.SyncJobType.LIBRARY_SYNC, 42, SyncJobQueue.PRIORITY_INTERACTIVE);
+        planner.enqueueNeeded(List.of(neededNow), SyncJobQueue.PRIORITY_INTERACTIVE);
+
+        assertThat(queue.claimNext("w", java.time.Duration.ofMinutes(1)).orElseThrow().type()).isEqualTo("LIBRARY_SYNC");
+        assertThat(queue.claimNext("w", java.time.Duration.ofMinutes(1)).orElseThrow().subjectId()).isEqualTo(neededNow);
+    }
+
+    @Test
+    void aGameQueuedByTheSweepMovesUpWhenAUserNeedsIt() {
+        long id = game("PENDING", null);
+        planner.enqueueMostOwned(10, SyncJobQueue.PRIORITY_CATALOG_SWEEP);
+
+        assertThat(planner.enqueueNeeded(List.of(id), SyncJobQueue.PRIORITY_CATALOG_FOR_USER)).isZero();
+
+        assertThat(jdbc.queryForList("SELECT DISTINCT priority FROM sync_job", Integer.class))
+                .containsExactly(SyncJobQueue.PRIORITY_CATALOG_FOR_USER);
     }
 }

@@ -1,5 +1,17 @@
 # Progreso
 
+## 22 dic 2026: la cola de fichas atiende por demanda (D-43)
+
+**Hecho**
+- Simulación de altas (perfil `sim`): 600 usuarios falsos en 3,6 min contra una copia de producción, con los límites reales de Steam y sin llamar a ningún sitio. Antes del cambio, en 90 min solo 32 de 600 tenían el 80% de sus juegos con datos; después, 586 (p50 20 min).
+- `sync_job.demand` (V18): los juegos que trae más gente pasan adelante. Un juego encolado por el barrido sube de prioridad si lo necesita un usuario (bug encontrado con un test).
+- Carga previa de los 10.000 juegos con más dueños (antes 3.000). 20.000 se descartó: recomendaciones ~45% más lentas.
+- 694 tests pasando.
+
+**Sin verificar:** la simulación usa un Steam falso; el reparto de juegos raros (35%) es una suposición (con los 7 usuarios reales, 21% fuera del top 3.000).
+
+**Siguiente:** en el alta pedir solo la biblioteca; "estás en la fila" en la app; filtros de sala compartidos; botón "no me interesa".
+
 ## 22 dic 2026: motivos sin tags genéricos y con tu juego (D-42)
 
 - **Pedido de Gonza:** que "Tiene lo que más jugás" no diga "Action" y sea más personal.
