@@ -1,5 +1,12 @@
 # Progreso
 
+## 22 dic 2026: motivos sin tags genéricos y con tu juego (D-42)
+
+- **Pedido de Gonza:** que "Tiene lo que más jugás" no diga "Action" y sea más personal.
+- **Hecho:** los tags que están en más del 20% del catálogo no se nombran, va primero lo raro, y el motivo dice de qué juego tuyo sale el gusto ("…, como en Vampire Survivors (47 horas)"), elegido por tags centrales y parecido por embeddings. Detalle en D-42.
+- **Con datos reales** (copia de producción, borrada al terminar): de 336 motivos, antes 208 tenían algún tag genérico; ahora 180 nombran un juego y 77 no tienen motivo de tags (tienen los otros).
+- **Tests:** 691 pasando (8 nuevos en `GenericTagReasonsTest` y `TagRarityTest`; los del ancla fallaban con la lógica anterior).
+
 ## 22 dic 2026: motivos con lo central del juego (D-41, "efecto Vampires")
 
 - **Medido antes de tocar:** con los embeddings (D-29), el efecto "Vampires" ya no estaba en el ranking (Bloodlines del puesto 115 al 478 para Gonza). Seguía en los motivos.

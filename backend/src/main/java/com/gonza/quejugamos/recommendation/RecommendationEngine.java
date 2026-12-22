@@ -72,11 +72,18 @@ public final class RecommendationEngine {
     static List<ScoredGame> recommend(List<Player> players, List<Candidate> candidates, RecommendationFilters filters,
             int count, SocialProof proof, GameEmbeddings embeddings,
             java.util.function.BiFunction<Player, GameEmbeddings, EmbeddingTaste> tastes) {
+        return recommend(players, candidates, filters, count, proof, embeddings, tastes, TagRarity.UNIFORM);
+    }
+
+    /** @param rarity en cuantos juegos del catalogo esta cada tag: para que los motivos no nombren tags genericos (D-42) */
+    static List<ScoredGame> recommend(List<Player> players, List<Candidate> candidates, RecommendationFilters filters,
+            int count, SocialProof proof, GameEmbeddings embeddings,
+            java.util.function.BiFunction<Player, GameEmbeddings, EmbeddingTaste> tastes, TagRarity rarity) {
         if (players.isEmpty()) {
             throw new IllegalArgumentException("Hace falta al menos un jugador");
         }
         boolean group = players.size() > 1;
-        Scoring scoring = Scoring.of(players, embeddings, tastes);
+        Scoring scoring = Scoring.of(players, embeddings, tastes).withRarity(rarity);
         List<ScoredGame> pool = new ArrayList<>();
         for (Candidate c : candidates) {
             if (eligible(players, c, filters, group)) {
@@ -157,8 +164,17 @@ public final class RecommendationEngine {
      * Lo que se calcula una vez por pedido y no por juego: el gusto de cada persona con embeddings.
      *
      * @param tastes null si no hay embeddings; entonces se usa el puntaje de antes
+     * @param rarity  solo para los motivos (D-42): no cambia el puntaje
      */
-    record Scoring(java.util.Map<Long, EmbeddingTaste> tastes, GameEmbeddings embeddings) {
+    record Scoring(java.util.Map<Long, EmbeddingTaste> tastes, GameEmbeddings embeddings, TagRarity rarity) {
+
+        Scoring(java.util.Map<Long, EmbeddingTaste> tastes, GameEmbeddings embeddings) {
+            this(tastes, embeddings, TagRarity.UNIFORM);
+        }
+
+        Scoring withRarity(TagRarity r) {
+            return new Scoring(tastes, embeddings, r);
+        }
 
         static Scoring of(List<Player> players, GameEmbeddings embeddings) {
             return of(players, embeddings, EmbeddingTaste::of);
@@ -247,7 +263,7 @@ public final class RecommendationEngine {
         for (Player p : players) {
             fits.put(p.userId(), HardwareFit.check(p.hardware(), c.specs()));
         }
-        List<String> reasons = new ArrayList<>(Reasons.build(players, c, perPlayer, fits, scoring.embeddings()));
+        List<String> reasons = new ArrayList<>(Reasons.build(players, c, perPlayer, fits, scoring.embeddings(), scoring.rarity()));
         if (!lovedBy.isEmpty()) {
             // Sin nombres: solo cuantas personas (D-20).
             reasons.add(Math.min(2, reasons.size()), "A " + lovedBy.size() + " jugadores con gustos parecidos a "

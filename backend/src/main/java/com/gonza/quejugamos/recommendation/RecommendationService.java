@@ -107,7 +107,7 @@ public class RecommendationService {
         GameEmbeddings embeddings = data.loadEmbeddings();
         timer.lap("vectores");
         List<ScoredGame> picks = RecommendationEngine.recommend(players, candidates, filters, count, proof, embeddings,
-                tastes::get);
+                tastes::get, data.rarity());
         timer.lap("motor");
         boolean group = players.size() > 1;
         long id = save(requestedBy, roomId, group, memberIds, picks);

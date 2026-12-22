@@ -37,4 +37,16 @@ class TagRarityTest {
     void aTagInEveryGameStillCountsALittle() {
         assertThat(TagRarity.of(Map.of("Action", 1000), 1000).weight("Action")).isPositive();
     }
+
+    @Test
+    void aTagInMoreThanAFifthOfTheCatalogIsBroad() {
+        TagRarity r = TagRarity.of(Map.of("Action", 450, "Strategy", 200, "Roguelike", 50), 1000);
+
+        assertThat(r.broad("Action")).isTrue();
+        assertThat(r.broad("Strategy")).isFalse();
+        assertThat(r.broad("Roguelike")).isFalse();
+        assertThat(r.broad("Desconocido")).isFalse();
+        assertThat(TagRarity.of(Map.of("Action", 150), 199).broad("Action")).isFalse();
+        assertThat(TagRarity.UNIFORM.broad("Action")).isFalse();
+    }
 }

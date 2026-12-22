@@ -146,7 +146,8 @@ public class RecommendationData {
                     long gameId = rs.getLong("game_id");
                     if (!rs.wasNull()) {
                         library.put(gameId, new OwnedGameStats(gameId, rs.getString("game_name"), strings(rs.getArray("genres")),
-                                tags(rs, rarity), rs.getInt("playtime_minutes"), rs.getInt("playtime_2weeks_minutes")));
+                                tags(rs, rarity), rs.getInt("playtime_minutes"), rs.getInt("playtime_2weeks_minutes"),
+                                rawTags(rs)));
                     }
                 });
         return userIds.stream()

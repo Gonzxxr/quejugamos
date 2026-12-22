@@ -386,3 +386,16 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **"Tiene lo que más jugás" solo con tags centrales:** el tag tiene que tener al menos **30%** de los votos del tag principal del juego (`Reasons.CORE_TAG_SHARE`), con **votos crudos**, no con el peso por rareza, que justamente infla los tags raros. Se ordenan por gusto × peso en el juego. Ejemplo real: Rust decía "FPS, Shooter, Survival" con FPS en 26% y Shooter en 21%; ahora dice "Survival". Para eso `Candidate` lleva `rawTags` (los mismos votos con los que se arman los estilos).
 - **No cambia:** el puntaje ni el orden, solo el texto de los motivos. No hace falta versión nueva de la app.
 - **Límite:** un tag central puede seguir siendo genérico ("Action"); eso es del perfil de gusto, no de esta decisión.
+
+## D-42: "Tiene lo que más jugás" sin tags genéricos y con el juego de donde sale el gusto
+- **Fecha:** 22 dic 2026 · **Estado:** vigente
+- **Problema (pedido de Gonza: "algo más personalizado"):** el motivo decía "Action", "Indie" o "Adventure". En el catálogo de producción esos tags están en el 44-45% de los juegos (Casual 38%, Strategy 24%, First-Person 21%): casi todo lo que alguien juega los tiene, así que pesan mucho en su gusto y no dicen nada. En una copia de producción, 208 de 336 motivos tenían alguno.
+- **Tags genéricos afuera:** un tag que está en más del 20% del catálogo (`TagRarity.BROAD_SHARE`, `TagRarity.broad`) no se nombra. Con menos de 200 juegos con tags (tests, catálogo recién cargado) ninguno es genérico, como antes. Si no queda ningún tag que diga algo, no hay motivo de tags: la tarjeta tiene otros.
+- **Orden:** gusto × peso del tag en el juego × rareza. "Grand Strategy, 4X" en vez de "Grand Strategy, Strategy, 4X".
+- **El juego de donde sale el gusto:** "Tiene lo que más jugás: Action Roguelike, Looter Shooter, como en Vampire Survivors (47 horas)"; en grupo, "…, como en Hollow Knight, que Juan jugó 480 horas". Si ya hay "Parecido a X", va sin juego para no repetir.
+  - El juego tiene que tener alguno de esos tags como **central por votos crudos** (30%, como D-41). Con el peso por rareza, "Trading" (un detalle de Counter-Strike 2) lo volvía el ancla de Supermarket Simulator. Por eso `OwnedGameStats` lleva `rawTags`, como `Candidate`.
+  - De esos, el **más parecido al candidato por embeddings**, desde **0,7** (`Reasons.ANCHOR_EMBEDDING_FLOOR`). Por horas solas salía "Warframe … como en IOSoccer (1.542 horas)". Sin vectores, por horas × cuánto tiene de esos tags.
+  - El 0,7 se eligió comparando con datos reales: con 0,75 los motivos con juego bajaban de 180 a 88 de 336 y seguían los dudosos (Elite Dangerous → Terraria), porque los embeddings sí los ven parecidos.
+- **No cambia:** el puntaje ni el orden. La rareza llega a los motivos por `Scoring` y el servicio pasa la del catálogo (`RecommendationData.rarity()`, ya en memoria).
+- **Límite:** algunas anclas siguen siendo discutibles (Portal 2 → Geometry Dash). La prueba real es si la gente marca "¿Les gustó?" (D-26).
+

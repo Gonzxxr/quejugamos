@@ -39,7 +39,7 @@ class CoreReasonsTest {
 
         ScoredGame s = only(player(1, "Gonza", played(played, 50)), c, GameEmbeddings.NONE);
 
-        assertThat(s.reasons()).contains("Tiene lo que más jugás: Roguelike");
+        assertThat(s.reasons()).contains("Tiene lo que más jugás: Roguelike, como en Jugado (50 horas)");
     }
 
     /** Lo que decide si un tag es central son los votos crudos, no el peso con rareza (que infla los tags raros). */

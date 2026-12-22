@@ -16,6 +16,11 @@ public final class TagRarity {
 
     static final int MIN_GAMES = 200;
     static final double FLOOR = 0.1;
+    /**
+     * Desde aca un tag es generico: esta en mas de esta parte del catalogo ("Action", "Indie", "Adventure", 44-45% al
+     * 22 dic 2026) y como motivo no dice nada (D-42).
+     */
+    static final double BROAD_SHARE = 0.2;
     public static final TagRarity UNIFORM = new TagRarity(Map.of(), 0);
 
     private final Map<String, Integer> gamesWithTag;
@@ -32,6 +37,14 @@ public final class TagRarity {
      */
     public static TagRarity of(Map<String, Integer> gamesWithTag, int games) {
         return games < MIN_GAMES ? UNIFORM : new TagRarity(gamesWithTag, games);
+    }
+
+    /** Si el tag esta en tantos juegos que no distingue nada. Sin catalogo suficiente, ninguno lo es. */
+    public boolean broad(String tag) {
+        if (games < MIN_GAMES) {
+            return false;
+        }
+        return gamesWithTag.getOrDefault(tag, 0) > BROAD_SHARE * games;
     }
 
     public double weight(String tag) {

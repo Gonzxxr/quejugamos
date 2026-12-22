@@ -19,6 +19,11 @@ final class Reasons {
     static final double SIMILAR_GAME_EMBEDDING_THRESHOLD = 0.8;
     /** Un tag es central en el juego si tiene al menos esta parte de los votos de su tag principal (D-41). */
     static final double CORE_TAG_SHARE = 0.3;
+    /**
+     * Con embeddings, el juego nombrado en "como en X" tiene que parecerse al menos esto al candidato (D-42): por horas
+     * solas salia "Warframe ... como en IOSoccer (1.542 horas)".
+     */
+    static final double ANCHOR_EMBEDDING_FLOOR = 0.7;
     static final int SIMILAR_GAME_MIN_MINUTES = 120;
     static final double FAVOURITE_TAG_WEIGHT = 0.35;
     static final double PRAISE_RATIO = 0.85;
@@ -27,15 +32,16 @@ final class Reasons {
     }
 
     static List<String> build(List<Player> players, Candidate c, Map<Long, Double> perPlayer) {
-        return build(players, c, perPlayer, Map.of(), GameEmbeddings.NONE);
+        return build(players, c, perPlayer, Map.of(), GameEmbeddings.NONE, TagRarity.UNIFORM);
     }
 
     static List<String> build(List<Player> players, Candidate c, Map<Long, Double> perPlayer, Map<Long, HardwareFit> fits,
-            GameEmbeddings embeddings) {
+            GameEmbeddings embeddings, TagRarity rarity) {
         boolean group = players.size() > 1;
         List<String> out = new ArrayList<>();
-        similarGame(players, c, group, embeddings).ifPresent(out::add);
-        favouriteTags(players, c, group).ifPresent(out::add);
+        Optional<String> similar = similarGame(players, c, group, embeddings);
+        similar.ifPresent(out::add);
+        favouriteTags(players, c, group, rarity, similar.isEmpty(), embeddings).ifPresent(out::add);
         hardware(players, fits, group).ifPresent(out::add);
         cost(players, c, group, out);
         modes(c, out);
@@ -101,22 +107,80 @@ final class Reasons {
     }
 
     /**
-     * "Tiene lo que más jugás: ...": tags que le gustan a la persona (o al grupo) y que son centrales en el juego, por
-     * votos crudos (D-41). Antes alcanzaba con que el juego tuviera el tag, aunque fuera un detalle (Rust decia "FPS,
-     * Shooter"). Se ordenan por gusto x peso en el juego.
+     * "Tiene lo que más jugás: Survival, como en The Forest (25 horas)": tags que le gustan a la persona (o al grupo),
+     * centrales en el juego por votos crudos (D-41) y que no estan en medio catalogo (D-42: "Action" o "Indie" no
+     * dicen nada). Se ordenan por gusto x peso en el juego x rareza, asi va primero lo que distingue a la persona.
+     * Si no hay ya un "Parecido a", se nombra el juego jugado de donde sale ese gusto.
      */
-    private static Optional<String> favouriteTags(List<Player> players, Candidate c, boolean group) {
+    private static Optional<String> favouriteTags(List<Player> players, Candidate c, boolean group, TagRarity rarity,
+            boolean withAnchor, GameEmbeddings embeddings) {
         Map<String, Double> core = c.rawTags().weights();
         List<String> tags = core.keySet().stream()
-                .filter(t -> core.get(t) >= CORE_TAG_SHARE && averageTagWeight(players, t) >= FAVOURITE_TAG_WEIGHT)
-                .sorted(Comparator.comparingDouble((String t) -> averageTagWeight(players, t) * core.get(t)).reversed()
-                        .thenComparing(Comparator.naturalOrder()))
+                .filter(t -> core.get(t) >= CORE_TAG_SHARE && !rarity.broad(t)
+                        && averageTagWeight(players, t) >= FAVOURITE_TAG_WEIGHT)
+                .sorted(Comparator.comparingDouble((String t) -> averageTagWeight(players, t) * core.get(t) * rarity.weight(t))
+                        .reversed().thenComparing(Comparator.naturalOrder()))
                 .limit(3)
                 .toList();
         if (tags.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of((group ? "Tiene lo que más juegan: " : "Tiene lo que más jugás: ") + String.join(", ", tags));
+        String text = (group ? "Tiene lo que más juegan: " : "Tiene lo que más jugás: ") + String.join(", ", tags);
+        if (withAnchor) {
+            text += anchor(players, c, tags, group, embeddings);
+        }
+        return Optional.of(text);
+    }
+
+    /**
+     * ", como en The Forest (25 horas)": de los juegos jugados que tienen alguno de esos tags como central (votos crudos:
+     * con el peso por rareza, "Trading", un detalle de Counter-Strike 2, lo volvia el ancla de un simulador de
+     * supermercado), el que mas se parece al candidato por embeddings, desde {@value #ANCHOR_EMBEDDING_FLOOR}. Sin
+     * vectores, el que mas aporta esos tags al gusto (horas en logaritmo por cuanto los tiene). Vacio si no hay ninguno.
+     */
+    private static String anchor(List<Player> players, Candidate c, List<String> tags, boolean group, GameEmbeddings embeddings) {
+        float[] candidateVector = embeddings.get(c.gameId());
+        Player bestPlayer = null;
+        OwnedGameStats bestGame = null;
+        double bestScore = 0;
+        for (Player p : players) {
+            for (OwnedGameStats g : p.library().values()) {
+                if (g.gameId() == c.gameId() || g.minutes() < SIMILAR_GAME_MIN_MINUTES) {
+                    continue;
+                }
+                Map<String, Double> raw = g.rawTags().weights();
+                double overlap = tags.stream().mapToDouble(t -> raw.getOrDefault(t, 0.0))
+                        .filter(w -> w >= CORE_TAG_SHARE).sum();
+                if (overlap == 0) {
+                    continue;
+                }
+                double score;
+                if (candidateVector != null) {
+                    float[] v = embeddings.get(g.gameId());
+                    if (v == null || CandidateFilter.looksLikeSoftware(g.genres())) {
+                        continue;
+                    }
+                    score = dot(candidateVector, v);
+                    if (score < ANCHOR_EMBEDDING_FLOOR) {
+                        continue;
+                    }
+                } else {
+                    score = Math.log1p(g.hours()) * overlap;
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestGame = g;
+                    bestPlayer = p;
+                }
+            }
+        }
+        if (bestGame == null) {
+            return "";
+        }
+        String hours = hours(bestGame.minutes());
+        return group
+                ? ", como en " + bestGame.name() + ", que " + bestPlayer.displayName() + " jugó " + hours
+                : ", como en " + bestGame.name() + " (" + hours + ")";
     }
 
     /** Si corre en la PC de cada uno (D-17). Sin PC conocida o sin requisitos, no dice nada. */
