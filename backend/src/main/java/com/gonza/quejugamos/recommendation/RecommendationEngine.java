@@ -247,7 +247,7 @@ public final class RecommendationEngine {
         for (Player p : players) {
             fits.put(p.userId(), HardwareFit.check(p.hardware(), c.specs()));
         }
-        List<String> reasons = new ArrayList<>(Reasons.build(players, c, perPlayer, fits));
+        List<String> reasons = new ArrayList<>(Reasons.build(players, c, perPlayer, fits, scoring.embeddings()));
         if (!lovedBy.isEmpty()) {
             // Sin nombres: solo cuantas personas (D-20).
             reasons.add(Math.min(2, reasons.size()), "A " + lovedBy.size() + " jugadores con gustos parecidos a "

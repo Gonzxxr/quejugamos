@@ -257,6 +257,7 @@ public class RecommendationData {
 
     private static Candidate candidate(ResultSet rs, TagRarity rarity) throws SQLException {
             Set<String> genres = strings(rs.getArray("genres"));
+            TagVector raw = rawTags(rs);
             return new Candidate(
                 rs.getLong("id"),
                 rs.getString("name"),
@@ -274,7 +275,8 @@ public class RecommendationData {
                 rs.getObject("positive_reviews", Integer.class),
                 rs.getObject("negative_reviews", Integer.class),
                 specs(rs),
-                Style.of(rawTags(rs), genres));
+                Style.of(raw, genres),
+                raw);
     }
 
     private static MinSpecs specs(ResultSet rs) throws SQLException {

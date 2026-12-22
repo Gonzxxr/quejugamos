@@ -11,6 +11,7 @@ import java.util.Set;
  * @param positiveReviews null si no se conocen las resenas
  * @param specs           requisitos minimos en niveles; null si no se conocen (D-17)
  * @param styles          estilos del juego (roguelike, granja...) segun los votos crudos de la comunidad
+ * @param rawTags         los tags con votos relativos al principal, sin rareza: cuanto pesa cada uno en el juego (D-41)
  */
 public record Candidate(
         long gameId,
@@ -27,13 +28,24 @@ public record Candidate(
         Integer positiveReviews,
         Integer negativeReviews,
         MinSpecs specs,
-        Set<Style> styles) {
+        Set<Style> styles,
+        TagVector rawTags) {
 
     public Candidate {
         genres = Set.copyOf(genres);
         tags = tags == null ? TagVector.EMPTY : tags;
+        // Sin votos crudos (tests y datos viejos), se toman los tags tal como vienen.
+        rawTags = rawTags == null ? tags : rawTags;
         // Sin estilos calculados desde los votos crudos, se toman de los tags tal como vienen.
         styles = styles == null ? Style.of(tags, genres) : Set.copyOf(styles);
+    }
+
+    /** Sin tags crudos aparte: valen los mismos tags. */
+    public Candidate(long gameId, String name, boolean free, String coverUrl, Integer metacriticScore, Set<String> genres,
+            TagVector tags, GameModes modes, Integer priceUsdCents, Integer discountPercent, Long priceArs,
+            Integer positiveReviews, Integer negativeReviews, MinSpecs specs, Set<Style> styles) {
+        this(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents, discountPercent, priceArs,
+                positiveReviews, negativeReviews, specs, styles, null);
     }
 
     /** Sin requisitos conocidos. */
@@ -46,12 +58,12 @@ public record Candidate(
 
     public Candidate withPriceArs(Long ars) {
         return new Candidate(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents,
-                discountPercent, ars, positiveReviews, negativeReviews, specs, styles);
+                discountPercent, ars, positiveReviews, negativeReviews, specs, styles, rawTags);
     }
 
     public Candidate withSpecs(MinSpecs minSpecs) {
         return new Candidate(gameId, name, free, coverUrl, metacriticScore, genres, tags, modes, priceUsdCents,
-                discountPercent, priceArs, positiveReviews, negativeReviews, minSpecs, styles);
+                discountPercent, priceArs, positiveReviews, negativeReviews, minSpecs, styles, rawTags);
     }
 
     public int totalReviews() {

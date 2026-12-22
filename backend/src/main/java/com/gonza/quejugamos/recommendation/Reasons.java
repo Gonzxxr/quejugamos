@@ -12,6 +12,13 @@ final class Reasons {
 
     /** Desde aca un juego jugado cuenta como "parecido" al candidato. */
     static final double SIMILAR_GAME_THRESHOLD = 0.5;
+    /**
+     * Con embeddings (D-41), desde aca un juego jugado cuenta como "parecido": similitud coseno de bge-small entre los
+     * dos juegos. 0,5 es "sin relacion" y 0,9 "muy parecido" (ver {@link EmbeddingTaste#LO} y {@link EmbeddingTaste#HI}).
+     */
+    static final double SIMILAR_GAME_EMBEDDING_THRESHOLD = 0.8;
+    /** Un tag es central en el juego si tiene al menos esta parte de los votos de su tag principal (D-41). */
+    static final double CORE_TAG_SHARE = 0.3;
     static final int SIMILAR_GAME_MIN_MINUTES = 120;
     static final double FAVOURITE_TAG_WEIGHT = 0.35;
     static final double PRAISE_RATIO = 0.85;
@@ -20,13 +27,14 @@ final class Reasons {
     }
 
     static List<String> build(List<Player> players, Candidate c, Map<Long, Double> perPlayer) {
-        return build(players, c, perPlayer, Map.of());
+        return build(players, c, perPlayer, Map.of(), GameEmbeddings.NONE);
     }
 
-    static List<String> build(List<Player> players, Candidate c, Map<Long, Double> perPlayer, Map<Long, HardwareFit> fits) {
+    static List<String> build(List<Player> players, Candidate c, Map<Long, Double> perPlayer, Map<Long, HardwareFit> fits,
+            GameEmbeddings embeddings) {
         boolean group = players.size() > 1;
         List<String> out = new ArrayList<>();
-        similarGame(players, c, group).ifPresent(out::add);
+        similarGame(players, c, group, embeddings).ifPresent(out::add);
         favouriteTags(players, c, group).ifPresent(out::add);
         hardware(players, fits, group).ifPresent(out::add);
         cost(players, c, group, out);
@@ -43,20 +51,38 @@ final class Reasons {
         return out;
     }
 
-    /** "Parecido a Vampire Survivors (47 horas)": el juego jugado mas parecido, de quien sea en el grupo. */
-    private static Optional<String> similarGame(List<Player> players, Candidate c, boolean group) {
-        if (c.tags().isEmpty()) {
+    /**
+     * "Parecido a Vampire Survivors (47 horas)": el juego jugado mas parecido, de quien sea en el grupo. Con el vector
+     * del candidato se compara el juego entero (embeddings, D-41): por tags, compartir un tag suelto alcanzaba. Sin
+     * vector (todavia no calculado), por tags como antes.
+     */
+    private static Optional<String> similarGame(List<Player> players, Candidate c, boolean group, GameEmbeddings embeddings) {
+        float[] candidateVector = embeddings.get(c.gameId());
+        boolean byEmbeddings = candidateVector != null;
+        if (!byEmbeddings && c.tags().isEmpty()) {
             return Optional.empty();
         }
         Player bestPlayer = null;
         OwnedGameStats bestGame = null;
-        double bestSimilarity = SIMILAR_GAME_THRESHOLD;
+        double bestSimilarity = byEmbeddings ? SIMILAR_GAME_EMBEDDING_THRESHOLD : SIMILAR_GAME_THRESHOLD;
         for (Player p : players) {
             for (OwnedGameStats g : p.library().values()) {
-                if (g.gameId() == c.gameId() || g.minutes() < SIMILAR_GAME_MIN_MINUTES || g.tags().isEmpty()) {
+                if (g.gameId() == c.gameId() || g.minutes() < SIMILAR_GAME_MIN_MINUTES) {
                     continue;
                 }
-                double similarity = g.tags().cosine(c.tags());
+                double similarity;
+                if (byEmbeddings) {
+                    float[] v = embeddings.get(g.gameId());
+                    if (v == null || CandidateFilter.looksLikeSoftware(g.genres())) {
+                        continue;
+                    }
+                    similarity = dot(candidateVector, v);
+                } else {
+                    if (g.tags().isEmpty()) {
+                        continue;
+                    }
+                    similarity = g.tags().cosine(c.tags());
+                }
                 if (similarity > bestSimilarity
                         || (similarity == bestSimilarity && bestGame != null && g.minutes() > bestGame.minutes())) {
                     bestSimilarity = similarity;
@@ -74,10 +100,16 @@ final class Reasons {
                 : "Parecido a " + bestGame.name() + " (" + hours + ")");
     }
 
+    /**
+     * "Tiene lo que más jugás: ...": tags que le gustan a la persona (o al grupo) y que son centrales en el juego, por
+     * votos crudos (D-41). Antes alcanzaba con que el juego tuviera el tag, aunque fuera un detalle (Rust decia "FPS,
+     * Shooter"). Se ordenan por gusto x peso en el juego.
+     */
     private static Optional<String> favouriteTags(List<Player> players, Candidate c, boolean group) {
-        List<String> tags = c.tags().weights().keySet().stream()
-                .filter(t -> averageTagWeight(players, t) >= FAVOURITE_TAG_WEIGHT)
-                .sorted(Comparator.comparingDouble((String t) -> averageTagWeight(players, t)).reversed()
+        Map<String, Double> core = c.rawTags().weights();
+        List<String> tags = core.keySet().stream()
+                .filter(t -> core.get(t) >= CORE_TAG_SHARE && averageTagWeight(players, t) >= FAVOURITE_TAG_WEIGHT)
+                .sorted(Comparator.comparingDouble((String t) -> averageTagWeight(players, t) * core.get(t)).reversed()
                         .thenComparing(Comparator.naturalOrder()))
                 .limit(3)
                 .toList();
@@ -189,6 +221,14 @@ final class Reasons {
             return Optional.empty();
         }
         return Optional.of(Math.round(ratio * 100) + "% de reseñas positivas (" + thousands(total) + ")");
+    }
+
+    private static double dot(float[] a, float[] b) {
+        double sum = 0;
+        for (int i = 0; i < Math.min(a.length, b.length); i++) {
+            sum += a[i] * b[i];
+        }
+        return sum;
     }
 
     private static double averageTagWeight(List<Player> players, String tag) {

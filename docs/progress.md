@@ -1,5 +1,14 @@
 # Progreso
 
+## 22 dic 2026: motivos con lo central del juego (D-41, "efecto Vampires")
+
+- **Medido antes de tocar:** con los embeddings (D-29), el efecto "Vampires" ya no estaba en el ranking (Bloodlines del puesto 115 al 478 para Gonza). Seguía en los motivos.
+- **Arreglo:** "Parecido a X" compara por embeddings (desde 0,8) y "Tiene lo que más jugás" solo nombra tags con 30% o más de los votos del principal. Detalle y ejemplos en D-41.
+- **Tests:** 683 pasando (6 nuevos en `CoreReasonsTest`, 4 de ellos fallaban antes del arreglo). Se volvió a correr sobre la copia real para comparar los motivos; la copia se borró al terminar.
+- **Confirmado por Gonza:** el link de invitación `quejugamos://` abre la app al tocarlo en el navegador.
+- **Store:** Microsoft procesó la v0.6.3 el 20 dic (mail de Partner Center): ya está publicada.
+- Hoy hay 10 usuarios.
+
 ## 21 dic 2026: app v0.6.3 publicada
 
 - **v0.6.3:** aviso de perfil privado en la biblioteca, también con juegos guardados, y se refresca si sigue privado después de sincronizar (la parte de la app de D-40).
@@ -23,7 +32,7 @@
 ## 18 dic 2026: verificaciones pendientes confirmadas por Gonza
 
 - **Probado en uso real:** instalar desde la Store en Windows, la actualización sola de la app instalada (`.exe` y AppImage), login con Steam y recomendaciones contra el VPS, y recomendaciones de grupo con embeddings en salas reales (44 en producción).
-- **Sigue sin probar:** que el link de invitación `quejugamos://` abra la app al tocarlo en el navegador (Windows y Linux).
+- **Sigue sin probar:** que el link de invitación `quejugamos://` abra la app al tocarlo en el navegador (Windows y Linux). *(Probado por Gonza el 22 dic.)*
 
 ## 18 dic 2026: recomendaciones rápidas también con bibliotecas grandes (D-39)
 
