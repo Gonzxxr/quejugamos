@@ -84,3 +84,10 @@ Prueba en el VPS contra `127.0.0.1:8085`, `GET /api/v1/me/recommendations` con e
 
 - Con 3 juegos queda igual que con D-37 (ahí `pickDiverse` casi no pesaba). La mejora es para la lista larga: en local, 15 juegos de ~308 a ~108 ms y 48 de ~2,5 s a ~0,2 s (usuario 1). Con 15 no había medición previa en el VPS.
 - Las 281 filas de la prueba se borraron.
+
+## Avisos (D-44)
+
+- **Problemas puntuales:** los manda el worker por ntfy. En `~/.config/quejugamos/servicio.env`: `ALERTS_NTFY_TOPIC` (el canal, secreto; vacío = apagados) y `ALERTS_BACKUP_MARKER` (`/home/quejugamos/backups/ultimo-en-drive`).
+- **Caída total:** `quejugamos-latido.timer` corre `~/.local/bin/quejugamos-latido.sh` cada 5 minutos. Necesita `ALERTS_HEARTBEAT_URL` en el mismo archivo. En healthchecks.io: período de 5 minutos, margen de 10.
+- Instalar o actualizar el script: copiar `deploy/quejugamos-latido.sh` a `~/.local/bin/` y los `.service` y `.timer` a `~/.config/systemd/user/`, `systemctl --user daemon-reload` y `systemctl --user enable --now quejugamos-latido.timer`. Probarlo: `systemctl --user start quejugamos-latido`.
+- Después de cambiar `servicio.env`: `systemctl --user restart quejugamos-worker`.

@@ -4,9 +4,11 @@
 
 **Hecho**
 - Arreglado el fallo que dejaba el catálogo en 6.481 juegos en vez de unos 10.000 (ver la corrección en D-43): respuesta que no es JSON tratada como caída, y reintentos durante casi un día para `CATALOG_SEED`. 699 tests.
+- **Avisos al celular (D-44):** el worker avisa por ntfy si hay trabajos fallidos, bibliotecas demoradas o un backup atrasado; un script aparte manda una señal a healthchecks.io para enterarse si se cae todo.
 
 **Pendiente**
-- Nadie se entera cuando un trabajo queda `FAILED`: faltan métricas y una alerta.
+- Confirmar que entren las páginas 2 a 9 del catálogo; si SteamSpy sigue saturado, buscar otra fuente.
+- Métricas con Micrometer, Prometheus y Grafana.
 
 ## 22 dic 2026: la cola de fichas atiende por demanda (D-43)
 

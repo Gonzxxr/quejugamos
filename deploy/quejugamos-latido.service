@@ -1,0 +1,8 @@
+# Señal de vida a healthchecks.io (D-44). Lo dispara quejugamos-latido.timer; a mano: systemctl --user start quejugamos-latido
+[Unit]
+Description=QuéJugamos: señal de vida a healthchecks.io
+
+[Service]
+Type=oneshot
+TimeoutStartSec=2min
+ExecStart=%h/.local/bin/quejugamos-latido.sh

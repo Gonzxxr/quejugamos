@@ -23,12 +23,14 @@ import org.testcontainers.utility.DockerImageName;
     "quejugamos.worker.catalog-seed-initial-delay=PT24H",
     "quejugamos.worker.price-refresh-initial-delay=PT24H",
     "quejugamos.worker.fx-refresh-initial-delay=PT24H",
+    "quejugamos.alerts.check-initial-delay=PT24H",
     // Los tests cambian el catalogo entre pedido y pedido: sin memoria, cada pedido lee la base.
     "quejugamos.recommendation.catalog-cache-ttl=PT0S",
     "quejugamos.steam.api-key=clave-de-prueba",
     "quejugamos.auth.jwt-secret=" + IntegrationTestBase.JWT_SECRET,
     // Red de seguridad: los tests nunca llaman a sitios reales. Si alguno se olvida de simular una API,
     // falla enseguida contra esta direccion en vez de salir a internet.
+    "quejugamos.alerts.ntfy-url=" + IntegrationTestBase.NOWHERE,
     "quejugamos.steam.base-url=" + IntegrationTestBase.NOWHERE,
     "quejugamos.steam-store.base-url=" + IntegrationTestBase.NOWHERE,
     "quejugamos.steamspy.base-url=" + IntegrationTestBase.NOWHERE,

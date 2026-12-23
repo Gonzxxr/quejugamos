@@ -132,6 +132,18 @@ quejugamos:
   library:
     sync-cooldown: PT6H
     private-retry-cooldown: PT1M
+  alerts:
+    # Avisos al celular (D-44). Sin canal quedan apagados: en la PC no hacen falta.
+    ntfy-url: ${ALERTS_NTFY_URL:https://ntfy.sh}
+    ntfy-topic: ${ALERTS_NTFY_TOPIC:}
+    check-initial-delay: PT1M
+    check-interval: PT10M
+    # Mas de dos revisiones: una demorada no alcanza para dar por muerto al worker.
+    alive-ttl: PT25M
+    library-wait: PT15M
+    # El backup corre a las 4 de la manana; 26 horas deja margen para uno lento.
+    backup-marker: ${ALERTS_BACKUP_MARKER:}
+    backup-max-age: PT26H
   worker:
     poll-interval: PT2S
     lock-duration: PT5M
