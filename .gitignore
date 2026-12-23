@@ -17,3 +17,10 @@ out/
 *.iml
 .DS_Store
 desktop/e2e/capture/out/
+
+# Python (herramientas)
+__pycache__/
+
+# Notas de trabajo
+/CLAUDE.md
+/docs/progress.md

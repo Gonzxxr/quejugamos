@@ -8,7 +8,8 @@
 set -euo pipefail
 
 RCLONE="${1:-rclone}"
-SERVIDOR="${QJ_SERVIDOR:-quejugamos@203.0.113.10}"
+SERVIDOR="${QJ_SERVIDOR:-$(sed -n 's/^QJ_SERVIDOR=//p' "$(dirname "$0")/../.env" 2>/dev/null || true)}"
+: "${SERVIDOR:?Falta QJ_SERVIDOR (usuario@servidor) en .env}"
 command -v "$RCLONE" >/dev/null || { echo "Falta rclone en esta PC (pacman -S rclone, o pasá la ruta)." >&2; exit 1; }
 
 read -rp "ID de cliente de Google: " CLIENT_ID

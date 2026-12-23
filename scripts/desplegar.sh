@@ -2,12 +2,13 @@
 # Sube el backend actual al VPS (D-31): arma el JAR acá, lo copia, lo reemplaza y reinicia. Si la versión nueva no
 # responde, vuelve a la anterior. Los tests los corre CI en cada push; acá solo se compila.
 #   --jar <archivo>   usa ese JAR en vez de compilar (lo usa el CD, y sirve para probar la vuelta atrás)
-# El servidor sale de QJ_SERVIDOR (por defecto, el VPS de Hetzner; ver docs/vps.md). QJ_COMMIT dice de qué commit es
+# El servidor sale de QJ_SERVIDOR o de .env (ver docs/vps.md). QJ_COMMIT dice de qué commit es
 # el JAR de --jar; queda anotado en el VPS (~/.local/share/quejugamos/commit) y el CD lo usa para no repetir.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SERVIDOR="${QJ_SERVIDOR:-quejugamos@203.0.113.10}"
+SERVIDOR="${QJ_SERVIDOR:-$(sed -n 's/^QJ_SERVIDOR=//p' .env 2>/dev/null || true)}"
+: "${SERVIDOR:?Falta QJ_SERVIDOR (usuario@servidor) en .env}"
 JAR=""
 while [[ $# -gt 0 ]]; do
   case "$1" in

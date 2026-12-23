@@ -1,6 +1,6 @@
 # El VPS (D-31)
 
-- **Hetzner Cloud**, proyecto `quejugamos`, servidor `quejugamos-vps`: CX23 (2 vCPU, 4 GB, 40 GB), Falkenstein, Ubuntu 24.04. IP `203.0.113.10`.
+- **Hetzner Cloud**, proyecto `quejugamos`, servidor `quejugamos-vps`: CX23 (2 vCPU, 4 GB, 40 GB), Falkenstein, Ubuntu 24.04. IP en `QJ_SERVIDOR` (`.env`).
 - **URL pública:** `https://cachyos-x8664.tail322502.ts.net:10000` (Tailscale Funnel → `127.0.0.1:8085`). El nodo de Tailscale del VPS se llama `cachyos-x8664` a propósito: es el nombre que tenía la PC y el que traen las apps instaladas. La PC ahora es `pc-gonza`.
 
 ## Día a día
@@ -13,7 +13,7 @@
 ./scripts/servidor.sh logs | apagar | prender | ssh
 ```
 
-`QJ_SERVIDOR` cambia el destino (por defecto `quejugamos@203.0.113.10`).
+`QJ_SERVIDOR` cambia el destino (sale de `.env`).
 
 ## Cómo está armado
 

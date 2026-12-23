@@ -5,10 +5,11 @@
 #   apagar     corta el Funnel y apaga el backend (nadie de afuera puede entrar)
 #   prender    lo vuelve a prender y a abrir
 #   ssh        abre una terminal en el VPS
-# El servidor sale de QJ_SERVIDOR (por defecto, el VPS de Hetzner).
+# El servidor sale de QJ_SERVIDOR o de .env (ver docs/vps.md).
 set -euo pipefail
 
-SERVIDOR="${QJ_SERVIDOR:-quejugamos@203.0.113.10}"
+SERVIDOR="${QJ_SERVIDOR:-$(sed -n 's/^QJ_SERVIDOR=//p' "$(dirname "$0")/../.env" 2>/dev/null || true)}"
+: "${SERVIDOR:?Falta QJ_SERVIDOR (usuario@servidor) en .env}"
 URL="https://cachyos-x8664.tail322502.ts.net:10000"
 
 remoto() { ssh "$SERVIDOR" "export XDG_RUNTIME_DIR=/run/user/\$(id -u); $1"; }
