@@ -48,7 +48,7 @@ One rule shapes the design: **the API never waits for a third party to make a re
 
 **How do you know recommendations got better?** An offline evaluation hides a game the person has played for 10 hours or more and checks where the engine ranks it. I used it to choose the mix of tags, embeddings and popularity: the hidden game went from the 68th to the 84th percentile. The sample is small (74 cases from 3 people), so it is a signal, not proof. ([D-29](docs/decisiones.md))
 
-**A failure nobody saw.** A provider started returning errors with status 200, and the nightly load failed silently. Besides fixing it, I added phone alerts and an external heartbeat that also detects the whole server going down. ([D-44](docs/decisiones.md))
+**A failure nobody saw.** A provider started returning errors with status 200, and the nightly load failed silently. Besides fixing it, I added phone alerts and an external heartbeat that also detects the whole server going down. ([D-44](docs/decisiones.md)) Trends (latency, queue, external APIs) live in a Prometheus and Grafana dashboard. ([D-45](docs/decisiones.md))
 
 ## Security
 
@@ -59,7 +59,7 @@ One rule shapes the design: **the API never waits for a third party to make a re
 
 ## Tests
 
-- **708 backend tests**, with real PostgreSQL and Redis (Testcontainers) and simulated external APIs (WireMock).
+- **718 backend tests**, with real PostgreSQL and Redis (Testcontainers) and simulated external APIs (WireMock).
 - **196 app tests** and 18 end-to-end tests with Playwright on Electron.
 - Every push runs everything on GitHub Actions. If it passes and the backend changed, it deploys automatically; if the new version doesn't respond, it rolls back.
 

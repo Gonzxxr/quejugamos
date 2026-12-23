@@ -418,3 +418,14 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Si se cae todo:** un servidor caído no puede avisar. `deploy/quejugamos-latido.sh` le manda una señal a **healthchecks.io** cada 5 minutos solo si la dirección pública responde y el worker revisó hace menos de 25 minutos; si la señal falta, avisan ellos.
 - **Por qué la señal no sale del worker:** desde el VPS el nombre público se resuelve a la red de Tailscale y no pasa por el Funnel, así que daría bien con el acceso público cortado. El script pide la IP pública a un DNS de afuera y entra por ahí.
 - **Alternativas:** Prometheus con Alertmanager es más completo, pero corre en el mismo servidor que se puede caer. Las métricas (Micrometer y Grafana) son el paso siguiente, para ver tendencias y no para enterarse.
+
+## D-45: Métricas con Prometheus y Grafana
+- **Fecha:** 23 dic 2026 · **Estado:** vigente
+- **Para qué:** los avisos (D-44) dicen que algo se rompió; las métricas muestran cómo viene andando (tiempos, cola, APIs externas).
+- **Qué se mide:** pedidos y tiempos por endpoint, etapas de cada recomendación (las del log), cómo termina cada trabajo de la cola, cuántos esperan y hace cuánto, pedidos a Steam, SteamSpy y dolarapi, memoria y conexiones.
+- **Un servidor HTTP mínimo en 127.0.0.1 (`observability/MetricsServer`) en vez del puerto de administración de Actuator.** El Funnel publica todo lo que atiende el puerto de la API, así que las métricas no pueden ir ahí. El puerto aparte de Actuator se lleva también `/actuator/health`, que usan la app, el despliegue y la señal de vida, y el worker no tiene servidor web. Así los dos procesos funcionan igual y no hay opción de abrirlo a internet.
+- **Las APIs externas se miden en cada fuente (`ExternalCalls`) y no en el cliente HTTP:** SteamSpy saturado contesta 200 con un texto de error; para HTTP salió bien. Etiquetas siempre fijas: nunca una URL (lleva la clave de Steam) ni un Steam ID. Hay un test que lo revisa.
+- **Percentiles con pocos tramos fijos** (50 ms a 5 s) en vez del histograma completo de Micrometer (unas 70 series por endpoint). Contra: por debajo de 50 ms el percentil es aproximado.
+- **La cola se consulta cada 15 segundos en el worker**, no en cada lectura de Prometheus; si la base falla, los valores quedan vacíos en vez de viejos.
+- **Prometheus y Grafana en el mismo VPS**, en su propio Compose, con límite de memoria (256 y 400 MB) y 30 días o 2 GB de datos. Si se cae el servidor no hay métricas: para eso están los avisos de D-44, que salen de afuera. Grafana se ve solo por Tailscale (`tailscale serve`, sin Funnel) y con contraseña.
+- **El tablero sale del repo** (`deploy/metricas/generar-tablero.py`); lo que se toque en la pantalla no se guarda.

@@ -48,7 +48,7 @@ La regla que ordena todo: **la API nunca espera a un tercero para recomendar**. 
 
 **¿Cómo saber si recomienda mejor?** Una evaluación esconde un juego que la persona ya jugó 10 horas o más y mira en qué puesto lo recomienda el motor. Con ella elegí la mezcla de tags, embeddings y popularidad: el juego escondido pasó del percentil 68 al 84. La muestra es chica (74 casos de 3 personas), así que es una señal y no una prueba. ([D-29](docs/decisiones.md))
 
-**Una falla que nadie vio.** Un proveedor empezó a contestar errores con estado 200, y la carga nocturna falló en silencio. Además de corregirlo, agregué avisos al celular y una señal de vida externa, que también detecta la caída del servidor entero. ([D-44](docs/decisiones.md))
+**Una falla que nadie vio.** Un proveedor empezó a contestar errores con estado 200, y la carga nocturna falló en silencio. Además de corregirlo, agregué avisos al celular y una señal de vida externa, que también detecta la caída del servidor entero. ([D-44](docs/decisiones.md)) Las tendencias (tiempos, cola, APIs externas) se ven en un tablero de Prometheus y Grafana. ([D-45](docs/decisiones.md))
 
 ## Seguridad
 
@@ -59,7 +59,7 @@ La regla que ordena todo: **la API nunca espera a un tercero para recomendar**. 
 
 ## Tests
 
-- **708 tests** de backend, con PostgreSQL y Redis reales (Testcontainers) y las APIs externas simuladas (WireMock).
+- **718 tests** de backend, con PostgreSQL y Redis reales (Testcontainers) y las APIs externas simuladas (WireMock).
 - **196 tests** de la app y 18 de punta a punta con Playwright sobre Electron.
 - Cada push corre todo en GitHub Actions. Si pasa y cambió el backend, se despliega solo; si la versión nueva no responde, vuelve a la anterior.
 

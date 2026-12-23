@@ -7,6 +7,7 @@ import com.gonza.quejugamos.ingestion.ExternalApiException;
 import com.gonza.quejugamos.library.LibraryFetchResult;
 import com.gonza.quejugamos.library.LibrarySource;
 import com.gonza.quejugamos.library.OwnedGame;
+import com.gonza.quejugamos.observability.ExternalCalls;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -47,6 +48,10 @@ public class SteamLibrarySource implements LibrarySource {
 
     @Override
     public LibraryFetchResult fetch(String steamId) {
+        return ExternalCalls.timed("steam", "library", () -> fetchLibrary(steamId));
+    }
+
+    private LibraryFetchResult fetchLibrary(String steamId) {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             throw new ExternalApiException("Falta configurar STEAM_API_KEY", false);
         }

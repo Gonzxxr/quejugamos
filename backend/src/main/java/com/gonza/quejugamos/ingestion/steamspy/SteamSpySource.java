@@ -5,6 +5,7 @@ import com.gonza.quejugamos.catalog.GameTags;
 import com.gonza.quejugamos.catalog.PopularGame;
 import com.gonza.quejugamos.catalog.PopularitySource;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
+import com.gonza.quejugamos.observability.ExternalCalls;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,6 +52,10 @@ public class SteamSpySource implements PopularitySource {
 
     @Override
     public List<PopularGame> topByOwners(int page) {
+        return ExternalCalls.timed("steamspy", "popular", () -> fetchTop(page));
+    }
+
+    private List<PopularGame> fetchTop(int page) {
         JsonNode body = get(u -> u.path("/api.php").queryParam("request", "all").queryParam("page", page).build());
         if (body == null || !body.isObject()) {
             throw new ExternalApiException("Respuesta inesperada de SteamSpy", true);
@@ -69,6 +74,10 @@ public class SteamSpySource implements PopularitySource {
 
     @Override
     public Optional<GameTags> details(String appId) {
+        return ExternalCalls.timed("steamspy", "tags", () -> fetchDetails(appId));
+    }
+
+    private Optional<GameTags> fetchDetails(String appId) {
         JsonNode g = get(u -> u.path("/api.php").queryParam("request", "appdetails").queryParam("appid", appId).build());
         if (g == null || !g.isObject()) {
             throw new ExternalApiException("Respuesta inesperada de SteamSpy", true);

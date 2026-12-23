@@ -5,6 +5,7 @@ After=network-online.target
 
 [Service]
 WorkingDirectory=%h/Projects/quejugamos/backend
+Environment=METRICS_PORT=9102
 EnvironmentFile=%h/.config/quejugamos/servicio.env
 ExecStart=/usr/bin/java -jar %h/.local/share/quejugamos/quejugamos.jar --spring.profiles.active=worker
 SuccessExitStatus=143

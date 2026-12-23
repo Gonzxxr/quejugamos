@@ -86,12 +86,16 @@ public class SyncJobQueue {
                 .update();
     }
 
-    /** Falla con reintento: vuelve a PENDING con espera exponencial, o queda FAILED si se agotaron los intentos. */
+    /**
+     * Falla con reintento: vuelve a PENDING con espera exponencial, o queda FAILED si se agotaron los intentos.
+     *
+     * @return true si se va a reintentar
+     */
     @Transactional
-    public void fail(ClaimedJob job, String error, RetryPolicy retry) {
+    public boolean fail(ClaimedJob job, String error, RetryPolicy retry) {
         if (job.attempts() >= retry.maxAttempts()) {
             failPermanently(job.id(), error);
-            return;
+            return false;
         }
         long delay = Math.min(BACKOFF_BASE_SECONDS * (1L << Math.min(job.attempts() - 1, 20)), retry.maxDelay().toSeconds());
         jdbc.sql("""
@@ -103,6 +107,7 @@ public class SyncJobQueue {
                 .param("error", error)
                 .param("id", job.id())
                 .update();
+        return true;
     }
 
     @Transactional

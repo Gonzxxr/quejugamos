@@ -14,6 +14,9 @@ import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import com.gonza.quejugamos.catalog.GameTags;
 import com.gonza.quejugamos.catalog.PopularGame;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
+import com.gonza.quejugamos.observability.ExternalCalls;
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -115,10 +118,19 @@ class SteamSpySourceTest {
         WireMock.stubFor(get(urlPathEqualTo("/api.php")).willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "text/html; charset=UTF-8").withBody("Connection failed: Too many connections")));
 
-        assertThatThrownBy(() -> source.topByOwners(2)).isInstanceOfSatisfying(ExternalApiException.class, e -> {
-            assertThat(e.isRetryable()).isTrue();
-            assertThat(e.getMessage()).contains("Too many connections");
-        });
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        Metrics.addRegistry(meters);
+        try {
+            assertThatThrownBy(() -> source.topByOwners(2)).isInstanceOfSatisfying(ExternalApiException.class, e -> {
+                assertThat(e.isRetryable()).isTrue();
+                assertThat(e.getMessage()).contains("Too many connections");
+            });
+            // Para HTTP salio bien; en las metricas tiene que figurar como falla (D-45).
+            assertThat(meters.get(ExternalCalls.NAME).tags("provider", "steamspy", "operation", "popular", "outcome", "retryable").timer().count())
+                    .isEqualTo(1);
+        } finally {
+            Metrics.removeRegistry(meters);
+        }
     }
 
     @Test

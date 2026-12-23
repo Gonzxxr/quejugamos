@@ -2,6 +2,7 @@ package com.gonza.quejugamos.pricing;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
+import com.gonza.quejugamos.observability.ExternalCalls;
 import java.math.BigDecimal;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,10 @@ public class DolarApiFxSource {
     }
 
     public BigDecimal officialSell() {
+        return ExternalCalls.timed("dolarapi", "rate", () -> fetchOfficialSell());
+    }
+
+    private BigDecimal fetchOfficialSell() {
         JsonNode body;
         try {
             body = client.get().uri("/v1/dolares/oficial").retrieve().body(JsonNode.class);

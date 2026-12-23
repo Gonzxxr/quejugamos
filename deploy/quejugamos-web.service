@@ -7,6 +7,7 @@ After=network-online.target
 # Desde backend/ para que la app lea ../.env como siempre.
 WorkingDirectory=%h/Projects/quejugamos/backend
 Environment=SERVER_PORT=8085
+Environment=METRICS_PORT=9101
 EnvironmentFile=%h/.config/quejugamos/servicio.env
 ExecStart=/usr/bin/java -jar %h/.local/share/quejugamos/quejugamos.jar --spring.profiles.active=web
 SuccessExitStatus=143

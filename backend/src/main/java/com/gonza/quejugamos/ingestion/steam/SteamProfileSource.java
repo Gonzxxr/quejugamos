@@ -5,6 +5,7 @@ import com.gonza.quejugamos.identity.PlayerProfile;
 import com.gonza.quejugamos.identity.ProfileSource;
 import com.gonza.quejugamos.identity.Provider;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
+import com.gonza.quejugamos.observability.ExternalCalls;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,10 @@ public class SteamProfileSource implements ProfileSource {
 
     @Override
     public Optional<PlayerProfile> fetch(String steamId) {
+        return ExternalCalls.timed("steam", "profile", () -> fetchProfile(steamId));
+    }
+
+    private Optional<PlayerProfile> fetchProfile(String steamId) {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             throw new ExternalApiException("Falta configurar STEAM_API_KEY", false);
         }

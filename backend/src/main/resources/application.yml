@@ -36,6 +36,17 @@ management:
     web:
       exposure:
         include: health
+  metrics:
+    distribution:
+      # Tramos para calcular percentiles en Grafana (D-45). Pocos y fijos: cada uno es una serie mas que guardar.
+      slo:
+        "[http.server.requests]": 50ms,100ms,200ms,500ms,1s,2s,5s
+        "[quejugamos.recommendation.stage]": 5ms,20ms,50ms,100ms,200ms,500ms,1s,2s,5s
+        "[quejugamos.external.calls]": 100ms,200ms,500ms,1s,2s,5s,10s,20s
+  observations:
+    enable:
+      # Un tiempo por cada filtro de seguridad: mucho ruido y nada que mirar.
+      "[spring.security]": false
 
 quejugamos:
   recommendation:
@@ -132,6 +143,10 @@ quejugamos:
   library:
     sync-cooldown: PT6H
     private-retry-cooldown: PT1M
+  metrics:
+    # Para Prometheus (D-45), solo dentro de la maquina. Vacio = apagado: en la PC no hace falta.
+    port: ${METRICS_PORT:}
+    queue-interval: PT15S
   alerts:
     # Avisos al celular (D-44). Sin canal quedan apagados: en la PC no hacen falta.
     ntfy-url: ${ALERTS_NTFY_URL:https://ntfy.sh}

@@ -1,6 +1,7 @@
 package com.gonza.quejugamos.auth;
 
 import com.gonza.quejugamos.common.AuthException;
+import com.gonza.quejugamos.observability.ExternalCalls;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -80,7 +81,7 @@ public class SteamOpenIdVerifier {
         if (!claimedId.equals(params.get("openid.identity"))) {
             throw new AuthException("Respuesta de Steam invalida: identidad inconsistente");
         }
-        if (!isAuthenticByAskingSteam(params)) {
+        if (!ExternalCalls.timed("steam", "login", () -> isAuthenticByAskingSteam(params))) {
             throw new AuthException("Steam no reconocio la respuesta como autentica");
         }
         return matcher.group(1);

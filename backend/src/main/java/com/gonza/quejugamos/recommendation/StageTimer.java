@@ -1,5 +1,6 @@
 package com.gonza.quejugamos.recommendation;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.LongSupplier;
@@ -34,6 +35,10 @@ final class StageTimer {
 
     long totalMillis() {
         return (last - start) / 1_000_000;
+    }
+
+    Map<String, Long> nanos() {
+        return Collections.unmodifiableMap(stages);
     }
 
     Map<String, Long> millis() {

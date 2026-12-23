@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.gonza.quejugamos.identity.FriendsSource;
 import com.gonza.quejugamos.identity.Provider;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
+import com.gonza.quejugamos.observability.ExternalCalls;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -44,6 +45,10 @@ public class SteamFriendsSource implements FriendsSource {
 
     @Override
     public Optional<List<String>> fetch(String steamId) {
+        return ExternalCalls.timed("steam", "friends", () -> fetchFriends(steamId));
+    }
+
+    private Optional<List<String>> fetchFriends(String steamId) {
         if (properties.apiKey() == null || properties.apiKey().isBlank()) {
             throw new ExternalApiException("Falta configurar STEAM_API_KEY", false);
         }

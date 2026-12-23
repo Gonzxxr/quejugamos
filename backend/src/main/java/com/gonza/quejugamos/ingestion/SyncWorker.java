@@ -1,6 +1,8 @@
 package com.gonza.quejugamos.ingestion;
 
 import com.gonza.quejugamos.common.NotFoundException;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.lang.management.ManagementFactory;
 import java.util.EnumMap;
 import java.util.List;
@@ -21,12 +23,14 @@ public class SyncWorker {
 
     private final SyncJobQueue queue;
     private final WorkerProperties properties;
+    private final MeterRegistry meters;
     private final Map<SyncJobType, SyncJobHandler> handlers = new EnumMap<>(SyncJobType.class);
     private final String workerId = ManagementFactory.getRuntimeMXBean().getName();
 
-    public SyncWorker(SyncJobQueue queue, WorkerProperties properties, List<SyncJobHandler> handlerList) {
+    public SyncWorker(SyncJobQueue queue, WorkerProperties properties, List<SyncJobHandler> handlerList, MeterRegistry meters) {
         this.queue = queue;
         this.properties = properties;
+        this.meters = meters;
         handlerList.forEach(h -> handlers.put(h.type(), h));
     }
 
@@ -62,26 +66,36 @@ public class SyncWorker {
             queue.failPermanently(job.id(), "Tipo de trabajo sin handler: " + job.type());
             return true;
         }
+        Timer.Sample sample = Timer.start(meters);
+        String outcome = run(job, handler);
+        sample.stop(meters.timer("quejugamos.jobs", "type", job.type(), "outcome", outcome));
+        return true;
+    }
+
+    /** Ejecuta el trabajo, lo deja en la cola como corresponda y devuelve como termino, para las metricas (D-45). */
+    private String run(ClaimedJob job, SyncJobHandler handler) {
         RetryPolicy retry = handler.retryPolicy(RetryPolicy.attempts(properties.maxAttempts()));
         try {
             handler.handle(job);
             queue.complete(job.id());
+            return "done";
         } catch (NotFoundException e) {
             // La cuenta o el juego ya no existen: reintentar no lo va a arreglar.
             queue.failPermanently(job.id(), e.getMessage());
+            return "failed";
         } catch (RateLimitedException e) {
             queue.reschedule(job, e.retryAfter());
+            return "rate_limited";
         } catch (ExternalApiException e) {
             log.warn("Trabajo {} ({}) fallo: {}", job.id(), job.type(), e.getMessage());
             if (e.isRetryable()) {
-                queue.fail(job, e.getMessage(), retry);
-            } else {
-                queue.failPermanently(job.id(), e.getMessage());
+                return queue.fail(job, e.getMessage(), retry) ? "retried" : "failed";
             }
+            queue.failPermanently(job.id(), e.getMessage());
+            return "failed";
         } catch (RuntimeException e) {
             log.error("Trabajo {} ({}) fallo con un error inesperado", job.id(), job.type(), e);
-            queue.fail(job, e.getClass().getSimpleName() + ": " + e.getMessage(), retry);
+            return queue.fail(job, e.getClass().getSimpleName() + ": " + e.getMessage(), retry) ? "retried" : "failed";
         }
-        return true;
     }
 }

@@ -91,3 +91,17 @@ Prueba en el VPS contra `127.0.0.1:8085`, `GET /api/v1/me/recommendations` con e
 - **Caída total:** `quejugamos-latido.timer` corre `~/.local/bin/quejugamos-latido.sh` cada 5 minutos. Necesita `ALERTS_HEARTBEAT_URL` en el mismo archivo. En healthchecks.io: período de 5 minutos, margen de 10.
 - Instalar o actualizar el script: copiar `deploy/quejugamos-latido.sh` a `~/.local/bin/` y los `.service` y `.timer` a `~/.config/systemd/user/`, `systemctl --user daemon-reload` y `systemctl --user enable --now quejugamos-latido.timer`. Probarlo: `systemctl --user start quejugamos-latido`.
 - Después de cambiar `servicio.env`: `systemctl --user restart quejugamos-worker`.
+
+## Métricas (D-45)
+
+- **Ver el tablero:** `https://cachyos-x8664.tail322502.ts.net:3443`, solo desde un equipo de la red de Tailscale. Usuario `admin`; la contraseña está en `~/.config/quejugamos/metricas.env` del VPS (`GRAFANA_ADMIN_PASSWORD`, `chmod 600`).
+- La API da sus métricas en `127.0.0.1:9101/metrics` y el worker en `127.0.0.1:9102/metrics` (`METRICS_PORT` en `deploy/quejugamos-{web,worker}.service`; vacío = apagadas).
+- Prometheus (9090) y Grafana (3000) escuchan solo en `127.0.0.1`. El CD no los toca. Para instalarlos o actualizarlos: copiar `deploy/metricas/` a `~/Projects/quejugamos/deploy/` y correr ahí
+
+```
+docker compose --env-file ~/.config/quejugamos/metricas.env -f ~/Projects/quejugamos/deploy/metricas/docker-compose.yml up -d
+tailscale serve --bg --https=3443 http://127.0.0.1:3000     # una sola vez; NO usar funnel con este puerto
+```
+
+- Cambiar el tablero: editar `deploy/metricas/generar-tablero.py`, correrlo y volver a copiar la carpeta. Grafana lo toma solo.
+- Apagarlas no afecta a la app: el mismo `docker compose` con `stop`.

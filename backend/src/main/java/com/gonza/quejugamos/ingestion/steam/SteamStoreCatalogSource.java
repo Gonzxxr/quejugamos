@@ -9,6 +9,7 @@ import com.gonza.quejugamos.catalog.RequirementsParser;
 import com.gonza.quejugamos.common.HtmlText;
 import com.gonza.quejugamos.identity.Provider;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
+import com.gonza.quejugamos.observability.ExternalCalls;
 import com.gonza.quejugamos.pricing.PriceInfo;
 import com.gonza.quejugamos.pricing.PriceLookup;
 import com.gonza.quejugamos.pricing.PriceSource;
@@ -74,6 +75,10 @@ public class SteamStoreCatalogSource implements CatalogSource, PriceSource {
 
     @Override
     public Optional<CatalogEntry> fetch(String appId) {
+        return ExternalCalls.timed("steam-store", "details", () -> fetchEntry(appId));
+    }
+
+    private Optional<CatalogEntry> fetchEntry(String appId) {
         JsonNode body;
         try {
             body = client.get()
@@ -141,6 +146,10 @@ public class SteamStoreCatalogSource implements CatalogSource, PriceSource {
 
     @Override
     public Map<String, PriceLookup> prices(List<String> appIds) {
+        return ExternalCalls.timed("steam-store", "prices", () -> fetchPrices(appIds));
+    }
+
+    private Map<String, PriceLookup> fetchPrices(List<String> appIds) {
         if (appIds.isEmpty()) {
             return Map.of();
         }

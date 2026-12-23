@@ -10,11 +10,13 @@ import com.gonza.quejugamos.pricing.ArsConverter;
 import com.gonza.quejugamos.pricing.ArsPrice;
 import com.gonza.quejugamos.pricing.PriceService;
 import com.gonza.quejugamos.pricing.PricingProperties;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -40,10 +42,11 @@ public class RecommendationService {
     private final MetricsService metrics;
     private final SocialProofProperties socialProof;
     private final TasteCache tastes;
+    private final MeterRegistry meters;
 
     public RecommendationService(RecommendationData data, PriceService prices, PricingProperties pricing,
             JdbcClient jdbc, ObjectMapper json, AcceptanceService acceptances, MetricsService metrics,
-            SocialProofProperties socialProof, TasteCache tastes) {
+            SocialProofProperties socialProof, TasteCache tastes, MeterRegistry meters) {
         this.data = data;
         this.prices = prices;
         this.pricing = pricing;
@@ -53,6 +56,7 @@ public class RecommendationService {
         this.metrics = metrics;
         this.socialProof = socialProof;
         this.tastes = tastes;
+        this.meters = meters;
     }
 
     @Transactional
@@ -146,7 +150,15 @@ public class RecommendationService {
         }
         timer.lap("respuesta");
         log.info("Recomendacion {} ({} integrantes, {} candidatos): {}", id, memberIds.size(), candidates.size(), timer);
+        recordStages(timer, group);
         return result;
+    }
+
+    /** Las mismas etapas del log, para verlas en el tiempo (D-45). */
+    private void recordStages(StageTimer timer, boolean group) {
+        timer.nanos().forEach((stage, nanos) -> meters
+                .timer("quejugamos.recommendation.stage", "stage", stage, "mode", group ? "group" : "solo")
+                .record(nanos, TimeUnit.NANOSECONDS));
     }
 
     /** La ultima recomendacion de la sala, tal como la vio quien la pidio. Que el usuario sea integrante lo valida la sala. */

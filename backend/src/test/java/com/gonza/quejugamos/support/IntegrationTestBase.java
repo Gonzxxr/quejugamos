@@ -24,6 +24,7 @@ import org.testcontainers.utility.DockerImageName;
     "quejugamos.worker.price-refresh-initial-delay=PT24H",
     "quejugamos.worker.fx-refresh-initial-delay=PT24H",
     "quejugamos.alerts.check-initial-delay=PT24H",
+    "quejugamos.metrics.queue-interval=PT24H",
     // Los tests cambian el catalogo entre pedido y pedido: sin memoria, cada pedido lee la base.
     "quejugamos.recommendation.catalog-cache-ttl=PT0S",
     "quejugamos.steam.api-key=clave-de-prueba",
@@ -42,7 +43,9 @@ public abstract class IntegrationTestBase {
     public static final String JWT_SECRET = "secreto-de-prueba-secreto-de-prueba-0123456789";
     public static final String NOWHERE = "http://127.0.0.1:1";
 
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16");
+    // Spring guarda un contexto (con sus 10 conexiones) por cada configuracion distinta de test: con 100 no alcanza.
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16")
+            .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=300");
     static final GenericContainer<?> REDIS =
             new GenericContainer<>(DockerImageName.parse("redis:7")).withExposedPorts(6379);
 
