@@ -105,6 +105,44 @@ class DiscoveryWorkerTest extends IntegrationTestBase {
         assertThat(jdbc.queryForObject("SELECT status FROM sync_job", String.class)).isEqualTo("PENDING");
     }
 
+    /** SteamSpy se cae por horas (22 dic 2026): con los 5 intentos de siempre, la pagina se perdia en 8 minutos. */
+    @Test
+    void aSeedPageKeepsRetryingForHoursWhenSteamSpyIsDown() {
+        when(steamSpy.topByOwners(2)).thenThrow(new ExternalApiException("SteamSpy respondio HTTP 500", true));
+        queue.enqueue(SyncJobType.CATALOG_SEED, 2, 5);
+        jdbc.update("UPDATE sync_job SET attempts = 20");
+
+        worker.processOne();
+
+        assertThat(jdbc.queryForObject("SELECT status FROM sync_job", String.class)).isEqualTo("PENDING");
+        assertThat(jdbc.queryForObject(
+                "SELECT run_after BETWEEN now() + interval '25 minutes' AND now() + interval '31 minutes' FROM sync_job",
+                Boolean.class)).isTrue();
+    }
+
+    @Test
+    void aSeedPageGivesUpInTheEnd() {
+        when(steamSpy.topByOwners(2)).thenThrow(new ExternalApiException("SteamSpy respondio HTTP 500", true));
+        queue.enqueue(SyncJobType.CATALOG_SEED, 2, 5);
+        jdbc.update("UPDATE sync_job SET attempts = ?", CatalogSeedHandler.RETRY.maxAttempts() - 1);
+
+        worker.processOne();
+
+        assertThat(jdbc.queryForObject("SELECT status FROM sync_job", String.class)).isEqualTo("FAILED");
+    }
+
+    @Test
+    void theOtherJobsKeepTheUsualAttempts() {
+        long id = steamGame("VS", "1794680");
+        when(steamSpy.details("1794680")).thenThrow(new ExternalApiException("SteamSpy respondio HTTP 500", true));
+        queue.enqueue(SyncJobType.GAME_TAGS, id, 3);
+        jdbc.update("UPDATE sync_job SET attempts = 4");
+
+        worker.processOne();
+
+        assertThat(jdbc.queryForObject("SELECT status FROM sync_job", String.class)).isEqualTo("FAILED");
+    }
+
     @Test
     void tagsJobStoresTagsFromSteamSpy() {
         long id = steamGame("VS", "1794680");

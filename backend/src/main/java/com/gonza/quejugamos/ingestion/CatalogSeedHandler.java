@@ -14,6 +14,12 @@ public class CatalogSeedHandler implements SyncJobHandler {
     static final String RATE_LIMIT_KEY = "STEAMSPYALL";
     static final Duration NO_QUOTA_DELAY = Duration.ofSeconds(30);
 
+    /**
+     * Nadie espera esta carga y SteamSpy a veces esta caido por horas: despues de los primeros intentos se
+     * prueba cada media hora, casi un dia entero (hasta que el planificador la vuelve a encolar).
+     */
+    static final RetryPolicy RETRY = new RetryPolicy(48, Duration.ofMinutes(30));
+
     private final PopularitySource source;
     private final PopularityService popularity;
     private final ProviderRateLimiter rateLimiter;
@@ -27,6 +33,11 @@ public class CatalogSeedHandler implements SyncJobHandler {
     @Override
     public SyncJobType type() {
         return SyncJobType.CATALOG_SEED;
+    }
+
+    @Override
+    public RetryPolicy retryPolicy(RetryPolicy configured) {
+        return RETRY;
     }
 
     @Override

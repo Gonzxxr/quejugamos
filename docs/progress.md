@@ -1,5 +1,13 @@
 # Progreso
 
+## 23 dic 2026: la carga previa del catálogo aguanta las caídas de SteamSpy
+
+**Hecho**
+- Arreglado el fallo que dejaba el catálogo en 6.481 juegos en vez de unos 10.000 (ver la corrección en D-43): respuesta que no es JSON tratada como caída, y reintentos durante casi un día para `CATALOG_SEED`. 699 tests.
+
+**Pendiente**
+- Nadie se entera cuando un trabajo queda `FAILED`: faltan métricas y una alerta.
+
 ## 22 dic 2026: la cola de fichas atiende por demanda (D-43)
 
 **Hecho**

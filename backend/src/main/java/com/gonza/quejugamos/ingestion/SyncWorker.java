@@ -57,12 +57,13 @@ public class SyncWorker {
             return false;
         }
         ClaimedJob job = claimed.get();
+        SyncJobHandler handler = handlerFor(job.type());
+        if (handler == null) {
+            queue.failPermanently(job.id(), "Tipo de trabajo sin handler: " + job.type());
+            return true;
+        }
+        RetryPolicy retry = handler.retryPolicy(RetryPolicy.attempts(properties.maxAttempts()));
         try {
-            SyncJobHandler handler = handlerFor(job.type());
-            if (handler == null) {
-                queue.failPermanently(job.id(), "Tipo de trabajo sin handler: " + job.type());
-                return true;
-            }
             handler.handle(job);
             queue.complete(job.id());
         } catch (NotFoundException e) {
@@ -73,13 +74,13 @@ public class SyncWorker {
         } catch (ExternalApiException e) {
             log.warn("Trabajo {} ({}) fallo: {}", job.id(), job.type(), e.getMessage());
             if (e.isRetryable()) {
-                queue.fail(job, e.getMessage(), properties.maxAttempts());
+                queue.fail(job, e.getMessage(), retry);
             } else {
                 queue.failPermanently(job.id(), e.getMessage());
             }
         } catch (RuntimeException e) {
             log.error("Trabajo {} ({}) fallo con un error inesperado", job.id(), job.type(), e);
-            queue.fail(job, e.getClass().getSimpleName() + ": " + e.getMessage(), properties.maxAttempts());
+            queue.fail(job, e.getClass().getSimpleName() + ": " + e.getMessage(), retry);
         }
         return true;
     }

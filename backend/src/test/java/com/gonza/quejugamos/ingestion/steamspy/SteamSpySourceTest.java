@@ -108,4 +108,24 @@ class SteamSpySourceTest {
         respond(200, "[]");
         assertThatThrownBy(() -> source.topByOwners(0)).isInstanceOf(ExternalApiException.class);
     }
+
+    @Test
+    void anErrorSentAsAPageWithStatus200IsRetryable() {
+        // Respuesta real del 22 dic 2026, con la base de SteamSpy saturada: estado 200 y texto en vez de JSON.
+        WireMock.stubFor(get(urlPathEqualTo("/api.php")).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "text/html; charset=UTF-8").withBody("Connection failed: Too many connections")));
+
+        assertThatThrownBy(() -> source.topByOwners(2)).isInstanceOfSatisfying(ExternalApiException.class, e -> {
+            assertThat(e.isRetryable()).isTrue();
+            assertThat(e.getMessage()).contains("Too many connections");
+        });
+    }
+
+    @Test
+    void aBrokenJsonIsRetryable() {
+        respond(200, "{\"1\": {\"appid\"");
+
+        assertThatThrownBy(() -> source.details("1"))
+                .isInstanceOfSatisfying(ExternalApiException.class, e -> assertThat(e.isRetryable()).isTrue());
+    }
 }

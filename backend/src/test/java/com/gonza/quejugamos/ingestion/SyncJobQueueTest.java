@@ -91,7 +91,7 @@ class SyncJobQueueTest extends IntegrationTestBase {
     void failReschedulesWithExponentialBackoff() {
         queue.enqueue(SyncJobType.LIBRARY_SYNC, 1, 5);
         ClaimedJob first = queue.claimNext("w", LOCK).orElseThrow();
-        queue.fail(first, "boom", 5);
+        queue.fail(first, "boom", RetryPolicy.attempts(5));
 
         assertThat(count("PENDING")).isEqualTo(1);
         assertThat(delaySeconds()).isBetween(25L, 35L);
@@ -99,7 +99,7 @@ class SyncJobQueueTest extends IntegrationTestBase {
 
         jdbc.update("UPDATE sync_job SET run_after = now()");
         ClaimedJob second = queue.claimNext("w", LOCK).orElseThrow();
-        queue.fail(second, "boom", 5);
+        queue.fail(second, "boom", RetryPolicy.attempts(5));
 
         assertThat(delaySeconds()).isBetween(55L, 65L);
     }
@@ -109,7 +109,7 @@ class SyncJobQueueTest extends IntegrationTestBase {
         queue.enqueue(SyncJobType.LIBRARY_SYNC, 1, 5);
         ClaimedJob job = queue.claimNext("w", LOCK).orElseThrow();
 
-        queue.fail(job, "boom", 1);
+        queue.fail(job, "boom", RetryPolicy.attempts(1));
 
         assertThat(count("FAILED")).isEqualTo(1);
         assertThat(queue.claimNext("w", LOCK)).isEmpty();

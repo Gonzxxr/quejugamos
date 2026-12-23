@@ -23,7 +23,6 @@ public class SyncJobQueue {
     public static final int PRIORITY_CATALOG_SWEEP = 6;
 
     private static final long BACKOFF_BASE_SECONDS = 30;
-    private static final long BACKOFF_MAX_SECONDS = 6 * 3600;
 
     private final JdbcClient jdbc;
 
@@ -89,12 +88,12 @@ public class SyncJobQueue {
 
     /** Falla con reintento: vuelve a PENDING con espera exponencial, o queda FAILED si se agotaron los intentos. */
     @Transactional
-    public void fail(ClaimedJob job, String error, int maxAttempts) {
-        if (job.attempts() >= maxAttempts) {
+    public void fail(ClaimedJob job, String error, RetryPolicy retry) {
+        if (job.attempts() >= retry.maxAttempts()) {
             failPermanently(job.id(), error);
             return;
         }
-        long delay = Math.min(BACKOFF_BASE_SECONDS * (1L << Math.min(job.attempts() - 1, 20)), BACKOFF_MAX_SECONDS);
+        long delay = Math.min(BACKOFF_BASE_SECONDS * (1L << Math.min(job.attempts() - 1, 20)), retry.maxDelay().toSeconds());
         jdbc.sql("""
                 UPDATE sync_job SET status = 'PENDING', locked_by = NULL, locked_until = NULL,
                     run_after = now() + make_interval(secs => :delay), last_error = :error, updated_at = now()

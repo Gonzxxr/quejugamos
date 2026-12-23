@@ -15,20 +15,26 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.UnknownContentTypeException;
 import org.springframework.web.util.UriBuilder;
 
 /**
  * Popularidad, resenas y tags de la comunidad desde SteamSpy.
  *
  * <p>Formas que hay que tolerar: un juego que no conoce viene con {@code name: null} y {@code tags: []}
- * (lista vacia en vez de objeto); los duenos son un rango de texto ("5,000,000 .. 10,000,000").
+ * (lista vacia en vez de objeto); los duenos son un rango de texto ("5,000,000 .. 10,000,000"); y con su
+ * base saturada contesta 200 con un texto ("Connection failed: Too many connections") en vez de JSON.
  */
 @Component
 public class SteamSpySource implements PopularitySource {
 
     /** Tags que se guardan por juego: los mas votados, los de abajo son ruido. */
     static final int MAX_TAGS = 20;
+
+    /** Lo que se guarda de una respuesta que no es JSON: alcanza para saber que paso. */
+    private static final int MAX_ERROR_CHARS = 200;
 
     private final RestClient client;
 
@@ -92,7 +98,16 @@ public class SteamSpySource implements PopularitySource {
             throw new ExternalApiException("SteamSpy respondio HTTP " + status, status == 429 || status >= 500);
         } catch (ResourceAccessException e) {
             throw new ExternalApiException("No se pudo conectar con SteamSpy", true);
+        } catch (UnknownContentTypeException e) {
+            throw new ExternalApiException("SteamSpy no respondio JSON: " + shorten(e.getResponseBodyAsString()), true);
+        } catch (RestClientException e) {
+            throw new ExternalApiException("No se pudo leer la respuesta de SteamSpy", true, e);
         }
+    }
+
+    private static String shorten(String body) {
+        String text = body.strip();
+        return text.length() <= MAX_ERROR_CHARS ? text : text.substring(0, MAX_ERROR_CHARS);
     }
 
     /** "5,000,000 .. 10,000,000" a 5000000; algo irreconocible, 0. */
