@@ -1,4 +1,3 @@
-import { LogOut } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { Me } from '@shared/api'
 import { spring } from '../lib/motion'
@@ -18,12 +17,13 @@ interface Props {
   me: Me
   route: Route
   onNavigate: (r: Route) => void
-  onLogout: () => void
+  /** Abre "Tu cuenta" (cerrar sesión, borrar la cuenta). */
+  onAccount: () => void
   /** Versión de la app, para cuando alguien reporte un problema. */
   version?: string
 }
 
-export function Sidebar({ me, route, onNavigate, onLogout, version }: Props) {
+export function Sidebar({ me, route, onNavigate, onAccount, version }: Props) {
   const items = me.admin ? [...ITEMS, { route: 'metrics' as Route, label: 'Métricas' }] : ITEMS
   return (
     <nav className="sidebar" aria-label="Secciones">
@@ -49,14 +49,13 @@ export function Sidebar({ me, route, onNavigate, onLogout, version }: Props) {
         })}
       </ul>
       <div className="sidebar-user">
-        <Avatar name={me.displayName} url={me.avatarUrl} size={38} />
+        <button type="button" className="sidebar-account" onClick={onAccount} aria-label="Tu cuenta" title={`Tu cuenta · ${me.displayName}`}>
+          <Avatar name={me.displayName} url={me.avatarUrl} size={38} />
+        </button>
         <div className="sidebar-user-text">
           <span className="visually-hidden">{me.displayName}</span>
           {version && <span className="t-footnote secondary">v{version}</span>}
         </div>
-        <button type="button" className="icon-btn" onClick={onLogout} aria-label="Cerrar sesión" title={`Cerrar sesión · ${me.displayName}`}>
-          <LogOut size={16} aria-hidden="true" />
-        </button>
       </div>
     </nav>
   )

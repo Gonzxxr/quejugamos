@@ -7,6 +7,7 @@ const api: QueJugamosApi = {
   login: () => ipcRenderer.invoke(Channels.login),
   cancelLogin: () => ipcRenderer.invoke(Channels.cancelLogin),
   logout: () => ipcRenderer.invoke(Channels.logout),
+  deleteAccount: () => ipcRenderer.invoke(Channels.deleteAccount),
   sessionPersists: () => ipcRenderer.invoke(Channels.sessionPersists),
   library: () => ipcRenderer.invoke(Channels.library),
   syncLibrary: () => ipcRenderer.invoke(Channels.syncLibrary),

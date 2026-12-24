@@ -97,6 +97,7 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     login: vi.fn().mockResolvedValue(ok(ME)),
     cancelLogin: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
+    deleteAccount: vi.fn().mockResolvedValue(ok(undefined)),
     sessionPersists: vi.fn().mockResolvedValue(true),
     library: vi.fn().mockResolvedValue(ok([])),
     syncLibrary: vi.fn().mockResolvedValue(ok({ status: 'QUEUED' })),

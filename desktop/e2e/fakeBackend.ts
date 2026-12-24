@@ -91,6 +91,7 @@ export async function startFakeBackend(
       req.on('data', (c) => (text += c))
       req.on('end', () => resolve(text ? JSON.parse(text) : {}))
     })
+    if (url.pathname === '/api/v1/me' && req.method === 'DELETE') return send(204)
     const roomPath = url.pathname.match(/^\/api\/v1\/rooms\/(\d+)(\/.*)?$/)
     if (url.pathname === '/api/v1/me/hardware') {
       if (req.method === 'GET') return pc ? send(200, pc) : send(204)

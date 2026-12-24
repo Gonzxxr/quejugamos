@@ -1837,3 +1837,64 @@
 .metric-footnote {
   margin: var(--s-3) 0 0;
 }
+
+/* ---------- Tu cuenta (D-46) ---------- */
+.sidebar-account {
+  border-radius: var(--r-pill);
+  transition: transform var(--t-fast) var(--ease-spring);
+}
+.sidebar-account:hover {
+  transform: scale(1.06);
+}
+.sidebar-account:focus-visible {
+  border-radius: var(--r-pill);
+}
+.account-step,
+.account-delete {
+  width: 100%;
+}
+.account-who {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+}
+.account-who > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-8);
+}
+.account-lost {
+  display: grid;
+  gap: var(--s-2);
+  margin: var(--s-5) 0 var(--s-4);
+  padding-left: var(--s-5);
+}
+.account-lost li::marker {
+  color: var(--red);
+}
+.account-confirm {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-6);
+}
+.account-input {
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--s-4);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  outline: none;
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+.account-input:focus {
+  border-color: var(--label-2);
+}

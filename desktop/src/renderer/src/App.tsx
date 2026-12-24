@@ -2,6 +2,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ApiError, IncomingInvite, Invite, Me, PcHardware, Room } from '@shared/api'
+import { AccountSheet } from './components/AccountSheet'
 import { Button } from './components/Button'
 import { InviteSheet, type PendingInvite } from './components/InviteSheet'
 import { PcSheet } from './components/PcSheet'
@@ -35,6 +36,7 @@ export function App({ invitePollMs = INVITE_POLL_MS }: { invitePollMs?: number }
   const [route, setRoute] = useState<Route>('for-you')
   const [pc, setPc] = useState<PcHardware | null | undefined>(undefined)
   const [pcSheet, setPcSheet] = useState(false)
+  const [accountSheet, setAccountSheet] = useState(false)
   const updates = useUpdates()
   /** Invitación que llegó por un link y espera respuesta (D-27). */
   const [invite, setInvite] = useState<Invite | null>(null)
@@ -126,18 +128,29 @@ export function App({ invitePollMs = INVITE_POLL_MS }: { invitePollMs?: number }
     setRoute(next)
   }, [])
 
+  const closeAccount = useCallback(() => setAccountSheet(false), [])
   const askForPc = useCallback(() => setPcSheet(true), [])
 
   /** Cualquier pantalla que reciba "sesión vencida" vuelve al login con un aviso. */
   const onApiError = useCallback((error: ApiError) => {
-    if (error.kind === 'unauthenticated') setAuth({ status: 'out', notice: errorMessage(error) })
+    if (error.kind !== 'unauthenticated') return
+    setAccountSheet(false)
+    setAuth({ status: 'out', notice: errorMessage(error) })
+  }, [])
+
+  /** Vuelve al inicio sin rastros de quien estaba: puede entrar otra persona en la misma PC. */
+  const signOut = useCallback(() => {
+    setAccountSheet(false)
+    setJoinedRoom(null)
+    setInvite(null)
+    setRoute('for-you')
+    setAuth({ status: 'out' })
   }, [])
 
   const logout = useCallback(async () => {
     await api().logout()
-    setRoute('for-you')
-    setAuth({ status: 'out' })
-  }, [])
+    signOut()
+  }, [signOut])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -172,7 +185,7 @@ export function App({ invitePollMs = INVITE_POLL_MS }: { invitePollMs?: number }
                 animate={{ opacity: 1, scale: 1 }}
                 transition={spring.smooth}
               >
-                <Sidebar me={auth.me} route={route} onNavigate={navigate} onLogout={() => void logout()} version={updates?.currentVersion} />
+                <Sidebar me={auth.me} route={route} onNavigate={navigate} onAccount={() => setAccountSheet(true)} version={updates?.currentVersion} />
                 <main className="content">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -201,6 +214,16 @@ export function App({ invitePollMs = INVITE_POLL_MS }: { invitePollMs?: number }
               setRoute('group')
             }}
           />
+          {auth.status === 'in' && (
+            <AccountSheet
+              open={accountSheet}
+              me={auth.me}
+              onClose={closeAccount}
+              onLogout={() => void logout()}
+              onDeleted={signOut}
+              onApiError={onApiError}
+            />
+          )}
           <PcSheet
             open={pcSheet && auth.status === 'in'}
             onClose={() => setPcSheet(false)}

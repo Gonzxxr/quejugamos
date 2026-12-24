@@ -42,6 +42,7 @@ describe('App', () => {
     const api = installApi()
     render(<App />)
 
+    await userEvent.click(await screen.findByRole('button', { name: 'Tu cuenta' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
 
     expect(await screen.findByRole('button', { name: 'Entrar con Steam' })).toBeInTheDocument()

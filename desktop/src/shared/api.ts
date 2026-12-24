@@ -285,6 +285,8 @@ export interface QueJugamosApi {
   login(): Promise<Result<Me>>
   cancelLogin(): Promise<void>
   logout(): Promise<void>
+  /** Borra la cuenta y todo lo suyo en el servidor, sin vuelta atrás, y cierra la sesión (D-46). */
+  deleteAccount(): Promise<Result<void>>
   /** Si la sesión se guarda cifrada en disco. Si no, hay que entrar cada vez que se abre la app. */
   sessionPersists(): Promise<boolean>
   library(): Promise<Result<LibraryItem[]>>
@@ -369,6 +371,7 @@ export const Channels = {
   login: 'qj:login',
   cancelLogin: 'qj:cancel-login',
   logout: 'qj:logout',
+  deleteAccount: 'qj:delete-account',
   sessionPersists: 'qj:session-persists',
   library: 'qj:library',
   syncLibrary: 'qj:sync-library',

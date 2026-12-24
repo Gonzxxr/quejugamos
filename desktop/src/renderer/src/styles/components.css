@@ -65,6 +65,14 @@
 .btn-secondary:not(:disabled):hover {
   border-color: var(--label-2);
 }
+/* Peligro: lo que no tiene vuelta atrás */
+.btn-danger {
+  background: var(--red);
+  color: var(--on-accent);
+}
+.btn-danger:not(:disabled):hover {
+  background: color-mix(in srgb, var(--red) 88%, #fff);
+}
 /* Simple: texto */
 .btn-plain {
   color: var(--label-2);

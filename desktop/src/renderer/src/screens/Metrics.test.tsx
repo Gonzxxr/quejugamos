@@ -131,10 +131,10 @@ describe('Ver en Steam', () => {
 
 describe('Barra lateral', () => {
   it('"Métricas" aparece solo para administradores', () => {
-    const { rerender } = render(<Sidebar me={ME} route="for-you" onNavigate={vi.fn()} onLogout={vi.fn()} />)
+    const { rerender } = render(<Sidebar me={ME} route="for-you" onNavigate={vi.fn()} onAccount={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'Métricas' })).not.toBeInTheDocument()
 
-    rerender(<Sidebar me={{ ...ME, admin: true }} route="for-you" onNavigate={vi.fn()} onLogout={vi.fn()} />)
+    rerender(<Sidebar me={{ ...ME, admin: true }} route="for-you" onNavigate={vi.fn()} onAccount={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Métricas' })).toBeInTheDocument()
   })
 })

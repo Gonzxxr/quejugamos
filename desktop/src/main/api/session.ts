@@ -131,7 +131,8 @@ export class Session {
     this.refresh = t.refreshToken
   }
 
-  private async forget() {
+  /** Borra la sesión de esta PC, sin avisarle al backend. */
+  async forget(): Promise<void> {
     this.access = null
     this.refresh = null
     await this.store.clear()

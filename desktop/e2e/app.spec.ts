@@ -51,10 +51,33 @@ test('entrar, ver recomendaciones, filtrar, abrir el detalle, la biblioteca y sa
   await expect(win.getByRole('button', { name: 'Sincronizando…' })).toBeDisabled()
 
   // Salir.
+  await win.getByRole('button', { name: 'Tu cuenta' }).click()
   await win.getByRole('button', { name: 'Cerrar sesión' }).click()
   await expect(win.getByRole('button', { name: 'Entrar con Steam' })).toBeVisible()
   expect(backend.calls).toContain('POST /api/v1/auth/logout')
 
+  await app.close()
+})
+
+test('borrar la cuenta: hay que escribir la palabra, y vuelve al inicio sin sesión guardada', async () => {
+  const app = await launchApp(backend.url)
+  const win = await app.firstWindow()
+  await win.getByRole('button', { name: 'Entrar con Steam' }).click()
+  await win.getByRole('button', { name: 'Tu cuenta' }).click()
+  await win.getByRole('button', { name: 'Borrar mi cuenta' }).click()
+
+  const remove = win.getByRole('button', { name: 'Borrar para siempre' })
+  await expect(remove).toBeDisabled()
+  await win.getByRole('textbox').fill('borrar')
+  expect(backend.calls).not.toContain('DELETE /api/v1/me')
+  await remove.click()
+
+  await expect(win.getByRole('button', { name: 'Entrar con Steam' })).toBeVisible()
+  await expect(win.getByText('Borramos tu cuenta y tus datos.')).toBeVisible()
+  expect(backend.calls).toContain('DELETE /api/v1/me')
+
+  await win.reload()
+  await expect(win.getByRole('button', { name: 'Entrar con Steam' })).toBeVisible()
   await app.close()
 })
 
@@ -78,9 +101,10 @@ test('la ventana no tiene acceso a Node ni a los tokens', async () => {
   // D-27 sumó copyInviteLink, pendingInvite, dismissInvite y onInvite: el link lo arma el proceso principal y el que
   // llega de afuera se valida ahí; la ventana solo recibe un código y un número ya revisados. El paso 2 sumó
   // invitables, inviteToRoom, myInvites, acceptInvite y declineInvite: solo ids enteros positivos.
+  // D-46 sumó deleteAccount: sin parámetros, siempre borra la cuenta de la sesión abierta.
   expect(exposed.apiKeys).toEqual([
     'acceptInvite', 'adminMetrics', 'answerFeedback', 'cancelLogin', 'chooseGame', 'copyInviteLink', 'copyRoomCode',
-    'createRoom', 'declineInvite', 'dismissInvite', 'forgetHardware', 'gpuCatalog', 'installUpdate', 'invitables',
+    'createRoom', 'declineInvite', 'deleteAccount', 'dismissInvite', 'forgetHardware', 'gpuCatalog', 'installUpdate', 'invitables',
     'inviteToRoom', 'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem', 'login', 'logout',
     'myHardware', 'myInvites', 'myRooms', 'onInvite', 'onUpdateStatus', 'openGame', 'pendingFeedback', 'pendingInvite',
     'recommendations',

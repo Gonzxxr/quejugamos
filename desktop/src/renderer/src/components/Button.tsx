@@ -2,7 +2,7 @@ import { motion, type HTMLMotionProps } from 'motion/react'
 import type { ReactNode } from 'react'
 import { spring } from '../lib/motion'
 
-type Variant = 'primary' | 'secondary' | 'plain' | 'light'
+type Variant = 'primary' | 'secondary' | 'plain' | 'light' | 'danger'
 
 interface Props extends Omit<HTMLMotionProps<'button'>, 'children'> {
   variant?: Variant

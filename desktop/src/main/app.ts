@@ -110,6 +110,13 @@ export class AppService implements MainApi {
     await this.http.logout()
   }
 
+  deleteAccount = async (): Promise<Result<void>> => {
+    const r = await this.http.request<void>('DELETE', '/api/v1/me')
+    // Solo si se borró: con un error, la sesión sigue para poder reintentar.
+    if (r.ok) await this.http.forget()
+    return r
+  }
+
   sessionPersists = async (): Promise<boolean> => this.persists()
 
   library = (): Promise<Result<LibraryItem[]>> => this.http.get<LibraryItem[]>('/api/v1/me/library')
