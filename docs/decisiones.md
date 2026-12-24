@@ -443,3 +443,22 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Límite de intentos:** alcanza el general por IP (D-35); la segunda vez ya no hay cuenta.
 - **Backups:** siguen teniendo los datos hasta 14 días. Está dicho en la política.
 - **El test que importa recorre todas las tablas del esquema** buscando a la persona borrada, así una tabla nueva que se olvide de borrar lo hace fallar.
+
+## D-47: Los filtros son de la sala
+- **Fecha:** 24 dic 2026 · **Estado:** vigente
+- **Antes:** cada uno tenía sus filtros y no sabía con cuáles había pedido el otro.
+- **Ahora:** `PUT /api/v1/rooms/{id}/filters` los guarda en la sala (V19: JSON, número de versión y quién los cambió) y viajan en la consulta de cada 3 segundos (D-15). La app muestra "Juan eligió Roguelike". Si dos cambian a la vez, queda el último.
+- **Mi cambio se ve al instante** y se manda a los 350 ms, junto con los toques que sigan. Mientras tengo algo sin mandar, lo que llega no lo pisa; la versión evita que una respuesta vieja lo vuelva atrás.
+- **"Recomendar" manda los filtros que se ven en pantalla**, después de guardarlos, en vez de leer los de la sala: si otro los cambió hace un segundo, el resultado corresponde a lo que la persona estaba viendo. Además las apps viejas, que no conocen los compartidos, siguen andando.
+- **Límite:** quien tenga una versión anterior a la 0.8.0 no ve ni comparte los filtros.
+
+## D-48: La primera biblioteca, primero y con explicación
+- **Fecha:** 24 dic 2026 · **Estado:** vigente
+- **Problema:** 3 de las 11 cuentas de producción tienen el perfil de Steam privado y nunca cargaron un juego. La app lo decía solo en "Juegos"; en "Vos" mostraba recomendaciones genéricas sin explicar nada.
+- **Guía de perfil privado:** pasos con una demostración animada de qué tocar, un botón que abre la página de privacidad de Steam y detección automática: al abrir la app, al volver a la ventana y cada 20 segundos durante 10 minutos. La espera entre intentos con perfil privado baja de 60 a 15 segundos.
+- **La primera vez se espera la biblioteca** en vez de mostrar juegos genéricos y cambiarlos a los segundos. Con más de 30 personas adelante se recomienda igual y se dice el lugar en la fila (`GET /me/library/sync`). El tiempo es aproximado: Steam deja una biblioteca por segundo.
+- **Perfil y amigos pasan a ser trabajos aparte** (`PROFILE_SYNC`, `FRIENDS_SYNC`, prioridad 2). Usaban el mismo cupo de Steam dentro de la sincronización: cada alta gastaba tres pedidos y las bibliotecas salían tres veces más lento con gente esperando. Además ahora se reintentan; antes, si fallaban, quedaban para la próxima sincronización.
+- **Pedir algo que ya estaba en la cola le sube la prioridad:** quien toca "Sincronizar" ya no espera detrás de su propio refresco de fondo.
+- **Errores encontrados al probarlo:** sin llavero del sistema, volver a pedir los datos de la sesión la cerraba; y elegir los 20 estilos a la vez daba error, porque el servidor aceptaba 19.
+- **Nombres de las opciones:** confirmados por Gonza en su cuenta (Editar perfil → Configuración de privacidad); la demostración los muestra también en inglés. La lista de amigos se pide además para "Gente para invitar" (D-27), pero no hace falta para seguir.
+- **Sin verificar:** la detección con una cuenta privada real.

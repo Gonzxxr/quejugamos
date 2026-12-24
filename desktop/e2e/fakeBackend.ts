@@ -24,6 +24,18 @@ export async function startFakeBackend(
   let room: null | { id: number; code: string; ownerId: number; expiresAt: string; members: (typeof ME)[]; polls: number } = null
   let latest: null | { result: { id: number; items: { gameId: number; name: string }[] }; requestedBy: string; createdAt: string; chosen: Chosen | null } = null
   let nextRecId = 100
+  // --- Filtros de la sala (D-47) y perfil de Steam (D-48) ---
+  let filters: null | { version: number; changedById: number; changedBy: string; values: Record<string, unknown> } = null
+  const changeFilters = (who: { userId: number; displayName: string }, values: Record<string, unknown>) => {
+    filters = {
+      version: (filters?.version ?? 0) + 1, changedById: who.userId, changedBy: who.displayName,
+      values: { mode: 'ANY', freeOnly: false, maxPriceArs: null, runsOnly: false, styles: [], ownership: 'NEW', ...values }
+    }
+  }
+  let steamPrivate = false
+  let seenPrivate = false
+  /** Cuántas bibliotecas van antes que la mía; null = ya está. */
+  let queueAhead: number | null = null
   const openedGames: number[] = []
   /** Los cuerpos con los que la app pidió entrar a una sala (D-27: el código y quien compartió el link). */
   const joinBodies: Record<string, unknown>[] = []
@@ -49,7 +61,7 @@ export async function startFakeBackend(
       reasons: pc && i === 1 ? [...it.reasons, 'Tu PC no llega: pide RTX 3070 y tenés RX 6600'] : it.reasons
     }))
   const roomView = () => room && {
-    id: room.id, code: room.code, ownerId: room.ownerId, expiresAt: room.expiresAt, members: room.members,
+    id: room.id, code: room.code, ownerId: room.ownerId, expiresAt: room.expiresAt, members: room.members, filters,
     latest: latest && { id: latest.result.id, requestedBy: latest.requestedBy, createdAt: latest.createdAt, chosen: latest.chosen }
   }
   /** Lo que devolveria el backend para la sala: los juegos con el puntaje de cada integrante. */
@@ -195,6 +207,10 @@ export async function startFakeBackend(
         invitesSent.push({ roomId: room.id, userId: Number(body['userId']) })
         return send(204)
       }
+      if (rest === '/filters' && req.method === 'PUT') {
+        changeFilters(ME, body)
+        return send(200, roomView())
+      }
       if (rest === '/leave') {
         room = null
         return send(204)
@@ -215,11 +231,20 @@ export async function startFakeBackend(
       return send(404)
     }
     switch (url.pathname) {
-      case '/api/v1/me':
-        return send(200, { admin: true, ...load('me') })
+      case '/api/v1/me': {
+        const data = { admin: true, ...load('me') }
+        if (seenPrivate) data.accounts = [{ ...data.accounts[0], profileVisibility: 'PRIVATE', syncStatus: 'PRIVATE_PROFILE', lastSyncedAt: null }]
+        if (queueAhead !== null) data.accounts = [{ ...data.accounts[0], profileVisibility: 'UNKNOWN', syncStatus: 'PENDING', lastSyncedAt: null }]
+        return send(200, data)
+      }
       case '/api/v1/me/library':
         return send(200, load('library'))
       case '/api/v1/me/library/sync':
+        if (req.method === 'GET') return send(200, queueAhead === null ? { state: 'IDLE', ahead: 0 } : { state: 'QUEUED', ahead: queueAhead })
+        if (seenPrivate) {
+          seenPrivate = steamPrivate
+          return send(202, { status: 'QUEUED', nextSyncAt: null })
+        }
         return ++syncs === 1
           ? send(202, { status: 'QUEUED', nextSyncAt: null })
           : send(429, { status: 'COOLDOWN' }, { 'Retry-After': '14400' })
@@ -254,6 +279,18 @@ export async function startFakeBackend(
     /** Para las pruebas: que la próxima vez que se abra la app haya una pregunta de "¿Les gustó?". */
     askFeedback(question: 'LIKED' | 'WHY_NOT', gameId = 10, gameName = 'Brotato') {
       pendingFeedback = { gameId, gameName, coverUrl: null, question, minutesPlayed: question === 'LIKED' ? 185 : 0 }
+    },
+    /** Para las pruebas: el amigo toca un filtro de la sala desde su app. */
+    friendFilters: (values: Record<string, unknown>) => changeFilters(FRIEND, values),
+    roomFilters: () => filters?.values,
+    /** Para las pruebas: el perfil de Steam, privado o público (la app se entera al volver a sincronizar). */
+    steamProfile(isPrivate: boolean) {
+      steamPrivate = isPrivate
+      if (isPrivate) seenPrivate = true
+    },
+    /** Para las pruebas: la primera biblioteca todavía no llegó (número en la fila), o ya está (null). */
+    waitingLibrary(ahead: number | null) {
+      queueAhead = ahead
     },
     /** Para las pruebas: simular que el amigo elige un juego desde su app. */
     friendChooses(gameId: number) {

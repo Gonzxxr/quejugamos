@@ -1898,3 +1898,184 @@
 .account-input:focus {
   border-color: var(--label-2);
 }
+
+/* ---------- Traer la biblioteca: espera y perfil privado (D-48) ---------- */
+.setup {
+  margin-bottom: var(--s-8);
+  padding: var(--s-8);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--r-xl);
+  background: var(--bg-elevated);
+}
+.setup-waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--s-10);
+}
+.setup-deck {
+  position: relative;
+  flex: none;
+  width: 124px;
+  height: 104px;
+}
+.setup-tile {
+  position: absolute;
+  top: 8px;
+  left: 30px;
+  width: 64px;
+  height: 88px;
+  border: 2px solid var(--bg-elevated);
+  border-radius: var(--r-md);
+  background: var(--lime);
+}
+.setup-tile.is-1 {
+  background: var(--label);
+}
+.setup-tile.is-2 {
+  background: var(--fill-1);
+}
+.setup-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: center;
+  gap: var(--s-10);
+}
+.setup-steps {
+  display: grid;
+  gap: var(--s-3);
+  margin: var(--s-5) 0 var(--s-4);
+  padding: 0;
+  list-style: none;
+}
+.setup-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.setup-step-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  font-family: var(--display);
+  font-weight: 800;
+  transition:
+    background-color var(--t-base) var(--ease-out),
+    color var(--t-base) var(--ease-out);
+}
+.setup-steps .is-active .setup-step-n {
+  background: var(--lime);
+  color: var(--on-accent);
+}
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+.setup-status {
+  min-height: 1.5em;
+  margin-top: var(--s-3);
+}
+.setup-demo {
+  position: relative;
+  height: 262px;
+  overflow: hidden;
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.setup-demo-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 var(--s-4);
+  border-bottom: 1.5px solid var(--hairline);
+  color: var(--label-2);
+  font-size: 12px;
+}
+.setup-demo-bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill-1);
+}
+.setup-demo-bar span {
+  margin-left: var(--s-2);
+}
+.setup-demo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  margin: 0 var(--s-4);
+  border-bottom: 1.5px solid var(--hairline);
+}
+
+.setup-demo-row small {
+  display: block;
+  color: var(--label-2);
+  font-size: 11px;
+}
+.setup-demo-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: var(--fill-2);
+  color: var(--label-2);
+  font-weight: 600;
+}
+.setup-demo-value.is-open {
+  background: var(--lime);
+  color: var(--on-accent);
+}
+.setup-demo-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--label);
+}
+.setup-demo-cursor svg {
+  fill: var(--bg);
+}
+.setup-demo-ok {
+  position: absolute;
+  right: 0;
+  bottom: 18px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  color: var(--lime);
+}
+@media (max-width: 1020px) {
+  .setup-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-demo {
+    display: none;
+  }
+}
+.toast.is-success svg {
+  color: var(--lime);
+}
+
+/* Quién cambió los filtros de la sala (D-47) */
+.filters-note {
+  min-height: 1.5em;
+  margin: calc(-1 * var(--s-2)) 0 var(--s-3);
+  color: var(--label-2);
+}
+.filters-note span {
+  display: inline-block;
+}
+.filters-note strong {
+  color: var(--label);
+}

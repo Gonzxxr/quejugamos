@@ -206,3 +206,33 @@ describe('link de invitación', () => {
     expect(await s.pendingInvite()).toBeNull()
   })
 })
+
+describe('sesión y Steam en AppService', () => {
+  it('volver a pedir mis datos no cierra la sesión en una PC sin llavero', async () => {
+    backend = await fakeBackend((_req, res) => json(res, 200, { id: 5 }))
+    const session = new Session(backend.url, new TokenStore(memoryBox('basic_text', false), tempFile()))
+    await session.adopt({ accessToken: 'a', refreshToken: 'r', expiresInSeconds: 900 })
+    const s = new AppService(session, { apiUrl: backend.url, openExternal: async () => {} }, () => false)
+
+    expect(await s.session()).toEqual({ ok: true, data: { id: 5 } })
+    expect(await s.session()).toEqual({ ok: true, data: { id: 5 } })
+    expect(backend.requests.map((r) => r.path)).toEqual(['/api/v1/me', '/api/v1/me'])
+  })
+
+  it('los filtros de la sala van por PUT, validados', async () => {
+    const s = await service()
+    await s.setRoomFilters(7, { mode: 'COOP', freeOnly: true, maxPriceArs: null, styles: ['x;DROP', 'ROGUELIKE'] })
+    expect(backend.requests.at(-1)).toMatchObject({
+      method: 'PUT', path: '/api/v1/rooms/7/filters', body: { mode: 'COOP', freeOnly: true, styles: ['ROGUELIKE'] }
+    })
+    expect((await s.setRoomFilters(-1, { mode: 'ANY', freeOnly: false, maxPriceArs: null })).ok).toBe(false)
+  })
+
+  it('la privacidad de Steam abre siempre la misma dirección', async () => {
+    const opened: string[] = []
+    const s = new AppService(new Session('http://127.0.0.1:9', new TokenStore(memoryBox(), tempFile())),
+      { apiUrl: 'http://127.0.0.1:9', openExternal: async (u) => void opened.push(u) }, () => true)
+    await s.openSteamPrivacy()
+    expect(opened).toEqual(['https://steamcommunity.com/my/edit/settings'])
+  })
+})

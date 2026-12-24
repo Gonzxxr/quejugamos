@@ -19,12 +19,16 @@ import type {
   MetricsReport,
   StyleOption,
   Room,
+  SyncProgress,
   SyncState,
   UpdateState
 } from '../shared/api'
 import type { Session } from './api/session'
 import { loginWithSteam, type LoginDeps } from './auth/login'
 import type { Invites } from './invites'
+
+/** Steam lleva sola a la cuenta de quien tenga la sesión abierta en el navegador. */
+export const STEAM_PRIVACY_URL = 'https://steamcommunity.com/my/edit/settings'
 
 /**
  * Implementación de `window.api` en el proceso principal, sin depender de Electron (se prueba con un backend falso).
@@ -81,6 +85,8 @@ export class AppService implements MainApi {
   installUpdate = async (): Promise<void> => this.updates.install()
 
   session = async (): Promise<Result<Me | null>> => {
+    // Con la sesión abierta no se vuelve a leer del disco: sin llavero ahí no hay nada, y se perdería.
+    if (this.http.loggedIn) return this.me()
     const restored = await this.http.restore()
     if (restored === 'none') return { ok: true, data: null }
     if (restored === 'offline') return { ok: false, error: { kind: 'offline' } }
@@ -122,6 +128,15 @@ export class AppService implements MainApi {
   library = (): Promise<Result<LibraryItem[]>> => this.http.get<LibraryItem[]>('/api/v1/me/library')
 
   syncLibrary = (): Promise<Result<SyncState>> => this.http.post<SyncState>('/api/v1/me/library/sync')
+
+  syncProgress = (): Promise<Result<SyncProgress>> => this.http.get<SyncProgress>('/api/v1/me/library/sync')
+
+  openSteamPrivacy = async (): Promise<void> => this.loginDeps.openExternal(STEAM_PRIVACY_URL)
+
+  setRoomFilters = async (roomId: number, filters: RecommendationFilters): Promise<Result<Room>> =>
+    isId(roomId)
+      ? this.http.request<Room>('PUT', `/api/v1/rooms/${roomId}/filters`, recommendationBody(filters))
+      : invalid('Sala inválida')
 
   recommendations = (filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>> => {
     const query = recommendationQuery(filters, limit)

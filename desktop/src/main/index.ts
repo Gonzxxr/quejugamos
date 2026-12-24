@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, clipboard, ipcMain, safeStorage, session as electronSession, shell } from 'electron'
 import { Channels, Events, type MainApi } from '../shared/api'
 import { Session } from './api/session'
-import { AppService } from './app'
+import { AppService, STEAM_PRIVACY_URL } from './app'
 import { TokenStore } from './auth/tokenStore'
 import { apiUrl } from './config'
 import { INVITE_PROTOCOL, Invites } from './invites'
@@ -116,8 +116,9 @@ async function openSteamStore(appId: string) {
   }
 }
 
-/** Solo se abren en el navegador las URLs que arma la app (el login), nunca algo que venga de la ventana. */
+/** Solo se abren en el navegador el login y la privacidad de Steam, que arma la app; nunca algo que venga de la ventana. */
 async function openInBrowser(url: string) {
+  if (url === STEAM_PRIVACY_URL) return shell.openExternal(url)
   const u = new URL(url)
   if (u.origin !== new URL(apiUrl).origin) throw new Error('URL no permitida')
   await shell.openExternal(u.toString())

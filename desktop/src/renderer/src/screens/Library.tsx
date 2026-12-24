@@ -1,10 +1,11 @@
 import { motion } from 'motion/react'
-import { EyeOff, Inbox, RefreshCw, WifiOff } from 'lucide-react'
+import { Inbox, RefreshCw, WifiOff } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LibraryItem } from '@shared/api'
 import { Button } from '../components/Button'
 import { Cover } from '../components/Cover'
 import { PageHeader } from '../components/PageHeader'
+import { SteamSetup, steamAccount } from '../components/SteamSetup'
 import { useToast } from '../components/Toast'
 import { api, errorMessage } from '../lib/api'
 import { formatCount, formatPlaytime, formatWait } from '../lib/format'
@@ -20,7 +21,10 @@ const REFRESH_AFTER_SYNC_MS = [4_000, 10_000, 20_000]
 export function Library() {
   const { me, refreshMe } = useSession()
   const toast = useToast()
-  const { state, reload } = useResource(() => api().library())
+  const steam = steamAccount(me)
+  /** Si es privado o todavía no llegó, lo explica SteamSetup. */
+  const synced = steam?.profileVisibility === 'PUBLIC'
+  const { state, reload } = useResource(() => api().library(), [steam?.lastSyncedAt])
   const [sync, setSync] = useState<Sync>({ kind: 'idle' })
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
@@ -29,7 +33,6 @@ export function Library() {
   const games = state.status === 'ready' ? state.data : []
   const recent = useMemo(() => games.filter((g) => g.playtime2WeeksMinutes > 0).slice(0, 4), [games])
   const totalMinutes = useMemo(() => games.reduce((m, g) => m + g.playtimeMinutes, 0), [games])
-  const isPrivate = me?.accounts.some((a) => a.provider === 'STEAM' && a.profileVisibility === 'PRIVATE') ?? false
 
   async function requestSync() {
     setSync({ kind: 'requesting' })
@@ -71,6 +74,7 @@ export function Library() {
       />
 
       <div className="page-body">
+        <SteamSetup />
         {state.status === 'loading' && <GridSkeleton />}
 
         {state.status === 'error' && state.error.kind !== 'unauthenticated' && (
@@ -82,30 +86,16 @@ export function Library() {
           </div>
         )}
 
-        {state.status === 'ready' && games.length === 0 && (
+        {state.status === 'ready' && games.length === 0 && synced && (
           <div className="notice glass">
-            <span className="notice-icon">{isPrivate ? <EyeOff size={26} aria-hidden="true" /> : <Inbox size={26} aria-hidden="true" />}</span>
-            <h2 className="t-title-3">{isPrivate ? 'Tu perfil de Steam es privado' : 'Todavía no hay juegos'}</h2>
-            <p className="secondary t-callout">
-              {isPrivate
-                ? 'En Steam, andá a Perfil → Editar perfil → Privacidad y poné "Detalles del juego" en Público. Después sincronizá.'
-                : 'Sincronizá para traer tu biblioteca de Steam. Tarda unos segundos.'}
-            </p>
+            <span className="notice-icon"><Inbox size={26} aria-hidden="true" /></span>
+            <h2 className="t-title-3">Todavía no hay juegos</h2>
+            <p className="secondary t-callout">Sincronizá para traer tu biblioteca de Steam. Tarda unos segundos.</p>
           </div>
         )}
 
         {state.status === 'ready' && games.length > 0 && (
           <>
-            {isPrivate && (
-              <div className="notice glass" role="status">
-                <span className="notice-icon"><EyeOff size={26} aria-hidden="true" /></span>
-                <h2 className="t-title-3">Tu perfil de Steam es privado</h2>
-                <p className="secondary t-callout">
-                  Esto es lo último que pudimos ver. Para actualizarlo, en Steam andá a Perfil → Editar perfil → Privacidad
-                  y poné "Detalles del juego" en Público. Después sincronizá.
-                </p>
-              </div>
-            )}
             {recent.length > 0 && (
               <section className="shelf" aria-labelledby="recent-title">
                 <h2 id="recent-title" className="t-title-2 shelf-title">Jugado hace poco</h2>

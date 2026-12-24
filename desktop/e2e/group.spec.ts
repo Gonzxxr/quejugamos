@@ -70,3 +70,22 @@ test('un código que no existe se avisa en la misma pantalla', async () => {
   await expect(win.getByRole('alert')).toContainText('No encontramos esa sala')
   await app.close()
 })
+
+test('los filtros son de la sala: el mío le llega y el suyo aparece solo', async () => {
+  const app = await launchApp(backend.url)
+  const win = await app.firstWindow()
+  await win.getByRole('button', { name: 'Entrar con Steam' }).click()
+  await win.getByRole('button', { name: 'Grupo' }).click()
+  await win.getByRole('button', { name: 'Crear sala' }).click()
+  await expect(win.getByRole('list', { name: 'Integrantes' })).toContainText('Juan', { timeout: 10_000 })
+
+  await win.getByRole('radio', { name: 'Cooperativo' }).click()
+  await expect.poll(() => backend.roomFilters()?.['mode']).toBe('COOP')
+
+  backend.friendFilters({ mode: 'COOP', styles: ['ROGUELIKE'] })
+
+  await expect(win.getByText('Juan eligió Roguelike')).toBeVisible({ timeout: 10_000 })
+  await expect(win.getByRole('button', { name: 'Roguelike' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(win.getByRole('radio', { name: 'Cooperativo' })).toBeChecked()
+  await app.close()
+})

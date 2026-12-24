@@ -114,7 +114,7 @@ function DeleteStep({ onBack, onBusy, onDeleted, onApiError }: DeleteProps) {
     setBusy(false)
     onBusy(false)
     if (r.ok) {
-      toast('Borramos tu cuenta y tus datos.')
+      toast('Borramos tu cuenta y tus datos.', 'success')
       return onDeleted()
     }
     onApiError(r.error)

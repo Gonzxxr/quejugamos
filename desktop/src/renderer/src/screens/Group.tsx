@@ -9,7 +9,7 @@ import { PageHeader } from '../components/PageHeader'
 import { RecFilters } from '../components/recs/RecFilters'
 import { OpenInSteam } from '../components/recs/OpenInSteam'
 import { CardsSkeleton, RecResults } from '../components/recs/RecResults'
-import { BATCH, DEFAULT_FILTERS, FIRST_BATCH, MAX_LIMIT, toRequest, type FilterState } from '../components/recs/filters'
+import { BATCH, FIRST_BATCH, MAX_LIMIT, toRequest } from '../components/recs/filters'
 import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
 import { api, errorMessage } from '../lib/api'
@@ -17,6 +17,7 @@ import { formatWait } from '../lib/format'
 import { spring, stagger } from '../lib/motion'
 import { useSession } from '../lib/session'
 import { usePolling } from '../lib/usePolling'
+import { useRoomFilters } from '../lib/useRoomFilters'
 
 /** Cada cuánto se consulta la sala (integrantes, última recomendación, elegido). Ver D-15. */
 export const ROOM_POLL_MS = 3000
@@ -216,7 +217,6 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
   const { me, onApiError } = useSession()
   const toast = useToast()
   const [room, setRoom] = useState<Room>(initial)
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS)
   const [result, setResult] = useState<RecommendationResult | null>(null)
   const [asking, setAsking] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -252,10 +252,13 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
     void syncLatest(initial)
   }, [initial, syncLatest])
 
+  const shared = useRoomFilters(initial, me?.id, handleRoomError)
+
   usePolling(async () => {
     const r = await api().room(room.id)
     if (r.ok) {
       setRoom(r.data)
+      shared.receive(r.data.filters)
       await syncLatest(r.data)
     } else if (r.error.kind !== 'offline') {
       handleRoomError(r.error)
@@ -264,7 +267,8 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
 
 
   async function ask(nextLimit: number) {
-    const r = await api().roomRecommendations(room.id, toRequest(filters), nextLimit)
+    await shared.flush()
+    const r = await api().roomRecommendations(room.id, toRequest(shared.filters), nextLimit)
     if (r.ok) {
       limit.current = nextLimit
       loadedId.current = r.data.id
@@ -355,7 +359,22 @@ function RoomScreen({ initial, pollMs, onLeft }: { initial: Room; pollMs: number
         </section>
 
         <div className="room-ask">
-          <RecFilters value={filters} onChange={setFilters} group runsOnlyLabel="Solo lo que corre en todas las PCs" />
+          <RecFilters value={shared.filters} onChange={shared.change} group runsOnlyLabel="Solo lo que corre en todas las PCs" />
+          <div className="filters-note t-callout" role="status">
+            <AnimatePresence mode="wait">
+              {shared.note && (
+                <motion.span
+                  key={shared.note.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                  transition={spring.bouncy}
+                >
+                  <strong>{shared.note.who}</strong> {shared.note.what}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </div>
           <Button
             variant="primary"
             size="lg"

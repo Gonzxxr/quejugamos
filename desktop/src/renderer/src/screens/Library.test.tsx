@@ -35,7 +35,7 @@ describe('Biblioteca', () => {
     renderLibrary({ ...ME, accounts: [{ ...ME.accounts[0]!, profileVisibility: 'PRIVATE' }] })
 
     expect(await screen.findByText('Tu perfil de Steam es privado')).toBeInTheDocument()
-    expect(screen.getByText(/Detalles del juego/)).toBeInTheDocument()
+    expect(screen.getByText('detalles de los juegos', { selector: 'strong' })).toBeInTheDocument()
   })
 
   it('con el perfil privado y juegos de antes, avisa que no se puede actualizar', async () => {

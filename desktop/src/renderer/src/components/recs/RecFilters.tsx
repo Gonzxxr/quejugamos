@@ -9,7 +9,7 @@ import { BUDGETS, MODES, OWNERSHIPS_GROUP, OWNERSHIPS_SOLO, type FilterState } f
 
 /** Los estilos se piden una vez por sesión (el backend es la fuente: nombres y lista). */
 let stylesOnce: Promise<StyleOption[]> | null = null
-function loadStyles(): Promise<StyleOption[]> {
+export function loadStyles(): Promise<StyleOption[]> {
   stylesOnce ??= api()
     .styles()
     .then((r) => (r.ok ? r.data : []))

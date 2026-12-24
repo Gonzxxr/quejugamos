@@ -7,6 +7,7 @@ import { RecFilters } from '../components/recs/RecFilters'
 import { OpenInSteam } from '../components/recs/OpenInSteam'
 import { CardsSkeleton, RecResults } from '../components/recs/RecResults'
 import { BATCH, DEFAULT_FILTERS, FIRST_BATCH, MAX_LIMIT, toRequest, type FilterState } from '../components/recs/filters'
+import { SteamSetup, steamAccount } from '../components/SteamSetup'
 import { useToast } from '../components/Toast'
 import { api, errorMessage } from '../lib/api'
 import { useSession } from '../lib/session'
@@ -31,12 +32,17 @@ export function Recommendations() {
   /** Cuántos se pidieron para lo que se ve ahora (mientras llega la tanda siguiente, limit ya es más grande). */
   const shownLimit = useRef(FIRST_BATCH)
 
+  // La primera biblioteca tarda segundos: se espera para no mostrar juegos genéricos y cambiarlos enseguida.
+  const steam = steamAccount(me)
+  const [longQueue, setLongQueue] = useState(false)
+  const hold = steam?.profileVisibility === 'UNKNOWN' && !longQueue
+
   const { state, reload } = useResource(
     () => api().recommendations(toRequest(filters), limit.current),
     // Al cargar o cambiar la PC se vuelve a pedir: así aparecen las insignias de "corre en tu PC".
-    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, filters.styles.join(','), filters.ownership, pc?.updatedAt],
+    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, filters.styles.join(','), filters.ownership, pc?.updatedAt, steam?.lastSyncedAt],
     // Se espera a saber si hay PC cargada, para no pedir dos veces al abrir la app.
-    pc !== undefined
+    pc !== undefined && !hold
   )
   const items = state.status === 'ready' ? state.data.items : []
   // Si el backend devolvió menos de lo pedido, no hay más con estos filtros.
@@ -76,6 +82,7 @@ export function Recommendations() {
       />
 
       <div className="page-body">
+        <SteamSetup onLongQueue={setLongQueue} />
         <FeedbackCard />
 
         <RecFilters value={filters} onChange={changeFilters} runsOnlyLabel={pc ? 'Solo lo que corre' : undefined} />

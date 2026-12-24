@@ -1,4 +1,4 @@
-import type { Mode, Ownership, RecommendationFilters } from '@shared/api'
+import type { Mode, Ownership, RecommendationFilters, StyleOption } from '@shared/api'
 
 export const MODES: { value: Mode; label: string }[] = [
   { value: 'ANY', label: 'Cualquiera' },
@@ -51,4 +51,31 @@ export function toRequest(f: FilterState): RecommendationFilters {
   if (f.styles.length > 0) req.styles = f.styles
   if (f.ownership !== 'NEW') req.ownership = f.ownership
   return req
+}
+
+/** Al revés de `toRequest`: los filtros que llegan de la sala (D-47). */
+export function fromRequest(r: RecommendationFilters): FilterState {
+  return {
+    mode: r.mode,
+    freeOnly: r.freeOnly,
+    budget: BUDGETS.find((b) => b.pesos === (r.maxPriceArs ?? null))?.value ?? 'none',
+    runsOnly: r.runsOnly ?? false,
+    styles: r.styles ?? [],
+    ownership: r.ownership ?? 'NEW'
+  }
+}
+
+/** Qué cambió, para contárselo a la sala: "eligió Roguelike". Si cambió más de una cosa, lo resume. */
+export function describeChange(before: FilterState, after: FilterState, styles: StyleOption[]): string {
+  const label = <T extends string>(options: readonly { value: T; label: string }[], v: T) => options.find((o) => o.value === v)!.label
+  const style = (id: string) => styles.find((s) => s.id === id)?.label ?? 'un estilo'
+  const changes: string[] = []
+  if (before.mode !== after.mode) changes.push(after.mode === 'ANY' ? 'eligió cualquier modo' : `eligió ${label(MODES, after.mode)}`)
+  if (before.ownership !== after.ownership) changes.push(`eligió ${label(OWNERSHIPS_GROUP, after.ownership)}`)
+  if (before.budget !== after.budget) changes.push(after.budget === 'none' ? 'sacó el límite de precio' : `puso hasta ${label(BUDGETS, after.budget)}`)
+  if (before.freeOnly !== after.freeOnly) changes.push(after.freeOnly ? 'eligió solo gratis' : 'sacó solo gratis')
+  if (before.runsOnly !== after.runsOnly) changes.push(after.runsOnly ? 'eligió solo lo que corre' : 'sacó solo lo que corre')
+  for (const id of after.styles) if (!before.styles.includes(id)) changes.push(`eligió ${style(id)}`)
+  for (const id of before.styles) if (!after.styles.includes(id)) changes.push(`sacó ${style(id)}`)
+  return changes.length === 1 ? changes[0]! : 'cambió los filtros'
 }

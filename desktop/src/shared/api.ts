@@ -77,6 +77,12 @@ export interface LibraryItem {
 
 export type SyncState = { status: 'QUEUED' | 'ALREADY_QUEUED' | string }
 
+/** Cómo viene la biblioteca que se está esperando (D-48). `ahead`: cuántas salen antes. */
+export interface SyncProgress {
+  state: 'IDLE' | 'QUEUED' | 'RUNNING' | 'FAILED'
+  ahead: number
+}
+
 export type Mode = 'ANY' | 'COOP' | 'PVP'
 
 export interface RecommendationFilters {
@@ -196,6 +202,14 @@ export interface ChosenGame {
   chosenAt: string
 }
 
+/** `version` sube con cada cambio; `changedBy` es null si esa persona borró su cuenta. */
+export interface SharedFilters {
+  version: number
+  changedById: number | null
+  changedBy: string | null
+  values: RecommendationFilters
+}
+
 /** La última recomendación de la sala (el resultado completo se pide aparte cuando cambia `id`). */
 export interface RoomLatest {
   id: number
@@ -211,6 +225,8 @@ export interface Room {
   expiresAt: string
   members: RoomMember[]
   latest: RoomLatest | null
+  /** Los filtros de la sala (D-47); null si nadie los tocó. */
+  filters?: SharedFilters | null
 }
 
 /** Estado de la autoactualización (D-18). `enabled` es false en desarrollo. */
@@ -291,6 +307,9 @@ export interface QueJugamosApi {
   sessionPersists(): Promise<boolean>
   library(): Promise<Result<LibraryItem[]>>
   syncLibrary(): Promise<Result<SyncState>>
+  syncProgress(): Promise<Result<SyncProgress>>
+  /** Abre en el navegador la página de privacidad de Steam (dirección fija: no recibe nada de la ventana). */
+  openSteamPrivacy(): Promise<void>
   /** `limit`: cuántos juegos (3 a 48). Los 3 primeros son los principales; el resto, la lista larga. */
   recommendations(filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>>
 
@@ -305,6 +324,8 @@ export interface QueJugamosApi {
   joinRoom(code: string, invitedBy?: number | null): Promise<Result<Room>>
   room(roomId: number): Promise<Result<Room>>
   leaveRoom(roomId: number): Promise<Result<void>>
+  /** Cambia los filtros para toda la sala (D-47). */
+  setRoomFilters(roomId: number, filters: RecommendationFilters): Promise<Result<Room>>
   /** Pide recomendaciones para todos los de la sala; pasan a ser "la última" que ven todos. */
   roomRecommendations(roomId: number, filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>>
   /** La última recomendación de la sala, igual a la que vio quien la pidió. */
@@ -375,6 +396,9 @@ export const Channels = {
   sessionPersists: 'qj:session-persists',
   library: 'qj:library',
   syncLibrary: 'qj:sync-library',
+  syncProgress: 'qj:sync-progress',
+  openSteamPrivacy: 'qj:open-steam-privacy',
+  setRoomFilters: 'qj:set-room-filters',
   recommendations: 'qj:recommendations',
   myRooms: 'qj:my-rooms',
   createRoom: 'qj:create-room',

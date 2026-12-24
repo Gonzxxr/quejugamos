@@ -59,8 +59,8 @@ One rule shapes the design: **the API never waits for a third party to make a re
 
 ## Tests
 
-- **727 backend tests**, with real PostgreSQL and Redis (Testcontainers) and simulated external APIs (WireMock).
-- **200 app tests** and 19 end-to-end tests with Playwright on Electron.
+- **738 backend tests**, with real PostgreSQL and Redis (Testcontainers) and simulated external APIs (WireMock).
+- **215 app tests** and 22 end-to-end tests with Playwright on Electron.
 - Every push runs everything on GitHub Actions. If it passes and the backend changed, it deploys automatically; if the new version doesn't respond, it rolls back.
 
 ## Running it locally

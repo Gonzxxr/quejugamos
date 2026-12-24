@@ -102,14 +102,15 @@ test('la ventana no tiene acceso a Node ni a los tokens', async () => {
   // llega de afuera se valida ahí; la ventana solo recibe un código y un número ya revisados. El paso 2 sumó
   // invitables, inviteToRoom, myInvites, acceptInvite y declineInvite: solo ids enteros positivos.
   // D-46 sumó deleteAccount: sin parámetros, siempre borra la cuenta de la sesión abierta.
+  // D-47 sumó setRoomFilters; D-48, syncProgress y openSteamPrivacy (abre una dirección fija, sin parámetros).
   expect(exposed.apiKeys).toEqual([
     'acceptInvite', 'adminMetrics', 'answerFeedback', 'cancelLogin', 'chooseGame', 'copyInviteLink', 'copyRoomCode',
     'createRoom', 'declineInvite', 'deleteAccount', 'dismissInvite', 'forgetHardware', 'gpuCatalog', 'installUpdate', 'invitables',
     'inviteToRoom', 'joinRoom', 'latestRoomRecommendation', 'leaveRoom', 'library', 'localSystem', 'login', 'logout',
-    'myHardware', 'myInvites', 'myRooms', 'onInvite', 'onUpdateStatus', 'openGame', 'pendingFeedback', 'pendingInvite',
+    'myHardware', 'myInvites', 'myRooms', 'onInvite', 'onUpdateStatus', 'openGame', 'openSteamPrivacy', 'pendingFeedback', 'pendingInvite',
     'recommendations',
-    'room', 'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'snoozeFeedback', 'styles',
-    'syncLibrary', 'updateStatus'
+    'room', 'roomRecommendations', 'saveHardware', 'session', 'sessionPersists', 'setRoomFilters', 'snoozeFeedback', 'styles',
+    'syncLibrary', 'syncProgress', 'updateStatus'
   ])
   expect(exposed.storage).not.toContain('e2e-')
   await app.close()
