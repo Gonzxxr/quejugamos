@@ -33,6 +33,19 @@ class SyncJobQueueTest extends IntegrationTestBase {
     }
 
     @Test
+    void askingAgainWithMoreUrgencyMovesTheWaitingJobForward() {
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, 7, SyncJobQueue.PRIORITY_BACKGROUND);
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, 8, SyncJobQueue.PRIORITY_BACKGROUND);
+
+        assertThat(queue.enqueue(SyncJobType.LIBRARY_SYNC, 8, SyncJobQueue.PRIORITY_INTERACTIVE)).isFalse();
+        // Y pedirlo con menos urgencia no lo atrasa.
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, 8, SyncJobQueue.PRIORITY_BACKGROUND);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job", Integer.class)).isEqualTo(2);
+        assertThat(queue.claimNext("w", java.time.Duration.ofMinutes(1)).orElseThrow().subjectId()).isEqualTo(8);
+    }
+
+    @Test
     void canEnqueueAgainOnceThePreviousJobIsDone() {
         queue.enqueue(SyncJobType.LIBRARY_SYNC, 7, 5);
         ClaimedJob job = queue.claimNext("w1", LOCK).orElseThrow();

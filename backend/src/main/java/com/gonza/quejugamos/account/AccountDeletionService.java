@@ -37,7 +37,7 @@ public class AccountDeletionService {
         }
         // Un trabajo que quede en la cola fallaria por no encontrar la cuenta y mandaria un aviso falso (D-44).
         jdbc.sql("""
-                DELETE FROM sync_job WHERE type = 'LIBRARY_SYNC'
+                DELETE FROM sync_job WHERE type IN ('LIBRARY_SYNC', 'PROFILE_SYNC', 'FRIENDS_SYNC')
                   AND subject_id IN (SELECT id FROM linked_account WHERE user_id = :u)
                 """).param("u", userId).update();
         jdbc.sql("""

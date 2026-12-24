@@ -253,6 +253,34 @@ class MeEndpointsTest extends IntegrationTestBase {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job", Integer.class)).isZero();
     }
 
+    private org.springframework.test.web.servlet.ResultActions progress() throws Exception {
+        return mvc.perform(get("/api/v1/me/library/sync").header("Authorization", bearer)).andExpect(status().isOk());
+    }
+
+    @Test
+    void whileWaitingItSaysHowManyLibrariesGoFirst() throws Exception {
+        // Dos personas antes, un refresco de fondo (sale despues) y otro tipo de trabajo (no cuenta).
+        jdbc.update("""
+                INSERT INTO sync_job (type, subject_id, priority, created_at) VALUES
+                    ('LIBRARY_SYNC', 9001, 1, now() - interval '2 minutes'), ('LIBRARY_SYNC', 9002, 1, now() - interval '1 minute'),
+                    ('LIBRARY_SYNC', 9003, 5, now() - interval '3 minutes'), ('PROFILE_SYNC', 9001, 1, now() - interval '3 minutes')
+                """);
+        mvc.perform(post("/api/v1/me/library/sync").header("Authorization", bearer)).andExpect(status().isAccepted());
+
+        progress().andExpect(jsonPath("$.state").value("QUEUED")).andExpect(jsonPath("$.ahead").value(2));
+    }
+
+    @Test
+    void theProgressFollowsTheLastSync() throws Exception {
+        progress().andExpect(jsonPath("$.state").value("IDLE"));
+        jdbc.update("INSERT INTO sync_job (type, subject_id, status) VALUES ('LIBRARY_SYNC', ?, 'FAILED')", accountId);
+        progress().andExpect(jsonPath("$.state").value("FAILED"));
+        jdbc.update("INSERT INTO sync_job (type, subject_id, status) VALUES ('LIBRARY_SYNC', ?, 'RUNNING')", accountId);
+        progress().andExpect(jsonPath("$.state").value("RUNNING"));
+        jdbc.update("UPDATE sync_job SET status = 'DONE' WHERE status = 'RUNNING'");
+        progress().andExpect(jsonPath("$.state").value("IDLE")).andExpect(jsonPath("$.ahead").value(0));
+    }
+
     @Test
     void aUserWithoutASteamAccountCannotSync() throws Exception {
         long loner = createUser("sin-steam");

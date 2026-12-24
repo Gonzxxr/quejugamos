@@ -15,6 +15,8 @@ public class SyncJobQueue {
 
     /** Prioridad de un usuario esperando el resultado. */
     public static final int PRIORITY_INTERACTIVE = 1;
+    /** Nombre, avatar y amigos: usan el mismo cupo de Steam que las bibliotecas, asi que van despues (D-48). */
+    public static final int PRIORITY_ACCOUNT_EXTRAS = 2;
     /** Juegos recien aparecidos en la biblioteca de un usuario que esta esperando verla completa. */
     public static final int PRIORITY_CATALOG_FOR_USER = 3;
     /** Prioridad de un refresco de fondo. */
@@ -31,22 +33,25 @@ public class SyncJobQueue {
     }
 
     /**
-     * Encola un trabajo. Si ya hay uno igual pendiente o en curso, no hace nada.
+     * Encola un trabajo. Si ya hay uno igual pendiente o en curso no crea otro, pero le sube la prioridad si este
+     * es mas urgente: quien pide su biblioteca no espera detras del refresco de fondo que ya estaba (D-48).
      *
      * @return true si se creo uno nuevo
      */
     @Transactional
     public boolean enqueue(SyncJobType type, long subjectId, int priority) {
-        int inserted = jdbc.sql("""
+        return jdbc.sql("""
                 INSERT INTO sync_job (type, subject_id, priority)
                 VALUES (:type, :subject, :priority)
-                ON CONFLICT (type, subject_id) WHERE status IN ('PENDING', 'RUNNING') DO NOTHING
+                ON CONFLICT (type, subject_id) WHERE status IN ('PENDING', 'RUNNING')
+                    DO UPDATE SET priority = EXCLUDED.priority, updated_at = now()
+                    WHERE sync_job.priority > EXCLUDED.priority
+                RETURNING xmax = 0
                 """)
                 .param("type", type.name())
                 .param("subject", subjectId)
                 .param("priority", priority)
-                .update();
-        return inserted == 1;
+                .query(Boolean.class).optional().orElse(false);
     }
 
     /**

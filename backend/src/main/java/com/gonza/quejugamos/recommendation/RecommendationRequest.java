@@ -20,8 +20,11 @@ public record RecommendationRequest(
         @PositiveOrZero @Max(100_000_000) Long maxPriceArs,
         @Min(RecommendationService.COUNT) @Max(RecommendationService.MAX_COUNT) Integer limit,
         Boolean runsOnly,
-        @Size(max = 19) java.util.List<Style> styles,
+        @Size(max = RecommendationRequest.MAX_STYLES) java.util.List<Style> styles,
         RecommendationFilters.Ownership ownership) {
+
+    /** Holgado sobre los que hay: con el numero justo, sumar un estilo hacia fallar a quien los elegia todos. */
+    public static final int MAX_STYLES = 50;
 
     public int limitOrDefault() {
         return limit == null ? RecommendationService.COUNT : limit;

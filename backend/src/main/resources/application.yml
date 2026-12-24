@@ -142,7 +142,7 @@ quejugamos:
       - quejugamos://auth
   library:
     sync-cooldown: PT6H
-    private-retry-cooldown: PT1M
+    private-retry-cooldown: PT15S
   metrics:
     # Para Prometheus (D-45), solo dentro de la maquina. Vacio = apagado: en la PC no hace falta.
     port: ${METRICS_PORT:}

@@ -7,6 +7,7 @@ import com.gonza.quejugamos.identity.AppUserRepository;
 import com.gonza.quejugamos.identity.LinkedAccountRepository;
 import com.gonza.quejugamos.library.LibraryItem;
 import com.gonza.quejugamos.library.LibraryQueryService;
+import com.gonza.quejugamos.library.LibrarySyncProgress;
 import com.gonza.quejugamos.library.LibrarySyncRequestService;
 import com.gonza.quejugamos.library.SyncRequestResult;
 import com.gonza.quejugamos.metrics.AdminAccess;
@@ -83,6 +84,12 @@ public class MeController {
     @GetMapping("/library")
     public List<LibraryItem> library(@AuthenticationPrincipal Jwt jwt) {
         return library.forUser(userId(jwt));
+    }
+
+    /** Como viene: la app lo consulta mientras alguien espera su primera biblioteca (D-48). */
+    @GetMapping("/library/sync")
+    public LibrarySyncProgress syncProgress(@AuthenticationPrincipal Jwt jwt) {
+        return syncRequests.progress(userId(jwt));
     }
 
     @PostMapping("/library/sync")

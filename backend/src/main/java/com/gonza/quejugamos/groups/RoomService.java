@@ -1,15 +1,21 @@
 package com.gonza.quejugamos.groups;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gonza.quejugamos.common.ConflictException;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.common.TooManyRequestsException;
 import java.security.SecureRandom;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -31,13 +37,16 @@ public class RoomService {
     static final int MAX_FAILED_JOINS = 10;
     static final Duration FAILED_JOIN_WINDOW = Duration.ofMinutes(10);
 
+    private static final Logger log = LoggerFactory.getLogger(RoomService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final JdbcClient jdbc;
     private final StringRedisTemplate redis;
     private final Clock clock;
+    private final ObjectMapper json;
 
-    public RoomService(JdbcClient jdbc, StringRedisTemplate redis, Clock clock) {
+    public RoomService(JdbcClient jdbc, StringRedisTemplate redis, Clock clock, ObjectMapper json) {
+        this.json = json;
         this.jdbc = jdbc;
         this.redis = redis;
         this.clock = clock;
@@ -129,9 +138,14 @@ public class RoomService {
     @Transactional(readOnly = true)
     public RoomView view(long roomId, long userId) {
         requireMember(roomId, userId);
-        RoomRow room = jdbc.sql("SELECT code, owner_id, expires_at FROM room WHERE id = :r")
+        RoomRow room = jdbc.sql("""
+                SELECT r.code, r.owner_id, r.expires_at, r.filters, r.filters_version, r.filters_changed_by, c.display_name
+                FROM room r LEFT JOIN app_user c ON c.id = r.filters_changed_by
+                WHERE r.id = :r
+                """)
                 .param("r", roomId)
-                .query((rs, i) -> new RoomRow(rs.getString("code"), rs.getLong("owner_id"), rs.getTimestamp("expires_at").toInstant()))
+                .query((rs, i) -> new RoomRow(rs.getString("code"), rs.getLong("owner_id"), rs.getTimestamp("expires_at").toInstant(),
+                        sharedFilters(rs)))
                 .single();
         List<RoomView.Member> members = jdbc.sql("""
                 SELECT m.user_id, u.display_name, u.avatar_url FROM room_member m JOIN app_user u ON u.id = m.user_id
@@ -140,7 +154,40 @@ public class RoomService {
                 .param("r", roomId)
                 .query((rs, i) -> new RoomView.Member(rs.getLong("user_id"), rs.getString("display_name"), rs.getString("avatar_url")))
                 .list();
-        return new RoomView(roomId, room.code(), room.ownerId(), room.expiresAt(), members, latest(roomId));
+        return new RoomView(roomId, room.code(), room.ownerId(), room.expiresAt(), members, latest(roomId), room.filters());
+    }
+
+    /** Null si nadie los toco, o si son de una version con opciones que esta ya no conoce: mejor sin filtros que sin sala. */
+    private RoomView.SharedFilters sharedFilters(ResultSet rs) throws SQLException {
+        String stored = rs.getString("filters");
+        if (stored == null) {
+            return null;
+        }
+        try {
+            return new RoomView.SharedFilters(rs.getInt("filters_version"), rs.getObject("filters_changed_by", Long.class),
+                    rs.getString("display_name"), json.readValue(stored, RoomFilters.class));
+        } catch (JsonProcessingException e) {
+            log.warn("Filtros de sala que no se pueden leer: {}", e.getOriginalMessage());
+            return null;
+        }
+    }
+
+    /** Cambia los filtros para todos (D-47). Mandar los mismos no cuenta como cambio. */
+    @Transactional
+    public RoomView changeFilters(long roomId, long userId, RoomFilters filters) {
+        requireMember(roomId, userId);
+        if (lockOpen(roomId).isEmpty()) {
+            throw new ConflictException("La sala está cerrada o venció. Creá una nueva.");
+        }
+        try {
+            jdbc.sql("""
+                    UPDATE room SET filters = CAST(:f AS jsonb), filters_version = filters_version + 1, filters_changed_by = :u
+                    WHERE id = :r AND filters IS DISTINCT FROM CAST(:f AS jsonb)
+                    """).param("f", json.writeValueAsString(filters)).param("u", userId).param("r", roomId).update();
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        return view(roomId, userId);
     }
 
     /** Las salas abiertas y vigentes donde esta el usuario, la mas nueva primero. */
@@ -209,7 +256,7 @@ public class RoomService {
         return room.members().stream().map(RoomView.Member::userId).toList();
     }
 
-    private record RoomRow(String code, long ownerId, Instant expiresAt) {
+    private record RoomRow(String code, long ownerId, Instant expiresAt, RoomView.SharedFilters filters) {
     }
 
     private long insertWithUniqueCode(long ownerId, Instant expires) {

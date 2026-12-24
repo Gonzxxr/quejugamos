@@ -41,6 +41,12 @@ class CatalogEnrichWorkerTest extends IntegrationTestBase {
     SteamLibrarySource library;
 
     @MockitoBean
+    com.gonza.quejugamos.ingestion.steam.SteamProfileSource profiles;
+
+    @MockitoBean
+    com.gonza.quejugamos.ingestion.steam.SteamFriendsSource friends;
+
+    @MockitoBean
     ProviderRateLimiter rateLimiter;
 
     /** Los trabajos de tags llaman a SteamSpy: en los tests nunca se toca el sitio real. */
@@ -173,16 +179,16 @@ class CatalogEnrichWorkerTest extends IntegrationTestBase {
         when(store.fetch("570")).thenReturn(Optional.empty());
         queue.enqueue(SyncJobType.LIBRARY_SYNC, account, 1);
 
-        // La biblioteca primero (prioridad 1), despues fichas y tags de los dos juegos (prioridad 3).
+        // La biblioteca primero (prioridad 1), despues perfil y amigos (2), y fichas y tags de los dos juegos (prioridad 3).
         int processed = 0;
         while (worker.processOne()) {
             processed++;
         }
 
-        assertThat(processed).isEqualTo(1 + 2 + 2);
+        assertThat(processed).isEqualTo(1 + 2 + 2 + 2);
         assertThat(jdbc.queryForList("SELECT enrichment_status FROM game ORDER BY id", String.class))
                 .containsExactly("ENRICHED", "UNAVAILABLE");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job WHERE status = 'DONE'", Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job WHERE status = 'DONE'", Integer.class)).isEqualTo(7);
         assertThat(jdbc.queryForObject("SELECT name FROM game WHERE id = (SELECT game_id FROM game_external_id WHERE external_id = '730')",
                 String.class)).isEqualTo("Counter-Strike 2");
     }

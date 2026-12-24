@@ -85,13 +85,13 @@ class SyncWorkerTest extends IntegrationTestBase {
         when(steam.fetch(anyString())).thenReturn(LibraryFetchResult.publicProfile(List.of()));
         when(friends.fetch("76561198000000001")).thenReturn(java.util.Optional.of(List.of("76561198000000002", "76561198000000003")));
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
-        worker.processOne();
+        syncWithExtras();
         assertThat(storedFriends()).containsExactly("76561198000000002", "76561198000000003");
         assertThat(friendsPrivate()).isFalse();
 
         when(friends.fetch("76561198000000001")).thenReturn(java.util.Optional.of(List.of("76561198000000004")));
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
-        worker.processOne();
+        syncWithExtras();
 
         assertThat(storedFriends()).containsExactly("76561198000000004");
     }
@@ -101,11 +101,11 @@ class SyncWorkerTest extends IntegrationTestBase {
         when(steam.fetch(anyString())).thenReturn(LibraryFetchResult.publicProfile(List.of()));
         when(friends.fetch(anyString())).thenReturn(java.util.Optional.of(List.of("76561198000000002")));
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
-        worker.processOne();
+        syncWithExtras();
 
         when(friends.fetch(anyString())).thenReturn(java.util.Optional.empty());
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
-        worker.processOne();
+        syncWithExtras();
 
         assertThat(storedFriends()).containsExactly("76561198000000002");
         assertThat(friendsPrivate()).isTrue();
@@ -118,7 +118,7 @@ class SyncWorkerTest extends IntegrationTestBase {
         when(friends.fetch(anyString())).thenThrow(new ExternalApiException("Steam respondio HTTP 503", true));
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
 
-        worker.processOne();
+        syncWithExtras();
 
         assertThat(jobStatus()).isEqualTo("DONE");
         assertThat(jdbc.queryForObject("SELECT playtime_minutes FROM library_entry", Integer.class)).isEqualTo(600);
@@ -132,7 +132,7 @@ class SyncWorkerTest extends IntegrationTestBase {
                 new PlayerProfile("Gonzxxr", "https://avatars.steamstatic.com/abc_full.jpg")));
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
 
-        worker.processOne();
+        syncWithExtras();
 
         assertThat(jdbc.queryForObject("SELECT display_name || ' ' || avatar_url FROM app_user", String.class))
                 .isEqualTo("Gonzxxr https://avatars.steamstatic.com/abc_full.jpg");
@@ -145,24 +145,49 @@ class SyncWorkerTest extends IntegrationTestBase {
         when(profiles.fetch(anyString())).thenThrow(new ExternalApiException("Steam respondio HTTP 503", true));
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
 
-        worker.processOne();
+        syncWithExtras();
 
         assertThat(jobStatus()).isEqualTo("DONE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM library_entry", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT display_name FROM app_user", String.class)).isEqualTo("gonza");
     }
 
+    /** Biblioteca, perfil y amigos: salen en ese orden, antes que las fichas del catalogo. */
+    private void syncWithExtras() {
+        for (int i = 0; i < 3; i++) {
+            worker.processOne();
+        }
+    }
+
     @Test
-    void withoutQuotaForTheProfileItIsSkippedButTheLibrarySyncs() {
+    void withoutQuotaForTheProfileTheLibrarySyncsAndTheProfileWaits() {
         when(steam.fetch("76561198000000001")).thenReturn(LibraryFetchResult.publicProfile(List.of()));
         when(rateLimiter.tryAcquire("STEAM")).thenReturn(true, false);
         queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
 
-        worker.processOne();
+        syncWithExtras();
 
         assertThat(jobStatus()).isEqualTo("DONE");
         verify(profiles, never()).fetch(anyString());
+        assertThat(jdbc.queryForObject("SELECT status || attempts FROM sync_job WHERE type = 'PROFILE_SYNC'", String.class))
+                .isEqualTo("PENDING0");
     }
+
+    @Test
+    void everyWaitingLibraryGoesBeforeAnyProfileOrFriends() {
+        when(steam.fetch(anyString())).thenReturn(LibraryFetchResult.publicProfile(List.of()));
+        long second = createSteamAccount(createUser("amigo"), "76561198000000002");
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, accountId, 1);
+        queue.enqueue(SyncJobType.LIBRARY_SYNC, second, 1);
+
+        worker.processOne();
+        worker.processOne();
+
+        verify(steam).fetch("76561198000000002");
+        verify(profiles, never()).fetch(anyString());
+        verify(friends, never()).fetch(anyString());
+    }
+
 
     @Test
     void withoutQuotaTheJobIsRescheduledWithoutCallingSteamOrSpendingAnAttempt() {
@@ -237,7 +262,8 @@ class SyncWorkerTest extends IntegrationTestBase {
 
         worker.poll();
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM sync_job WHERE status = 'DONE'", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM sync_job WHERE status = 'DONE' AND type = 'LIBRARY_SYNC'", Integer.class)).isEqualTo(2);
     }
 
     private String jobStatus() {

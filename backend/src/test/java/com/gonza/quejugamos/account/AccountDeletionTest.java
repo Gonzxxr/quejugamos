@@ -99,9 +99,11 @@ class AccountDeletionTest extends IntegrationTestBase {
         jdbc.update("INSERT INTO room_invite (room_id, from_user, to_user) VALUES (?, ?, ?), (?, ?, ?)", own, ID, friend, shared, friend, ID);
         jdbc.update("INSERT INTO account_friend (linked_account_id, friend_external_id) VALUES (?, ?), (?, ?)",
                 account, "76561198000000002", friendAccount, STEAM_ID);
+        jdbc.update("UPDATE room SET filters = '{}', filters_changed_by = ? WHERE id = ?", ID, shared);
         jdbc.update("UPDATE app_user SET referred_by = ?, referred_at = now() WHERE id = ?", ID, friend);
         jdbc.update("INSERT INTO sync_job (type, subject_id, status) VALUES ('LIBRARY_SYNC', ?, 'DONE'), ('LIBRARY_SYNC', ?, 'PENDING'), "
-                + "('LIBRARY_SYNC', ?, 'PENDING')", account, account, friendAccount);
+                + "('PROFILE_SYNC', ?, 'PENDING'), ('FRIENDS_SYNC', ?, 'PENDING'), ('LIBRARY_SYNC', ?, 'PENDING')",
+                account, account, account, account, friendAccount);
     }
 
     private List<Map<String, Object>> references() {
