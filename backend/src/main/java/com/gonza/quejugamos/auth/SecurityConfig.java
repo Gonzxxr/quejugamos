@@ -7,12 +7,18 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -60,9 +66,26 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtSigningKey) {
+    JwtDecoder jwtDecoder(SecretKey jwtSigningKey, JdbcClient jdbc) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSigningKey).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(TokenService.ISSUER));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(TokenService.ISSUER), accountExists(jdbc)));
         return decoder;
+    }
+
+    /**
+     * El token de acceso vale 15 minutos aunque la cuenta se haya borrado (D-46): sin esto, otra PC con la sesion
+     * abierta recibiria errores raros en vez de "sesion vencida". Es una busqueda por clave primaria por pedido.
+     */
+    private static OAuth2TokenValidator<Jwt> accountExists(JdbcClient jdbc) {
+        var gone = OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "La cuenta ya no existe", null));
+        return token -> {
+            String subject = token.getSubject();
+            if (subject == null || !subject.matches("\\d{1,18}")) {
+                return gone;
+            }
+            return jdbc.sql("SELECT EXISTS (SELECT 1 FROM app_user WHERE id = :u)").param("u", Long.parseLong(subject))
+                    .query(Boolean.class).single() ? OAuth2TokenValidatorResult.success() : gone;
+        };
     }
 }

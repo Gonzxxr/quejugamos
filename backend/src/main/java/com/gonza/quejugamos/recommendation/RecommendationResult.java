@@ -26,6 +26,13 @@ public record RecommendationResult(long id, String mode, List<Item> items, Strin
             List<String> reasons,
             List<PlayerScore> players,
             List<PlayerFit> hardware) {
+
+        /** Sin nada de esa persona (D-46). Las listas pueden faltar en resultados guardados por versiones viejas. */
+        Item without(long userId) {
+            return new Item(gameId, steamAppId, name, coverUrl, genres, tags, price, List.of(), score, List.of(),
+                    players == null ? List.of() : players.stream().filter(p -> p.userId() != userId).toList(),
+                    hardware == null ? List.of() : hardware.stream().filter(h -> h.userId() != userId).toList());
+        }
     }
 
     /**

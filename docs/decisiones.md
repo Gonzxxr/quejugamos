@@ -429,3 +429,17 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **La cola se consulta cada 15 segundos en el worker**, no en cada lectura de Prometheus; si la base falla, los valores quedan vacíos en vez de viejos.
 - **Prometheus y Grafana en el mismo VPS**, en su propio Compose, con límite de memoria (256 y 400 MB) y 30 días o 2 GB de datos. Si se cae el servidor no hay métricas: para eso están los avisos de D-44, que salen de afuera. Grafana se ve solo por Tailscale (`tailscale serve`, sin Funnel) y con contraseña.
 - **El tablero sale del repo** (`deploy/metricas/generar-tablero.py`); lo que se toque en la pantalla no se guarda.
+
+## D-46: Borrar mi cuenta, en el momento y sin rastros
+- **Fecha:** 23 dic 2026 · **Estado:** vigente
+- **Antes:** había que escribir un mail y se hacía a mano en hasta 30 días.
+- **`DELETE /api/v1/me` borra de verdad y en una sola transacción** (`account/AccountDeletionService`), sin marcar la cuenta como borrada ni esperar días. Contra: no hay arrepentimiento; por eso la app pide escribir BORRAR. No recibe ningún id: siempre es la cuenta de la sesión.
+- **Las claves foráneas borran casi todo en cascada; a mano va lo que ellas no ven:**
+  - **Salas propias:** pasan al integrante más antiguo. Si no queda nadie, se cierran.
+  - **Recomendaciones que pidió otro:** el resultado guardado (JSON) lleva nombres y horas. Se saca a la persona y quedan los juegos y el elegido. Los motivos se vacían enteros: son texto y pueden nombrarla. Las que pidió esa persona se borran para todos.
+  - **Cola:** se saca su sincronización. Si no, fallaría y daría un aviso falso (D-44).
+  - **Listas de amigos de otros:** se saca su Steam ID, aunque vuelve si un amigo sincroniza, porque es la lista pública de ese amigo. Está dicho en la política.
+- **El token de acceso deja de servir al instante:** dura 15 minutos y es autónomo, así que en cada pedido se mira que la cuenta exista (una búsqueda por clave primaria). Alternativa descartada: una lista de tokens anulados en Redis, que habría que mantener y puede perderse. Un token de una cuenta que no existe ahora da 401 y no 404.
+- **Límite de intentos:** alcanza el general por IP (D-35); la segunda vez ya no hay cuenta.
+- **Backups:** siguen teniendo los datos hasta 14 días. Está dicho en la política.
+- **El test que importa recorre todas las tablas del esquema** buscando a la persona borrada, así una tabla nueva que se olvide de borrar lo hace fallar.

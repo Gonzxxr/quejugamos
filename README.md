@@ -59,7 +59,7 @@ La regla que ordena todo: **la API nunca espera a un tercero para recomendar**. 
 
 ## Tests
 
-- **718 tests** de backend, con PostgreSQL y Redis reales (Testcontainers) y las APIs externas simuladas (WireMock).
+- **727 tests** de backend, con PostgreSQL y Redis reales (Testcontainers) y las APIs externas simuladas (WireMock).
 - **196 tests** de la app y 18 de punta a punta con Playwright sobre Electron.
 - Cada push corre todo en GitHub Actions. Si pasa y cambió el backend, se despliega solo; si la versión nueva no responde, vuelve a la anterior.
 

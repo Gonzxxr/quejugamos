@@ -140,10 +140,10 @@ class MeEndpointsTest extends IntegrationTestBase {
     }
 
     @Test
-    void aValidTokenForAUserThatNoLongerExistsIsNotFound() throws Exception {
+    void aValidTokenForAUserThatNoLongerExistsIsRejected() throws Exception {
         String ghost = jwt(JWT_SECRET, "quejugamos", "999999", Instant.now(), Instant.now().plusSeconds(600));
 
-        mvc.perform(get("/api/v1/me").header("Authorization", ghost)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/me").header("Authorization", ghost)).andExpect(status().isUnauthorized());
     }
 
     // --- /me/library ---

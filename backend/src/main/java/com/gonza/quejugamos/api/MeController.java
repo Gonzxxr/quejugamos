@@ -1,5 +1,6 @@
 package com.gonza.quejugamos.api;
 
+import com.gonza.quejugamos.account.AccountDeletionService;
 import com.gonza.quejugamos.common.NotFoundException;
 import com.gonza.quejugamos.identity.AppUser;
 import com.gonza.quejugamos.identity.AppUserRepository;
@@ -19,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,6 +39,7 @@ public class MeController {
     private final Clock clock;
 
     private final AdminAccess admin;
+    private final AccountDeletionService deletion;
 
     public MeController(
             AppUserRepository users,
@@ -44,7 +47,9 @@ public class MeController {
             LibraryQueryService library,
             LibrarySyncRequestService syncRequests,
             Clock clock,
-            AdminAccess admin) {
+            AdminAccess admin,
+            AccountDeletionService deletion) {
+        this.deletion = deletion;
         this.admin = admin;
         this.users = users;
         this.linkedAccounts = linkedAccounts;
@@ -66,6 +71,13 @@ public class MeController {
                         a.getLastSyncedAt()))
                 .toList();
         return new MeResponse(user.getId(), user.getDisplayName(), user.getAvatarUrl(), accounts, admin.isAdmin(userId));
+    }
+
+    /** Borra la cuenta y todo lo suyo, sin vuelta atras (D-46). Desde ahi sus tokens dejan de valer. */
+    @DeleteMapping
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt) {
+        deletion.delete(userId(jwt));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/library")
