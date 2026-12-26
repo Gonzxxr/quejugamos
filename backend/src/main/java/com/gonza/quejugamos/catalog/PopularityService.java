@@ -21,18 +21,16 @@ public class PopularityService {
     }
 
     /**
-     * Suma al catalogo los juegos de un listado de populares (quedan PENDING: el barrido los enriquece despues)
-     * y actualiza sus duenos y resenas. @return cuantos juegos nuevos se crearon
+     * Suma al catalogo los juegos de un listado (quedan PENDING: el barrido trae despues la ficha, los tags y los
+     * duenos). Los que ya estaban no se tocan. @return cuantos juegos nuevos se crearon
      */
     @Transactional
-    public int applyTopPage(Provider provider, List<PopularGame> page) {
+    public int addListed(Provider provider, List<ListedGame> page) {
         int created = 0;
-        for (PopularGame g : page) {
-            GameRegistry.Resolved resolved = games.findOrCreate(provider, g.externalId(), g.name());
-            if (resolved.created()) {
+        for (ListedGame g : page) {
+            if (games.findOrCreate(provider, g.externalId(), g.name()).created()) {
                 created++;
             }
-            updatePopularity(resolved.gameId(), g.ownersEstimate(), g.positiveReviews(), g.negativeReviews());
         }
         return created;
     }

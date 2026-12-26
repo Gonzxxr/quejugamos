@@ -10,7 +10,7 @@ import com.gonza.quejugamos.ingestion.ProviderRateLimiter;
 import com.gonza.quejugamos.ingestion.SyncJobQueue;
 import com.gonza.quejugamos.ingestion.SyncJobType;
 import com.gonza.quejugamos.ingestion.SyncWorker;
-import com.gonza.quejugamos.ingestion.steamspy.SteamSpySource;
+import com.gonza.quejugamos.ingestion.steam.SteamTopSellersSource;
 import com.gonza.quejugamos.support.IntegrationTestBase;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -37,7 +37,7 @@ class WorkerMetricsTest extends IntegrationTestBase {
     MeterRegistry meters;
 
     @MockitoBean
-    SteamSpySource steamSpy;
+    SteamTopSellersSource topSellers;
 
     @MockitoBean
     ProviderRateLimiter rateLimiter;
@@ -63,11 +63,11 @@ class WorkerMetricsTest extends IntegrationTestBase {
         long failed = finished("failed");
         long limited = finished("rate_limited");
 
-        when(steamSpy.topByOwners(anyInt())).thenReturn(List.of());
+        when(topSellers.topSellers(anyInt())).thenReturn(List.of());
         queue.enqueue(SyncJobType.CATALOG_SEED, 0, 5);
         worker.processOne();
 
-        when(steamSpy.topByOwners(anyInt())).thenThrow(new ExternalApiException("saturado", true));
+        when(topSellers.topSellers(anyInt())).thenThrow(new ExternalApiException("saturado", true));
         queue.enqueue(SyncJobType.CATALOG_SEED, 1, 5);
         worker.processOne();
 

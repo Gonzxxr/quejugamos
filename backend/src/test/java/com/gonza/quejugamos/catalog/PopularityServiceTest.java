@@ -19,28 +19,28 @@ class PopularityServiceTest extends IntegrationTestBase {
     PopularityService service;
 
     @Test
-    void aTopPageAddsNewGamesAsPendingAndRecordsPopularity() {
-        int created = service.applyTopPage(Provider.STEAM, List.of(
-                new PopularGame("570", "Dota 2", 200_000_000, 2_000_000, 500_000),
-                new PopularGame("730", "Counter-Strike 2", 100_000_000, 8_000_000, 1_000_000)));
+    void aListingAddsNewGamesAsPending() {
+        int created = service.addListed(Provider.STEAM, List.of(
+                new ListedGame("570", "Dota 2"), new ListedGame("5335510", "Moon Sweepers")));
 
         assertThat(created).isEqualTo(2);
-        var dota = jdbc.queryForMap("SELECT g.* FROM game g JOIN game_external_id e ON e.game_id = g.id WHERE e.external_id = '570'");
-        assertThat(dota.get("name")).isEqualTo("Dota 2");
-        assertThat(dota.get("owners_estimate")).isEqualTo(200_000_000L);
-        assertThat(dota.get("enrichment_status")).isEqualTo("PENDING");
-        assertThat(dota.get("tags_status")).isEqualTo("PENDING");
+        var moon = jdbc.queryForMap("SELECT g.* FROM game g JOIN game_external_id e ON e.game_id = g.id WHERE e.external_id = '5335510'");
+        assertThat(moon.get("name")).isEqualTo("Moon Sweepers");
+        assertThat(moon.get("enrichment_status")).isEqualTo("PENDING");
+        assertThat(moon.get("tags_status")).isEqualTo("PENDING");
     }
 
     @Test
-    void aGameAlreadyInTheCatalogIsUpdatedNotDuplicated() {
-        service.applyTopPage(Provider.STEAM, List.of(new PopularGame("570", "Dota 2", 100, 10, 1)));
+    void aGameAlreadyInTheCatalogIsNotDuplicatedAndKeepsItsPopularity() {
+        service.addListed(Provider.STEAM, List.of(new ListedGame("570", "Dota 2")));
+        jdbc.update("UPDATE game SET owners_estimate = 200000000, positive_reviews = 9");
 
-        int created = service.applyTopPage(Provider.STEAM, List.of(new PopularGame("570", "Dota 2", 200, 20, 2)));
+        int created = service.addListed(Provider.STEAM, List.of(new ListedGame("570", "Dota 2")));
 
         assertThat(created).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM game", Integer.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT owners_estimate FROM game", Long.class)).isEqualTo(200L);
+        assertThat(jdbc.queryForObject("SELECT owners_estimate FROM game", Long.class)).isEqualTo(200_000_000L);
+        assertThat(jdbc.queryForObject("SELECT positive_reviews FROM game", Integer.class)).isEqualTo(9);
     }
 
     @Test

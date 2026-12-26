@@ -5,7 +5,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Una vez por dia encola la carga de los juegos mas populares (las primeras N paginas de 1000). Asi el
+ * Una vez por dia encola la carga de los mas vendidos de Steam (las primeras N paginas de 100). Asi el
  * catalogo tiene juegos para descubrir aunque nadie los tenga en su biblioteca.
  */
 @Component

@@ -8,10 +8,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gonza.quejugamos.catalog.GameTags;
-import com.gonza.quejugamos.catalog.PopularGame;
+import com.gonza.quejugamos.catalog.ListedGame;
 import com.gonza.quejugamos.identity.Provider;
 import com.gonza.quejugamos.ingestion.steam.SteamLibrarySource;
 import com.gonza.quejugamos.ingestion.steam.SteamStoreCatalogSource;
+import com.gonza.quejugamos.ingestion.steam.SteamTopSellersSource;
 import com.gonza.quejugamos.ingestion.steamspy.SteamSpySource;
 import com.gonza.quejugamos.pricing.DolarApiFxSource;
 import com.gonza.quejugamos.pricing.PriceInfo;
@@ -48,6 +49,9 @@ class DiscoveryWorkerTest extends IntegrationTestBase {
     SteamSpySource steamSpy;
 
     @MockitoBean
+    SteamTopSellersSource topSellers;
+
+    @MockitoBean
     SteamStoreCatalogSource store;
 
     @MockitoBean
@@ -79,36 +83,36 @@ class DiscoveryWorkerTest extends IntegrationTestBase {
         seedScheduler.seed();
 
         assertThat(jdbc.queryForList("SELECT subject_id FROM sync_job WHERE type = 'CATALOG_SEED' ORDER BY subject_id", Long.class))
-                .containsExactly(0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L);
+                .containsExactlyElementsOf(java.util.stream.LongStream.range(0, 30).boxed().toList());
     }
 
     @Test
     void aSeedPageAddsPopularGamesToTheCatalog() {
-        when(steamSpy.topByOwners(0)).thenReturn(List.of(new PopularGame("570", "Dota 2", 200_000_000, 2_000_000, 500_000)));
+        when(topSellers.topSellers(0)).thenReturn(List.of(new ListedGame("570", "Dota 2")));
         queue.enqueue(SyncJobType.CATALOG_SEED, 0, 5);
 
         worker.processOne();
 
         assertThat(jdbc.queryForObject("SELECT status FROM sync_job", String.class)).isEqualTo("DONE");
         assertThat(jdbc.queryForObject("SELECT name FROM game", String.class)).isEqualTo("Dota 2");
-        verify(rateLimiter).tryAcquire("STEAMSPYALL");
+        verify(rateLimiter).tryAcquire("STEAMSTORE");
     }
 
     @Test
-    void theSeedRespectsTheOnePerMinuteLimit() {
-        when(rateLimiter.tryAcquire("STEAMSPYALL")).thenReturn(false);
+    void theSeedSharesTheStoreLimit() {
+        when(rateLimiter.tryAcquire("STEAMSTORE")).thenReturn(false);
         queue.enqueue(SyncJobType.CATALOG_SEED, 0, 5);
 
         worker.processOne();
 
-        verify(steamSpy, never()).topByOwners(org.mockito.ArgumentMatchers.anyInt());
+        verify(topSellers, never()).topSellers(org.mockito.ArgumentMatchers.anyInt());
         assertThat(jdbc.queryForObject("SELECT status FROM sync_job", String.class)).isEqualTo("PENDING");
     }
 
-    /** SteamSpy se cae por horas (22 dic 2026): con los 5 intentos de siempre, la pagina se perdia en 8 minutos. */
+    /** La fuente se puede caer por horas (paso con SteamSpy el 22 dic 2026): con los 5 intentos de siempre, la pagina se perdia en 8 minutos. */
     @Test
-    void aSeedPageKeepsRetryingForHoursWhenSteamSpyIsDown() {
-        when(steamSpy.topByOwners(2)).thenThrow(new ExternalApiException("SteamSpy respondio HTTP 500", true));
+    void aSeedPageKeepsRetryingForHoursWhenTheListingIsDown() {
+        when(topSellers.topSellers(2)).thenThrow(new ExternalApiException("El listado de Steam respondio HTTP 500", true));
         queue.enqueue(SyncJobType.CATALOG_SEED, 2, 5);
         jdbc.update("UPDATE sync_job SET attempts = 20");
 
@@ -122,7 +126,7 @@ class DiscoveryWorkerTest extends IntegrationTestBase {
 
     @Test
     void aSeedPageGivesUpInTheEnd() {
-        when(steamSpy.topByOwners(2)).thenThrow(new ExternalApiException("SteamSpy respondio HTTP 500", true));
+        when(topSellers.topSellers(2)).thenThrow(new ExternalApiException("El listado de Steam respondio HTTP 500", true));
         queue.enqueue(SyncJobType.CATALOG_SEED, 2, 5);
         jdbc.update("UPDATE sync_job SET attempts = ?", CatalogSeedHandler.RETRY.maxAttempts() - 1);
 

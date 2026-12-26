@@ -2,13 +2,10 @@ package com.gonza.quejugamos.ingestion.steamspy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gonza.quejugamos.catalog.GameTags;
-import com.gonza.quejugamos.catalog.PopularGame;
 import com.gonza.quejugamos.catalog.PopularitySource;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
 import com.gonza.quejugamos.observability.ExternalCalls;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -22,7 +19,7 @@ import org.springframework.web.client.UnknownContentTypeException;
 import org.springframework.web.util.UriBuilder;
 
 /**
- * Popularidad, resenas y tags de la comunidad desde SteamSpy.
+ * Duenos, resenas y tags de la comunidad desde SteamSpy.
  *
  * <p>Formas que hay que tolerar: un juego que no conoce viene con {@code name: null} y {@code tags: []}
  * (lista vacia en vez de objeto); los duenos son un rango de texto ("5,000,000 .. 10,000,000"); y con su
@@ -48,28 +45,6 @@ public class SteamSpySource implements PopularitySource {
                 .requestFactory(factory)
                 .defaultHeader("User-Agent", "quejugamos/0.1")
                 .build();
-    }
-
-    @Override
-    public List<PopularGame> topByOwners(int page) {
-        return ExternalCalls.timed("steamspy", "popular", () -> fetchTop(page));
-    }
-
-    private List<PopularGame> fetchTop(int page) {
-        JsonNode body = get(u -> u.path("/api.php").queryParam("request", "all").queryParam("page", page).build());
-        if (body == null || !body.isObject()) {
-            throw new ExternalApiException("Respuesta inesperada de SteamSpy", true);
-        }
-        List<PopularGame> games = new ArrayList<>();
-        body.fields().forEachRemaining(e -> {
-            JsonNode g = e.getValue();
-            String name = text(g, "name");
-            if (name != null && !name.isBlank()) {
-                games.add(new PopularGame(e.getKey(), name, parseOwners(text(g, "owners")),
-                        g.path("positive").asInt(0), g.path("negative").asInt(0)));
-            }
-        });
-        return games;
     }
 
     @Override

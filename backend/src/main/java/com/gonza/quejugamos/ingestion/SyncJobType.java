@@ -9,7 +9,7 @@ public enum SyncJobType {
     FRIENDS_SYNC,
     /** Traer la ficha de un juego de la tienda (subject_id = game.id). */
     CATALOG_ENRICH,
-    /** Cargar una pagina del listado de juegos populares (subject_id = numero de pagina). */
+    /** Cargar una pagina de los mas vendidos (subject_id = numero de pagina). */
     CATALOG_SEED,
     /** Traer tags de la comunidad y resenas de un juego (subject_id = game.id). */
     GAME_TAGS

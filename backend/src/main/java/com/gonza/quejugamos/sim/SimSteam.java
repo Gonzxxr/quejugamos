@@ -4,8 +4,9 @@ import com.gonza.quejugamos.catalog.CatalogEntry;
 import com.gonza.quejugamos.catalog.CatalogSource;
 import com.gonza.quejugamos.catalog.GameModes;
 import com.gonza.quejugamos.catalog.GameTags;
-import com.gonza.quejugamos.catalog.PopularGame;
+import com.gonza.quejugamos.catalog.ListedGame;
 import com.gonza.quejugamos.catalog.PopularitySource;
+import com.gonza.quejugamos.catalog.TopSellersSource;
 import com.gonza.quejugamos.catalog.Requirements;
 import com.gonza.quejugamos.identity.FriendsSource;
 import com.gonza.quejugamos.identity.PlayerProfile;
@@ -44,7 +45,7 @@ import org.springframework.stereotype.Component;
 @Profile("sim")
 @Primary
 @Order(Ordered.HIGHEST_PRECEDENCE)
-public class SimSteam implements LibrarySource, PopularitySource {
+public class SimSteam implements LibrarySource, PopularitySource, TopSellersSource {
 
     static final int MEDIAN_LIBRARY = 60;
     static final double UNKNOWN_SHARE = 0.35;
@@ -129,7 +130,7 @@ public class SimSteam implements LibrarySource, PopularitySource {
     }
 
     @Override
-    public List<PopularGame> topByOwners(int page) {
+    public List<ListedGame> topSellers(int page) {
         return List.of();
     }
 

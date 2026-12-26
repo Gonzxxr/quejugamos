@@ -1,9 +1,7 @@
 package com.gonza.quejugamos.ingestion.steamspy;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,7 +10,6 @@ import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import com.gonza.quejugamos.catalog.GameTags;
-import com.gonza.quejugamos.catalog.PopularGame;
 import com.gonza.quejugamos.ingestion.ExternalApiException;
 import com.gonza.quejugamos.observability.ExternalCalls;
 import io.micrometer.core.instrument.Metrics;
@@ -20,7 +17,6 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -43,22 +39,6 @@ class SteamSpySourceTest {
     private static void respond(int status, String body) {
         WireMock.stubFor(get(urlPathEqualTo("/api.php"))
                 .willReturn(aResponse().withStatus(status).withHeader("Content-Type", "application/json").withBody(body)));
-    }
-
-    @Test
-    void parsesARealPageOfTheMostOwnedGames() throws IOException {
-        respond(200, fixture("all-page-0-first40.json"));
-
-        List<PopularGame> page = source.topByOwners(0);
-
-        assertThat(page).hasSize(40);
-        PopularGame dota = page.stream().filter(g -> g.externalId().equals("570")).findFirst().orElseThrow();
-        assertThat(dota.name()).isEqualTo("Dota 2");
-        assertThat(dota.ownersEstimate()).isEqualTo(200_000_000L);
-        assertThat(dota.positiveReviews()).isEqualTo(2287917);
-        assertThat(dota.negativeReviews()).isEqualTo(561136);
-        WireMock.verify(getRequestedFor(urlPathEqualTo("/api.php"))
-                .withQueryParam("request", equalTo("all")).withQueryParam("page", equalTo("0")));
     }
 
     @Test
@@ -91,16 +71,9 @@ class SteamSpySourceTest {
     }
 
     @Test
-    void gamesWithoutANameAreSkippedFromAPage() {
-        respond(200, "{\"1\":{\"appid\":1,\"name\":null},\"2\":{\"appid\":2,\"name\":\"Ok\",\"owners\":\"1,000 .. 2,000\"}}");
-
-        assertThat(source.topByOwners(3)).extracting(PopularGame::name).containsExactly("Ok");
-    }
-
-    @Test
     void errorsAreRetryableOnlyWhenItMakesSense() {
         respond(429, "");
-        assertThatThrownBy(() -> source.topByOwners(0))
+        assertThatThrownBy(() -> source.details("1"))
                 .isInstanceOfSatisfying(ExternalApiException.class, e -> assertThat(e.isRetryable()).isTrue());
         respond(503, "");
         assertThatThrownBy(() -> source.details("1"))
@@ -109,7 +82,7 @@ class SteamSpySourceTest {
         assertThatThrownBy(() -> source.details("1"))
                 .isInstanceOfSatisfying(ExternalApiException.class, e -> assertThat(e.isRetryable()).isFalse());
         respond(200, "[]");
-        assertThatThrownBy(() -> source.topByOwners(0)).isInstanceOf(ExternalApiException.class);
+        assertThatThrownBy(() -> source.details("1")).isInstanceOf(ExternalApiException.class);
     }
 
     @Test
@@ -121,12 +94,12 @@ class SteamSpySourceTest {
         SimpleMeterRegistry meters = new SimpleMeterRegistry();
         Metrics.addRegistry(meters);
         try {
-            assertThatThrownBy(() -> source.topByOwners(2)).isInstanceOfSatisfying(ExternalApiException.class, e -> {
+            assertThatThrownBy(() -> source.details("1")).isInstanceOfSatisfying(ExternalApiException.class, e -> {
                 assertThat(e.isRetryable()).isTrue();
                 assertThat(e.getMessage()).contains("Too many connections");
             });
             // Para HTTP salio bien; en las metricas tiene que figurar como falla (D-45).
-            assertThat(meters.get(ExternalCalls.NAME).tags("provider", "steamspy", "operation", "popular", "outcome", "retryable").timer().count())
+            assertThat(meters.get(ExternalCalls.NAME).tags("provider", "steamspy", "operation", "tags", "outcome", "retryable").timer().count())
                     .isEqualTo(1);
         } finally {
             Metrics.removeRegistry(meters);
