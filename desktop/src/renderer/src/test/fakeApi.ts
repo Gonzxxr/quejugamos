@@ -105,6 +105,11 @@ export function installApi(over: Partial<FakeApi> = {}): FakeApi {
     openSteamPrivacy: vi.fn().mockResolvedValue(undefined),
     setRoomFilters: vi.fn().mockResolvedValue(ok(room())),
     recommendations: vi.fn().mockResolvedValue(ok(result([rec(1, 'Brotato'), rec(2, 'Risk of Rain Returns'), rec(3, 'Deep Rock Galactic')]))),
+    // Con biblioteca por defecto: no se le pide elegir juegos.
+    favorites: vi.fn().mockResolvedValue(ok({ needed: false, active: false, games: [] })),
+    saveFavorites: vi.fn(async (ids: number[]) => ok({ needed: true, active: true, games: ids.map((id) => ({ id, name: `Juego ${id}`, coverUrl: null })) })),
+    gameSuggestions: vi.fn().mockResolvedValue(ok([])),
+    searchGames: vi.fn().mockResolvedValue(ok([])),
     myRooms: vi.fn().mockResolvedValue(ok([])),
     createRoom: vi.fn().mockResolvedValue(ok(room())),
     joinRoom: vi.fn().mockResolvedValue(ok(room({ members: [JUAN, GONZA], ownerId: 2 }))),

@@ -294,6 +294,28 @@ export interface PendingFeedback {
   minutesPlayed: number
 }
 
+// --- Juegos que te gustan (D-50) ---
+
+export const MIN_FAVORITES = 3
+export const MAX_FAVORITES = 10
+/** Con menos letras no se busca. */
+export const MIN_SEARCH_CHARS = 2
+export const MAX_SEARCH_CHARS = 60
+
+export interface GameCard {
+  id: number
+  name: string
+  coverUrl: string | null
+}
+
+export interface Favorites {
+  /** Steam no nos dice ninguna hora jugada: conviene pedirle que elija. */
+  needed: boolean
+  /** Lo que elija cuenta en sus recomendaciones (deja de contar cuando ya jugó varios juegos). */
+  active: boolean
+  games: GameCard[]
+}
+
 export interface QueJugamosApi {
   /** Al abrir la app: recupera la sesión guardada. `null` si no hay. */
   session(): Promise<Result<Me | null>>
@@ -312,6 +334,14 @@ export interface QueJugamosApi {
   openSteamPrivacy(): Promise<void>
   /** `limit`: cuántos juegos (3 a 48). Los 3 primeros son los principales; el resto, la lista larga. */
   recommendations(filters: RecommendationFilters, limit?: number): Promise<Result<RecommendationResult>>
+
+  // --- Juegos que te gustan (D-50) ---
+  favorites(): Promise<Result<Favorites>>
+  /** Reemplaza la lista: de 3 a 10 juegos, o ninguno para borrarla. */
+  saveFavorites(gameIds: number[]): Promise<Result<Favorites>>
+  /** Juegos conocidos y de tipos distintos, para elegir sin escribir. */
+  gameSuggestions(): Promise<Result<GameCard[]>>
+  searchGames(query: string): Promise<Result<GameCard[]>>
 
   // --- Modo grupo ---
   /** Salas abiertas en las que estoy (para volver a la sala al abrir la app). */
@@ -400,6 +430,10 @@ export const Channels = {
   openSteamPrivacy: 'qj:open-steam-privacy',
   setRoomFilters: 'qj:set-room-filters',
   recommendations: 'qj:recommendations',
+  favorites: 'qj:favorites',
+  saveFavorites: 'qj:save-favorites',
+  gameSuggestions: 'qj:game-suggestions',
+  searchGames: 'qj:search-games',
   myRooms: 'qj:my-rooms',
   createRoom: 'qj:create-room',
   joinRoom: 'qj:join-room',

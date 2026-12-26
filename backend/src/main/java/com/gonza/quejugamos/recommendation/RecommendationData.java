@@ -150,10 +150,34 @@ public class RecommendationData {
                                 rawTags(rs)));
                     }
                 });
+        Map<Long, Map<Long, OwnedGameStats>> favorites = loadFavorites(userIds, rarity);
         return userIds.stream()
                 .filter(names::containsKey)
-                .map(id -> Player.of(id, names.get(id), libraries.getOrDefault(id, Map.of())).withHardware(hardware.get(id)))
+                .map(id -> Player.of(id, names.get(id), libraries.getOrDefault(id, Map.of()), favorites.getOrDefault(id, Map.of()))
+                        .withHardware(hardware.get(id)))
                 .toList();
+    }
+
+    /** Los juegos que cada uno dijo que le gustan (D-50), todos con el mismo peso. */
+    private Map<Long, Map<Long, OwnedGameStats>> loadFavorites(List<Long> userIds, TagRarity rarity) {
+        Map<Long, Map<Long, OwnedGameStats>> out = new HashMap<>();
+        jdbc.sql("""
+                SELECT f.user_id, f.game_id, g.name AS game_name,
+                       COALESCE((SELECT array_agg(ge.name) FROM game_genre gg JOIN genre ge ON ge.id = gg.genre_id
+                                 WHERE gg.game_id = f.game_id), '{}') AS genres,
+                       %s
+                FROM user_favorite_game f JOIN game g ON g.id = f.game_id
+                %s
+                WHERE f.user_id IN (:ids)
+                """.formatted(TAG_COLUMNS, TAGS_JOIN.formatted("f.game_id")))
+                .param("ids", userIds)
+                .query(rs -> {
+                    long gameId = rs.getLong("game_id");
+                    out.computeIfAbsent(rs.getLong("user_id"), k -> new HashMap<>()).put(gameId, new OwnedGameStats(gameId,
+                            rs.getString("game_name"), strings(rs.getArray("genres")), tags(rs, rarity),
+                            Player.FAVORITE_MINUTES, 0, rawTags(rs)));
+                });
+        return out;
     }
 
     /**

@@ -3,6 +3,9 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 
+/** Un juego que no está entre las sugerencias: solo aparece al buscarlo. */
+const ONLY_BY_SEARCH = { id: 600, name: 'Celeste', coverUrl: null }
+
 /**
  * Backend falso para la prueba de punta a punta: mismas rutas y formas que el real, datos de `fixtures/`.
  * El login no pasa por Steam: /auth/steam/login redirige directo al loopback de la app con un código.
@@ -47,6 +50,12 @@ export async function startFakeBackend(
   let pendingFeedback: null | Record<string, unknown> = null
   const feedbackAnswers: { gameId: number; answer: string }[] = []
   const snoozedGames: number[] = []
+  // --- Juegos que te gustan (D-50) ---
+  type Card = { id: number; name: string; coverUrl: string | null }
+  let noHours = false
+  let favorites: Card[] = []
+  const gameCards = (): Card[] => (existsSync(join(fixturesDir, 'suggestions.json')) ? load('suggestions') : [])
+  const favoritesView = () => ({ needed: noHours, active: noHours, games: favorites })
   // --- Mi PC ---
   let pc: null | Record<string, unknown> = null
   const GPUS = [
@@ -123,6 +132,18 @@ export async function startFakeBackend(
         updatedAt: new Date().toISOString()
       }
       return send(200, pc)
+    }
+    if (url.pathname === '/api/v1/me/favorites') {
+      if (req.method === 'PUT') {
+        const all = [...gameCards(), ONLY_BY_SEARCH]
+        favorites = (body['gameIds'] as number[]).map((id) => all.find((g) => g.id === id)!)
+      }
+      return send(200, favoritesView())
+    }
+    if (url.pathname === '/api/v1/games/suggestions') return send(200, gameCards())
+    if (url.pathname === '/api/v1/games/search') {
+      const q = url.searchParams.get('q')!.toLowerCase()
+      return send(200, [...gameCards(), ONLY_BY_SEARCH].filter((g) => g.name.toLowerCase().includes(q)))
     }
     if (url.pathname === '/api/v1/hardware/gpus') return send(200, GPUS)
     if (url.pathname === '/api/v1/styles') return send(200, [{ id: 'ROGUELIKE', label: 'Roguelike' }, { id: 'FARMING', label: 'Granja' }])
@@ -238,7 +259,7 @@ export async function startFakeBackend(
         return send(200, data)
       }
       case '/api/v1/me/library':
-        return send(200, load('library'))
+        return send(200, noHours ? [] : load('library'))
       case '/api/v1/me/library/sync':
         if (req.method === 'GET') return send(200, queueAhead === null ? { state: 'IDLE', ahead: 0 } : { state: 'QUEUED', ahead: queueAhead })
         if (seenPrivate) {
@@ -254,6 +275,7 @@ export async function startFakeBackend(
         const max = url.searchParams.get('maxPriceArs')
         if (max) data.items = data.items.filter((i: { price: { free: boolean; ars: number | null } }) => i.price.free || (i.price.ars ?? Infinity) <= Number(max))
         data.items = withFits(data.items.slice(0, Number(url.searchParams.get('limit') ?? 3))).map((it: { gameId: number }) => ({ steamAppId: String(1000 + it.gameId), ...it }))
+        if (favorites.length) data.items = data.items.map((i: object) => ({ ...i, reasons: [`Porque te gusta ${favorites[0]!.name}`] }))
         if (url.searchParams.get('runsOnly') === 'true') data.items = data.items.filter((i: { hardware: { fit: string }[] }) => !i.hardware.some((h) => h.fit === 'NO'))
         return send(200, data)
       }
@@ -274,6 +296,11 @@ export async function startFakeBackend(
     friendInvitesMe() {
       incoming = [{ id: 41, roomId: 9, code: 'ABC234', from: FRIEND, members: 2, createdAt: new Date().toISOString() }]
     },
+    /** Para las pruebas: una cuenta sin ningún juego jugado (D-50). */
+    withoutGames() {
+      noHours = true
+    },
+    favorites: () => favorites.map((g) => g.name),
     feedbackAnswers,
     snoozedGames,
     /** Para las pruebas: que la próxima vez que se abra la app haya una pregunta de "¿Les gustó?". */

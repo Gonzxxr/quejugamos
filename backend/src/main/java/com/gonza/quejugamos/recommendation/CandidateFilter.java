@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public final class CandidateFilter {
 
     /** Generos de Steam que indican software, no un juego. */
-    static final Set<String> SOFTWARE_GENRES = Set.of(
+    public static final Set<String> SOFTWARE_GENRES = Set.of(
             "utilities", "animation & modeling", "design & illustration", "video production", "audio production",
             "photo editing", "software training", "web publishing", "game development", "education", "accounting");
 

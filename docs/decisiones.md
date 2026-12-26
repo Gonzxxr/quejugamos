@@ -472,3 +472,16 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Cupo:** comparte el de las fichas (un pedido cada 2 segundos), porque es el mismo sitio.
 - **Riesgo:** no está documentado y las filas vienen en HTML. Si Steam cambia el formato, una página sin juegos reconocibles cuenta como falla y termina en un aviso (D-44), no en una carga vacía en silencio.
 - **Límite:** los más vendidos cambian con las ofertas. Lo que ya está en el catálogo no se saca, así que con los meses va a pasar los 10.000: mirar el tiempo de las recomendaciones en Grafana.
+
+## D-50: Elegir juegos que te gustan, para quien no tiene horas en Steam
+- **Fecha:** 26 dic 2026 · **Estado:** vigente
+- **Problema:** 4 de las 13 cuentas de producción no tienen ningún juego cargado (3 con el perfil privado y 1 pública con cero juegos). El gusto salía solo de las horas, así que recibían recomendaciones genéricas.
+- **Ahora pueden elegir de 3 a 10 juegos** (`PUT /me/favorites`; una lista vacía los borra). Hay un buscador sobre nuestro catálogo, sin llamar a Steam, y 24 sugerencias: de los 300 juegos con más dueños, los de más reseñas, sin que más de 3 compartan alguno de sus 5 tags principales. Con hasta 2 por tag principal, en el catálogo real salían casi todos shooters y juegos de acción.
+- **Tabla aparte (`user_favorite_game`), no `library_entry`:** que te guste un juego no quiere decir que lo tengas. Si no, el grupo diría "Lo tienen todos" de un juego que nadie tiene.
+- **Cada favorito pesa como un juego de 20 horas**, todos por igual. Es un número elegido, no medido, y solo importa frente a los pocos juegos con horas que tenga la persona. Nunca se muestra: los motivos dicen "Porque te gusta Hades". Si además lo jugó más que eso, valen sus horas.
+- **Dejan de contar con 3 juegos de más de 2 horas:** desde ahí el gusto sale solo de Steam. No se borran.
+- **Cuentan también en grupo**, así quien tiene el perfil privado suma su gusto. El grupo puede ver en un motivo qué juego eligió; está dicho en la política de privacidad.
+- **Un favorito no se recomienda como juego nuevo**, tampoco en un grupo donde alguien lo eligió: ya lo conoce.
+- **La app se lo pide solo a quien no tiene ninguna hora jugada** (`needed`). Con el perfil privado va debajo de la guía de D-48, como "Mientras tanto". Después de elegir, o con "Ahora no", queda una línea en "Vos" para cambiarlos, mientras sigan contando (`active`). "Ahora no" se recuerda por cuenta en esa PC.
+- **Con un servidor que todavía no lo tenga**, la app no muestra nada nuevo: se puede publicar en cualquier orden.
+- **Límite:** son 4 cuentas. Va a ser una señal, no una prueba.

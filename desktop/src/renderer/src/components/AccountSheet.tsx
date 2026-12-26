@@ -133,7 +133,7 @@ function DeleteStep({ onBack, onBusy, onDeleted, onApiError }: DeleteProps) {
       <p className="t-body secondary pc-sheet-lead">No se puede deshacer. Si después volvés a entrar, empezás de cero.</p>
       <ul className="account-lost t-callout">
         <li>Tu biblioteca, tus horas y los datos de tu PC</li>
-        <li>Tus recomendaciones, los juegos que elegiste y lo que opinaste</li>
+        <li>Tus recomendaciones, los juegos que elegiste o te gustan y lo que opinaste</li>
         <li>Tu lugar en las salas. Tus amigos siguen en ellas sin vos</li>
       </ul>
       <p className="t-footnote secondary">Tu cuenta de Steam no cambia.</p>

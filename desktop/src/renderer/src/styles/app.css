@@ -1899,6 +1899,211 @@
   border-color: var(--label-2);
 }
 
+/* ---------- Elegir juegos que te gustan (D-50) ---------- */
+.setup.favorites {
+  padding-bottom: 0;
+}
+/* Al buscar hay menos tapas: que el panel no pegue un salto. */
+.favorites-body {
+  min-height: 352px;
+}
+.favorites-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-8);
+  margin-bottom: var(--s-6);
+}
+.favorites-head h2 {
+  margin-bottom: var(--s-1);
+  text-wrap: balance;
+}
+.favorites-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex: 0 1 280px;
+  height: 44px;
+  padding: 0 var(--s-2) 0 var(--s-4);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  color: var(--label-2);
+  cursor: text;
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+.favorites-search:focus-within {
+  border-color: var(--label-2);
+}
+.favorites-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--label);
+  outline: none;
+}
+.favorites-search .icon-btn {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+.favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  gap: var(--s-4) var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.favorites-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: var(--r-sm);
+  text-align: left;
+}
+.favorites-tile .cover {
+  outline: 0 solid var(--lime);
+  transition: outline-width var(--t-fast) var(--ease-out), opacity var(--t-fast) var(--ease-out);
+}
+.favorites-tile[aria-pressed='true'] .cover {
+  outline-width: 3px;
+}
+.favorites-tile:disabled .cover {
+  opacity: 0.4;
+}
+.favorites-tile .cover-fallback,
+.favorites-picked .cover-fallback,
+.favorites-stack .cover-fallback {
+  font-size: 22px;
+}
+.favorites-check {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--bg-elevated);
+  border-radius: var(--r-pill);
+  background: var(--lime);
+  color: var(--on-accent);
+}
+.favorites-name {
+  display: block;
+  overflow: hidden;
+  margin-top: var(--s-2);
+  color: var(--label-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favorites-tile[aria-pressed='true'] .favorites-name {
+  color: var(--label);
+}
+.favorites-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  min-height: 352px;
+  text-align: center;
+}
+/* Fija, queda a la vista aunque la grilla sea más alta que la ventana. */
+.favorites-bar.is-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+.favorites-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  margin: var(--s-6) calc(-1 * var(--s-8)) 0;
+  padding: var(--s-4) var(--s-8);
+  border-top: 1.5px solid var(--hairline-strong);
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
+  background: var(--bg-elevated);
+}
+.favorites-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.favorites-picked li {
+  width: 78px;
+  aspect-ratio: 460 / 215;
+}
+.favorites-picked button {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: var(--r-sm);
+}
+.favorites-slot {
+  border: 1.5px dashed var(--fill-1);
+  border-radius: var(--r-sm);
+}
+.favorites-remove {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: rgba(8, 9, 11, 0.72);
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+.favorites-picked button:hover .favorites-remove,
+.favorites-picked button:focus-visible .favorites-remove {
+  opacity: 1;
+}
+.favorites-actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+.favorites-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-bottom: var(--s-6);
+  padding: var(--s-3) var(--s-4);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg-elevated);
+}
+.favorites-row-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.favorites-row-text .secondary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.favorites-stack {
+  display: flex;
+  flex: none;
+}
+.favorites-stack .cover {
+  width: 78px;
+  outline: 3px solid var(--bg-elevated);
+}
+.favorites-stack .cover + .cover {
+  margin-left: -34px;
+}
+
 /* ---------- Traer la biblioteca: espera y perfil privado (D-48) ---------- */
 .setup {
   margin-bottom: var(--s-8);

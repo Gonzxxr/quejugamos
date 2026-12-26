@@ -94,6 +94,7 @@ class AccountDeletionTest extends IntegrationTestBase {
             jdbc.update("INSERT INTO library_entry (user_id, game_id, playtime_minutes) VALUES (?, ?, 600)", user, game);
             jdbc.update("INSERT INTO playtime_snapshot (user_id, game_id, taken_on, playtime_minutes) VALUES (?, ?, current_date, 600)", user, game);
             jdbc.update("INSERT INTO game_feedback (user_id, game_id, answer, answered_at) VALUES (?, ?, 'LOVED', now())", user, game);
+            jdbc.update("INSERT INTO user_favorite_game (user_id, game_id) VALUES (?, ?)", user, game);
             jdbc.update("INSERT INTO user_hardware (user_id, cpu_raw) VALUES (?, 'Ryzen')", user);
         }
         jdbc.update("INSERT INTO room_invite (room_id, from_user, to_user) VALUES (?, ?, ?), (?, ?, ?)", own, ID, friend, shared, friend, ID);

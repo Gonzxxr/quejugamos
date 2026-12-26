@@ -114,6 +114,10 @@ public final class RecommendationEngine {
         RecommendationFilters.Ownership ownership = filters.ownership();
         boolean someoneOwnsIt = false;
         for (Player p : players) {
+            // Si dijo que le gusta, ya lo conoce: no es nuevo para el (D-50).
+            if (ownership == RecommendationFilters.Ownership.NEW && p.favorites().containsKey(c.gameId())) {
+                return false;
+            }
             OwnedGameStats own = p.library().get(c.gameId());
             if (own != null) {
                 someoneOwnsIt = true;

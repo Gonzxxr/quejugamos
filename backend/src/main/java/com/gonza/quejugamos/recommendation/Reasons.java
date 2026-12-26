@@ -72,7 +72,7 @@ final class Reasons {
         OwnedGameStats bestGame = null;
         double bestSimilarity = byEmbeddings ? SIMILAR_GAME_EMBEDDING_THRESHOLD : SIMILAR_GAME_THRESHOLD;
         for (Player p : players) {
-            for (OwnedGameStats g : p.library().values()) {
+            for (OwnedGameStats g : p.tasted().values()) {
                 if (g.gameId() == c.gameId() || g.minutes() < SIMILAR_GAME_MIN_MINUTES) {
                     continue;
                 }
@@ -100,6 +100,11 @@ final class Reasons {
         if (bestGame == null) {
             return Optional.empty();
         }
+        if (bestPlayer.likesByChoice(bestGame.gameId())) {
+            return Optional.of(group
+                    ? "Parecido a " + bestGame.name() + ", que le gusta a " + bestPlayer.displayName()
+                    : "Porque te gusta " + bestGame.name());
+        }
         String hours = hours(bestGame.minutes());
         return Optional.of(group
                 ? "Parecido a " + bestGame.name() + ", que " + bestPlayer.displayName() + " jugó " + hours
@@ -125,7 +130,10 @@ final class Reasons {
         if (tags.isEmpty()) {
             return Optional.empty();
         }
-        String text = (group ? "Tiene lo que más juegan: " : "Tiene lo que más jugás: ") + String.join(", ", tags);
+        // Con favoritos (D-50) no sabemos cuanto juega: se habla de lo que le gusta.
+        boolean chosen = players.stream().anyMatch(Player::usesFavorites);
+        String text = (chosen ? (group ? "Tiene lo que les gusta: " : "Tiene lo que te gusta: ")
+                : (group ? "Tiene lo que más juegan: " : "Tiene lo que más jugás: ")) + String.join(", ", tags);
         if (withAnchor) {
             text += anchor(players, c, tags, group, embeddings);
         }
@@ -144,7 +152,7 @@ final class Reasons {
         OwnedGameStats bestGame = null;
         double bestScore = 0;
         for (Player p : players) {
-            for (OwnedGameStats g : p.library().values()) {
+            for (OwnedGameStats g : p.tasted().values()) {
                 if (g.gameId() == c.gameId() || g.minutes() < SIMILAR_GAME_MIN_MINUTES) {
                     continue;
                 }
@@ -176,6 +184,9 @@ final class Reasons {
         }
         if (bestGame == null) {
             return "";
+        }
+        if (bestPlayer.likesByChoice(bestGame.gameId())) {
+            return ", como " + bestGame.name() + (group ? ", que le gusta a " + bestPlayer.displayName() : "");
         }
         String hours = hours(bestGame.minutes());
         return group

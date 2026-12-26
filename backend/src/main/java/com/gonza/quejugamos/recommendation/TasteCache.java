@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  * sincroniza o cambian los vectores: entonces se arma de nuevo.
  *
  * <p>No hace falta avisarle cuando alguien sincroniza: cada pedido arma el gusto (es barato) y lo compara con el
- * guardado; si los juegos o sus pesos cambiaron, o los vectores son otros, se descarta.
+ * guardado; si los juegos, sus pesos o los favoritos (D-50) cambiaron, o los vectores son otros, se descarta.
  */
 @Component
 class TasteCache {

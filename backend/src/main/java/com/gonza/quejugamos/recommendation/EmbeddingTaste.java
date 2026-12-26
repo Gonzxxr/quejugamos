@@ -59,7 +59,7 @@ final class EmbeddingTaste {
         List<float[]> liked = new ArrayList<>();
         List<Double> likedWeights = new ArrayList<>();
         List<Long> likedIds = new ArrayList<>();
-        for (OwnedGameStats own : p.library().values()) {
+        for (OwnedGameStats own : p.tasted().values()) {
             float[] v = embeddings.get(own.gameId());
             // El software (Wallpaper Engine y similares) no dice nada del gusto, igual que en TasteProfile.
             if (v == null || own.minutes() <= 0 || CandidateFilter.looksLikeSoftware(own.genres())) {

@@ -1,7 +1,9 @@
-import { FEEDBACK_ANSWERS } from '../shared/api'
+import { FEEDBACK_ANSWERS, MAX_FAVORITES, MAX_SEARCH_CHARS, MIN_FAVORITES, MIN_SEARCH_CHARS } from '../shared/api'
 import type {
   ApiError,
+  Favorites,
   FeedbackAnswer,
+  GameCard,
   GpuOption,
   HardwareInput,
   IncomingInvite,
@@ -77,6 +79,25 @@ export class AppService implements MainApi {
 
   snoozeFeedback = async (gameId: number): Promise<Result<void>> =>
     isId(gameId) ? this.http.post<void>('/api/v1/me/feedback/snooze', { gameId }) : invalid('Juego inválido')
+
+  favorites = (): Promise<Result<Favorites>> => this.http.get<Favorites>('/api/v1/me/favorites')
+
+  saveFavorites = async (gameIds: number[]): Promise<Result<Favorites>> => {
+    const valid =
+      Array.isArray(gameIds) &&
+      gameIds.every(isId) &&
+      (gameIds.length === 0 || (gameIds.length >= MIN_FAVORITES && gameIds.length <= MAX_FAVORITES))
+    return valid ? this.http.request<Favorites>('PUT', '/api/v1/me/favorites', { gameIds }) : invalid('Juegos inválidos')
+  }
+
+  gameSuggestions = (): Promise<Result<GameCard[]>> => this.http.get<GameCard[]>('/api/v1/games/suggestions')
+
+  searchGames = async (query: string): Promise<Result<GameCard[]>> => {
+    const q = typeof query === 'string' ? query.trim() : ''
+    return q.length >= MIN_SEARCH_CHARS && q.length <= MAX_SEARCH_CHARS
+      ? this.http.get<GameCard[]>(`/api/v1/games/search?q=${encodeURIComponent(q)}`)
+      : invalid('Búsqueda inválida')
+  }
 
   styles = (): Promise<Result<StyleOption[]>> => this.http.get<StyleOption[]>('/api/v1/styles')
 

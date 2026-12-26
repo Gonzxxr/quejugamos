@@ -1,6 +1,8 @@
 import { Compass, MonitorCog, WifiOff, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { Favorites } from '@shared/api'
 import { Button } from '../components/Button'
+import { FavoriteGames } from '../components/Favorites'
 import { FeedbackCard } from '../components/FeedbackCard'
 import { PageHeader } from '../components/PageHeader'
 import { RecFilters } from '../components/recs/RecFilters'
@@ -37,13 +39,19 @@ export function Recommendations() {
   const [longQueue, setLongQueue] = useState(false)
   const hold = steam?.profileVisibility === 'UNKNOWN' && !longQueue
 
+  const fav = useResource(() => api().favorites(), [steam?.lastSyncedAt, steam?.profileVisibility], !hold)
+  const [savedFavorites, setSavedFavorites] = useState<Favorites | null>(null)
+  const favorites = savedFavorites ?? (fav.state.status === 'ready' ? fav.state.data : null)
+
   const { state, reload } = useResource(
     () => api().recommendations(toRequest(filters), limit.current),
     // Al cargar o cambiar la PC se vuelve a pedir: así aparecen las insignias de "corre en tu PC".
-    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, filters.styles.join(','), filters.ownership, pc?.updatedAt, steam?.lastSyncedAt],
+    [filters.mode, filters.freeOnly, filters.budget, filters.runsOnly, filters.styles.join(','), filters.ownership, pc?.updatedAt, steam?.lastSyncedAt, savedFavorites],
     // Se espera a saber si hay PC cargada, para no pedir dos veces al abrir la app.
     pc !== undefined && !hold
   )
+  // Si llega la biblioteca de Steam, vale lo que diga el servidor.
+  useEffect(() => setSavedFavorites(null), [steam?.lastSyncedAt, steam?.profileVisibility])
   const items = state.status === 'ready' ? state.data.items : []
   // Si el backend devolvió menos de lo pedido, no hay más con estos filtros.
   const exhausted = items.length < shownLimit.current || shownLimit.current >= MAX_LIMIT
@@ -78,11 +86,22 @@ export function Recommendations() {
             ¿Qué <span className="t-accent">jugamos</span> hoy{firstName(me?.displayName) ? `, ${firstName(me?.displayName)}` : ''}?
           </>
         }
-        subtitle="Juegos que no probaste y van con lo que más jugás."
+        subtitle={`Juegos que no probaste y van con lo que ${favorites?.needed ? 'te gusta' : 'más jugás'}.`}
       />
 
       <div className="page-body">
         <SteamSetup onLongQueue={setLongQueue} />
+        {favorites && (
+          <FavoriteGames
+            favorites={favorites}
+            meanwhile={steam?.profileVisibility === 'PRIVATE'}
+            onSaved={(saved) => {
+              limit.current = FIRST_BATCH
+              shownLimit.current = FIRST_BATCH
+              setSavedFavorites(saved)
+            }}
+          />
+        )}
         <FeedbackCard />
 
         <RecFilters value={filters} onChange={changeFilters} runsOnlyLabel={pc ? 'Solo lo que corre' : undefined} />
