@@ -417,6 +417,7 @@ Cada decisión lleva su contexto y su motivo. Si una cambia, no se borra: se mar
 - **Privacidad:** ntfy es un servicio externo. Los avisos llevan tipos y cantidades; de los errores se sacan las direcciones (pueden llevar claves) y los números largos (Steam IDs). El canal es un secreto y está solo en `servicio.env` del VPS.
 - **Si se cae todo:** un servidor caído no puede avisar. `deploy/quejugamos-latido.sh` le manda una señal a **healthchecks.io** cada 5 minutos solo si la dirección pública responde y el worker revisó hace menos de 25 minutos; si la señal falta, avisan ellos.
 - **Por qué la señal no sale del worker:** desde el VPS el nombre público se resuelve a la red de Tailscale y no pasa por el Funnel, así que daría bien con el acceso público cortado. El script pide la IP pública a un DNS de afuera y entra por ahí.
+- **Corrección (29 dic 2026):** el script probaba una sola IP del Funnel y avisaba caída total si esa entrada de Tailscale fallaba (ese día una rechazaba todas las conexiones y las otras dos andaban). Ahora prueba todas, alcanza con que responda una y anota el error de las que fallan.
 - **Alternativas:** Prometheus con Alertmanager es más completo, pero corre en el mismo servidor que se puede caer. Las métricas (Micrometer y Grafana) son el paso siguiente, para ver tendencias y no para enterarse.
 
 ## D-45: Métricas con Prometheus y Grafana

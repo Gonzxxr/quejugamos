@@ -89,6 +89,7 @@ Prueba en el VPS contra `127.0.0.1:8085`, `GET /api/v1/me/recommendations` con e
 
 - **Problemas puntuales:** los manda el worker por ntfy. En `~/.config/quejugamos/servicio.env`: `ALERTS_NTFY_TOPIC` (el canal, secreto; vacío = apagados) y `ALERTS_BACKUP_MARKER` (`/home/quejugamos/backups/ultimo-en-drive`).
 - **Caída total:** `quejugamos-latido.timer` corre `~/.local/bin/quejugamos-latido.sh` cada 5 minutos. Necesita `ALERTS_HEARTBEAT_URL` en el mismo archivo. En healthchecks.io: período de 5 minutos, margen de 10.
+- **Entradas del Funnel:** el nombre público tiene varias IP de Tailscale y puede fallar una sola. El latido prueba todas y manda la señal si responde al menos una; las que fallan quedan en `journalctl --user -u quejugamos-latido | grep "Falla la entrada"`.
 - Instalar o actualizar el script: copiar `deploy/quejugamos-latido.sh` a `~/.local/bin/` y los `.service` y `.timer` a `~/.config/systemd/user/`, `systemctl --user daemon-reload` y `systemctl --user enable --now quejugamos-latido.timer`. Probarlo: `systemctl --user start quejugamos-latido`.
 - Después de cambiar `servicio.env`: `systemctl --user restart quejugamos-worker`.
 
